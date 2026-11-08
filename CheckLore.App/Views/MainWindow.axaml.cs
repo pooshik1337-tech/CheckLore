@@ -180,10 +180,33 @@ public partial class MainWindow : Window
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
+    private static bool IsTextInputFocused(TopLevel? top)
+    {
+        var focused = top?.FocusManager?.GetFocusedElement();
+        if (focused is TextBox) return true;
+        if (focused is Control c)
+        {
+            var cur = c;
+            while (cur != null)
+            {
+                var name = cur.GetType().Name;
+                if (name.Contains("TextBox", StringComparison.Ordinal) ||
+                    name.Contains("TextPresenter", StringComparison.Ordinal) ||
+                    name.Contains("AutoCompleteBox", StringComparison.Ordinal))
+                    return true;
+                cur = cur.Parent as Control;
+            }
+        }
+        return false;
+    }
+
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        var alt = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
+        var canvas = FindCanvas();
+        var inText = IsTextInputFocused(this);
 
         if (ctrl && e.Key == Key.S)
         {
@@ -217,6 +240,64 @@ public partial class MainWindow : Window
         {
             if (SearchBarCtl?.IsVisible == true) { e.Handled = true; CloseSearchBar(); return; }
             if (FilterBarCtl?.IsVisible == true) { e.Handled = true; CloseFilterBar(); return; }
+            // Escape: отмена инструмента/выделения на доске
+            canvas?.SetTool(BoardTool.Select);
+            return;
+        }
+
+        // Дальше — горячие клавиши доски; не мешаем вводу текста
+        if (inText) return;
+
+        if (ctrl && !alt)
+        {
+            switch (e.Key)
+            {
+                case Key.Z when !shift:
+                    e.Handled = true; canvas?.Undo(); return;
+                case Key.Y:
+                case Key.Z when shift:
+                    e.Handled = true; canvas?.Redo(); return;
+                case Key.C:
+                    e.Handled = true; canvas?.CopySelection(); return;
+                case Key.V:
+                    e.Handled = true; canvas?.PasteClipboard(); return;
+                case Key.D:
+                    e.Handled = true; canvas?.DuplicateSelection(); return;
+                case Key.A:
+                    e.Handled = true; canvas?.SelectAll(); return;
+                case Key.D0:
+                case Key.NumPad0:
+                    e.Handled = true; canvas?.ZoomReset(); return;
+                case Key.D1:
+                case Key.NumPad1:
+                    e.Handled = true; canvas?.FitToView(); return;
+                case Key.OemPlus:
+                case Key.Add:
+                    e.Handled = true; canvas?.ZoomIn(); return;
+                case Key.OemMinus:
+                case Key.Subtract:
+                    e.Handled = true; canvas?.ZoomOut(); return;
+            }
+        }
+
+        if (!ctrl && !alt)
+        {
+            switch (e.Key)
+            {
+                case Key.Delete:
+                case Key.Back:
+                    e.Handled = true; canvas?.DeleteSelection(); return;
+                case Key.V: canvas?.SetTool(BoardTool.Select); e.Handled = true; return;
+                case Key.H: canvas?.SetTool(BoardTool.Pan); e.Handled = true; return;
+                case Key.Z: canvas?.SetTool(BoardTool.Zoom); e.Handled = true; return;
+                case Key.N: canvas?.SetTool(BoardTool.Note); e.Handled = true; return;
+                case Key.P: canvas?.SetTool(BoardTool.Paragraph); e.Handled = true; return;
+                case Key.B: canvas?.SetTool(BoardTool.Tome); e.Handled = true; return;
+                case Key.L: canvas?.SetTool(BoardTool.Link); e.Handled = true; return;
+                case Key.R: canvas?.SetTool(BoardTool.Frame); e.Handled = true; return;
+                case Key.I: canvas?.SetTool(BoardTool.Image); e.Handled = true; return;
+                case Key.K: canvas?.SetTool(BoardTool.Checklist); e.Handled = true; return; // быстрый чек-лист
+            }
         }
     }
 
