@@ -651,23 +651,14 @@ public partial class TomeWindow : Window
         _taskSwayTimer.Tick -= OnTaskSwayTick;
         _taskSwayTimer.Tick += OnTaskSwayTick;
 
+        // якорь = точка захвата внутри строки (локальные координаты строки, надёжно)
         var ghostW = Math.Max(180, row.Bounds.Width > 0 ? row.Bounds.Width : 240);
         var ghostH = Math.Max(36, row.Bounds.Height > 0 ? row.Bounds.Height : 40);
-        Point grab;
-        try
-        {
-            // экранные координаты — надёжно при скролле/вложенности
-            var rowOriginScreen = row.PointToScreen(new Point(0, 0));
-            var rowOriginInOverlay = overlay.PointToClient(rowOriginScreen);
-            grab = cursor - rowOriginInOverlay;
-        }
-        catch
-        {
-            grab = e.GetPosition(row);
-        }
-        _taskDragGrabOffset = new Point(Math.Clamp(grab.X, 0, ghostW), Math.Clamp(grab.Y, 0, ghostH));
-        var ghostLeft = cursor.X - _taskDragGrabOffset.X;
-        var ghostTop = cursor.Y - _taskDragGrabOffset.Y;
+        var grabInRow = e.GetPosition(row);
+        _taskDragGrabOffset = new Point(
+            Math.Clamp(grabInRow.X, 0, Math.Max(ghostW - 1, 1)),
+            Math.Clamp(grabInRow.Y, 0, Math.Max(ghostH - 1, 1)));
+
         _taskDragGhost = new Border
         {
             Width = ghostW,
@@ -685,11 +676,10 @@ public partial class TomeWindow : Window
             Child = new TextBlock { Text = index < _checklist.Count ? (_checklist[index].Text ?? "…") : "…", Foreground = Brush("AppText", "#e6e6e6"), FontSize = 14, TextWrapping = TextWrapping.Wrap }
         };
         overlay.Children.Add(_taskDragGhost);
-        Canvas.SetLeft(_taskDragGhost, ghostLeft);
-        Canvas.SetTop(_taskDragGhost, ghostTop);
-        // гравитация качается вокруг точки захвата (якоря ЛКМ)
-        var ox = Math.Clamp(_taskDragGrabOffset.X / ghostW, 0.05, 0.95);
-        var oy = Math.Clamp(_taskDragGrabOffset.Y / ghostH, 0.1, 0.9);
+        Canvas.SetLeft(_taskDragGhost, cursor.X - _taskDragGrabOffset.X);
+        Canvas.SetTop(_taskDragGhost, cursor.Y - _taskDragGrabOffset.Y);
+        var ox = Math.Clamp(_taskDragGrabOffset.X / Math.Max(ghostW, 1), 0.05, 0.95);
+        var oy = Math.Clamp(_taskDragGrabOffset.Y / Math.Max(ghostH, 1), 0.1, 0.9);
         _taskDragGhost.RenderTransformOrigin = new RelativePoint(ox, oy, RelativeUnit.Relative);
     }
 
