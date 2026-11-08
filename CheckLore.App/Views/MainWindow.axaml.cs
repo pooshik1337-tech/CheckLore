@@ -542,9 +542,13 @@ public partial class MainWindow : Window
 
     private void OnExportPngClick(object? sender, RoutedEventArgs e)
     {
-        _ = new InfoDialog("Экспорт в PNG",
-            "Экспорт доски в PNG будет добавлен на следующем шаге.\n\n" +
-            "Экспорт в JSON уже работает: кнопка E в тулбаре.").ShowDialog(this);
+        var canvas = FindCanvas();
+        if (canvas == null)
+        {
+            _ = new InfoDialog("Экспорт в PNG", "Сначала откройте доску.").ShowDialog(this);
+            return;
+        }
+        _ = canvas.ExportPngAsync(this);
     }
 
     private void OnAnalyticsClick(object? sender, RoutedEventArgs e)

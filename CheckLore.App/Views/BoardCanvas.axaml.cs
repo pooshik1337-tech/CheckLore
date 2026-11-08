@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
@@ -1489,6 +1491,117 @@ public partial class BoardCanvas : UserControl
         var cy = vm.Model.Y + vm.Model.H / 2;
         _offset = new Point(bounds.Width / 2 - cx * _zoom, bounds.Height / 2 - cy * _zoom);
         ApplyTransform();
+    }
+
+    // ---------- экспорт PNG ----------
+
+    public async Task ExportPngAsync(Window owner)
+    {
+        if (_board == null) return;
+
+        var items = _board.Items.ToList();
+        if (items.Count == 0)
+        {
+            await new InfoDialog("Экспорт в PNG", "На доске пока нет карточек.").ShowDialog(owner);
+            return;
+        }
+
+        const double padding = 40;
+        var minX = items.Min(i => i.X);
+        var minY = items.Min(i => i.Y);
+        var maxX = items.Max(i => Math.Max(i.X + i.W, i.X));
+        var maxY = items.Max(i => Math.Max(i.Y + (i.Collapsed == true ? 28 : i.H), i.Y));
+        var width = Math.Max(200, maxX - minX + padding * 2);
+        var height = Math.Max(200, maxY - minY + padding * 2);
+
+        // Ограничение размера, чтобы не получить гигантский bitmap.
+        var scale = Math.Min(1.0, Math.Min(12000.0 / width, 12000.0 / height));
+        var pixelW = Math.Max(1, (int)Math.Ceiling(width * scale));
+        var pixelH = Math.Max(1, (int)Math.Ceiling(height * scale));
+
+        var prevTransform = _boardSurface.RenderTransform;
+        var prevSelected = _selected.ToList();
+        var prevSearch = _vms.Where(v => !v.IsFrame).Select(v => (v, v.IsSearchHit, v.IsDimmed)).ToList();
+
+        try
+        {
+            // Убираем служебные подсветки.
+            _selected.Clear();
+            UpdateSelectionVisual();
+            foreach (var (v, _, _) in prevSearch) { v.IsSearchHit = false; v.IsDimmed = false; }
+
+            var bg = TryGetBrushColor("AppBoardBg", Color.Parse("#404040"));
+            _boardSurface.Background = new SolidColorBrush(bg);
+            _boardSurface.RenderTransform = new MatrixTransform(
+                Matrix.CreateScale(scale, scale) *
+                Matrix.CreateTranslation((-minX + padding) * scale, (-minY + padding) * scale));
+            _boardSurface.Width = InfiniteSize;
+            _boardSurface.Height = InfiniteSize;
+            _boardSurface.Measure(new Size(width * scale, height * scale));
+            _boardSurface.Arrange(new Rect(0, 0, width * scale, height * scale));
+            _boardSurface.UpdateLayout();
+
+            var dpi = new Vector(96, 96);
+            using var rtb = new RenderTargetBitmap(new PixelSize(pixelW, pixelH), dpi);
+            rtb.Render(_boardSurface);
+
+            var safeName = SanitizeFileName(_board.Name ?? "board") + ".png";
+            var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Экспорт доски в PNG",
+                SuggestedFileName = safeName,
+                DefaultExtension = "png",
+                FileTypeChoices = new[]
+                {
+                    new FilePickerFileType("PNG") { Patterns = new[] { "*.png" } },
+                },
+            });
+
+            if (file == null) return;
+
+            await using (var stream = await file.OpenWriteAsync())
+            {
+                rtb.Save(stream);
+            }
+
+            var path = file.TryGetLocalPath();
+            await new InfoDialog("Экспорт в PNG",
+                "Изображение сохранено." + (path != null ? "\n\n" + path : "")).ShowDialog(owner);
+        }
+        catch (Exception ex)
+        {
+            await new InfoDialog("Экспорт в PNG", "Не удалось сохранить PNG:\n" + ex.Message).ShowDialog(owner);
+        }
+        finally
+        {
+            _boardSurface.Background = Brushes.Transparent;
+            _boardSurface.RenderTransform = prevTransform;
+            _boardSurface.Width = InfiniteSize;
+            _boardSurface.Height = InfiniteSize;
+            ApplyTransform();
+
+            _selected.Clear();
+            foreach (var id in prevSelected) _selected.Add(id);
+            UpdateSelectionVisual();
+
+            foreach (var (v, hit, dim) in prevSearch) { v.IsSearchHit = hit; v.IsDimmed = dim; }
+            NotifySelectionChanged();
+        }
+    }
+
+    private static Color TryGetBrushColor(string key, Color fallback)
+    {
+        if (Application.Current?.Resources.TryGetValue(key, out var value) == true &&
+            value is ISolidColorBrush brush)
+            return brush.Color;
+        return fallback;
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        foreach (var c in Path.GetInvalidFileNameChars())
+            name = name.Replace(c, '_');
+        return string.IsNullOrWhiteSpace(name) ? "board" : name;
     }
 
     // ---------- фильтры ----------
