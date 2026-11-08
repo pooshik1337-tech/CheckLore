@@ -3,6 +3,7 @@
         xmlns:vm="using:CheckLore.App.ViewModels"
         xmlns:views="using:CheckLore.App.Views"
          xmlns:fa="clr-namespace:Fluid.Avalonia.Acrylic;assembly=Fluid.Avalonia.Acrylic"
+         xmlns:ip="https://github.com/MahApps/IconPacks.Avalonia"
         x:Class="CheckLore.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="CheckLore"
