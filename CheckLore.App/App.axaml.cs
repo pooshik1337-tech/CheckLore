@@ -33,6 +33,7 @@ public partial class App : Application
 
             var settings = settingsService.Load();
             ThemeService.Apply(settings.Theme);
+            Loc.SetLanguage(settings.Language);
             AutostartService.Apply(settings.AutostartMode);
 
             var vm = new MainWindowViewModel(

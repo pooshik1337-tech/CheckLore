@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -133,15 +134,17 @@ public partial class KanbanView : UserControl
             }
         };
 
-        var body = new StackPanel { Spacing = 8, Margin = new Thickness(8) };
+        var body = new StackPanel { Spacing = 8, Margin = new Thickness(8), MinHeight = 40, Tag = st.Id };
         if (items.Count == 0)
         {
             body.Children.Add(new TextBlock
             {
-                Text = "Пусто",
+                Text = Loc.T("kanban_empty") == "kanban_empty" ? "Пусто" : Loc.T("kanban_empty"),
                 FontSize = 12,
                 Foreground = GetBrush("AppTextFaint"),
                 Margin = new Thickness(4, 8),
+                IsHitTestVisible = false,
+                Tag = "placeholder",
             });
         }
         else
@@ -149,6 +152,23 @@ public partial class KanbanView : UserControl
             foreach (var item in items)
                 body.Children.Add(BuildCard(board, item));
         }
+
+        var dropTarget = new Border
+        {
+            [Grid.RowProperty] = 1,
+            Background = Brushes.Transparent,
+            Child = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                Content = body,
+                MaxHeight = 700,
+            },
+            Tag = st.Id
+        };
+        DragDrop.SetAllowDrop(dropTarget, true);
+        dropTarget.AddHandler(DragDrop.DragOverEvent, OnColumnDragOver);
+        dropTarget.AddHandler(DragDrop.DropEvent, OnColumnDrop);
+        dropTarget.AddHandler(DragDrop.DragLeaveEvent, OnColumnDragLeave);
 
         return new Border
         {
@@ -160,27 +180,20 @@ public partial class KanbanView : UserControl
             ClipToBounds = true,
             VerticalAlignment = VerticalAlignment.Top,
             MaxHeight = 2000,
+            Tag = st.Id,
             Child = new Grid
             {
                 RowDefinitions = RowDefinitions.Parse("Auto,*"),
-                Children =
-                {
-                    header,
-                    new ScrollViewer
-                    {
-                        [Grid.RowProperty] = 1,
-                        VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
-                        Content = body,
-                        MaxHeight = 700,
-                    }
-                }
+                Children = { header, dropTarget }
             }
         };
     }
 
+    private const string CardDragFormat = "checklore-kanban-card";
+
     private Control BuildCard(Board board, CardItem item)
     {
-        var title = string.IsNullOrWhiteSpace(item.Title) ? "Заметка" : item.Title!;
+        var title = string.IsNullOrWhiteSpace(item.Title) ? Loc.T("type_note") : item.Title!;
         var card = new Border
         {
             Background = GetBrush("AppPanel3"),
@@ -189,6 +202,7 @@ public partial class KanbanView : UserControl
             CornerRadius = new CornerRadius(3),
             Padding = new Thickness(10, 8),
             Cursor = new Cursor(StandardCursorType.Hand),
+            Tag = item.Id,
             Child = new StackPanel
             {
                 Spacing = 4,
@@ -232,6 +246,30 @@ public partial class KanbanView : UserControl
             ShowCardMenu(card, board, item);
         };
 
+        Point? pressPos = null;
+        PointerPressedEventArgs? pressArgs = null;
+        card.PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(card).Properties.IsLeftButtonPressed)
+            {
+                pressPos = e.GetPosition(card);
+                pressArgs = e;
+            }
+        };
+        card.PointerMoved += async (_, e) =>
+        {
+            if (pressPos == null || pressArgs == null) return;
+            if (!e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) { pressPos = null; pressArgs = null; return; }
+            var pos = e.GetPosition(card);
+            if (Math.Abs(pos.X - pressPos.Value.X) < 4 && Math.Abs(pos.Y - pressPos.Value.Y) < 4) return;
+            var trigger = pressArgs;
+            pressPos = null; pressArgs = null;
+            var dt = new DataTransfer();
+            dt.Add(DataTransferItem.CreateText(CardDragFormat + ":" + item.Id));
+            try { await DragDrop.DoDragDropAsync(trigger, dt, DragDropEffects.Move); } catch { }
+        };
+        card.PointerReleased += (_, _) => { pressPos = null; pressArgs = null; };
+
         return card;
     }
 
@@ -257,7 +295,7 @@ public partial class KanbanView : UserControl
             menu.Items.Add(mi);
         }
         menu.Items.Add(new Separator());
-        var del = new MenuItem { Header = "Удалить" };
+        var del = new MenuItem { Header = Loc.T("ctx_delete") };
         del.Click += (_, _) =>
         {
             board.Items.Remove(item);
@@ -268,6 +306,52 @@ public partial class KanbanView : UserControl
         };
         menu.Items.Add(del);
         menu.Open(anchor);
+    }
+
+    private string? GetDraggedCardId(DragEventArgs e)
+    {
+        try
+        {
+            var text = e.DataTransfer.TryGetText();
+            if (text != null && text.StartsWith(CardDragFormat + ":", StringComparison.Ordinal))
+                return text[(CardDragFormat.Length + 1)..];
+        }
+        catch { }
+        return null;
+    }
+
+    private void OnColumnDragOver(object? sender, DragEventArgs e)
+    {
+        if (GetDraggedCardId(e) == null) { e.DragEffects = DragDropEffects.None; return; }
+        e.DragEffects = DragDropEffects.Move;
+        if (sender is Border b)
+            b.BorderBrush = new SolidColorBrush(Color.Parse("#4c8dff"));
+        e.Handled = true;
+    }
+
+    private void OnColumnDragLeave(object? sender, DragEventArgs e)
+    {
+        if (sender is Border b)
+            b.BorderBrush = Brushes.Transparent;
+    }
+
+    private void OnColumnDrop(object? sender, DragEventArgs e)
+    {
+        if (sender is Border b) b.BorderBrush = Brushes.Transparent;
+        var cardId = GetDraggedCardId(e);
+        var statusId = (sender as Control)?.Tag as string;
+        if (string.IsNullOrEmpty(cardId) || string.IsNullOrEmpty(statusId)) return;
+        var board = _vm?.CurrentBoard;
+        if (board == null) return;
+        var item = board.Items.FirstOrDefault(i => i.Id == cardId);
+        if (item == null) return;
+        if ((item.Status ?? "todo") == statusId) return;
+        item.Status = statusId;
+        item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _vm?.MarkDirty();
+        _vm?.SaveCurrentBoard(showStatus: false);
+        Render();
+        e.Handled = true;
     }
 
     private static IBrush GetBrush(string key)

@@ -1289,7 +1289,21 @@ public partial class MainWindow : Window
 
         vm.ApplySettings(dlg.ResultSettings);
         ThemeService.Apply(dlg.ResultSettings.Theme);
+        Loc.SetLanguage(dlg.ResultSettings.Language);
         AutostartService.Apply(dlg.ResultSettings.AutostartMode);
+        ApplyLocalization();
+    }
+
+    private void ApplyLocalization()
+    {
+        // Базовая локализация видимых подписей (полный паритет — инкрементально)
+        try
+        {
+            if (ViewBoardButton != null) ViewBoardButton.Content = Loc.T("tb_view_board");
+            if (ViewKanbanButton != null) ViewKanbanButton.Content = Loc.T("tb_view_kanban");
+            if (ViewCalendarButton != null) ViewCalendarButton.Content = Loc.T("tb_view_calendar");
+        }
+        catch { }
     }
 
     private async Task ShowHotkeysAsync()

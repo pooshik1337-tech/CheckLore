@@ -13,6 +13,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
+using CheckLore.App.Services;
 using CheckLore.Core.Models;
 using CheckLore.Core.Models;
 
@@ -1008,18 +1009,18 @@ public partial class BoardCanvas : UserControl
     private void ShowCanvasContextMenu(Point boardPoint)
     {
         var menu = new ContextMenu();
-        AddMenu(menu, "Создать заметку",   () => CreateCard("note", boardPoint));
-        AddMenu(menu, "Создать абзац",     () => CreateCard("paragraph", boardPoint));
-        AddMenu(menu, "Создать том",       () => _ = CreateTomeAsync(boardPoint));
-        AddMenu(menu, "Создать чек-лист",  () => _ = CreateChecklistAsync(boardPoint));
-        AddMenu(menu, "Создать ссылку",    () => CreateCard("link", boardPoint));
-        AddMenu(menu, "Добавить изображение", () => _ = AddImageAsync(boardPoint));
-        AddMenu(menu, "Пустая картинка",   () => CreateCard("image", boardPoint, blankImage: true));
+        AddMenu(menu, Loc.T("ctx_new_note"),      () => CreateCard("note", boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_para"),      () => CreateCard("paragraph", boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_tome"),      () => _ = CreateTomeAsync(boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_checklist"), () => _ = CreateChecklistAsync(boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_link"),      () => CreateCard("link", boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_image"),    () => _ = AddImageAsync(boardPoint));
+        AddMenu(menu, Loc.T("type_image") + "…",  () => CreateCard("image", boardPoint, blankImage: true));
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Создать область",   () => CreateCard("frame", boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_frame"),    () => CreateCard("frame", boardPoint));
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Вписать доску",     FitToView);
-        AddMenu(menu, "Масштаб 100%",      ZoomReset);
+        AddMenu(menu, Loc.T("menu_fit"),          FitToView);
+        AddMenu(menu, Loc.T("menu_zoom_100"),     ZoomReset);
         menu.Open(this);
     }
 
@@ -1066,12 +1067,12 @@ public partial class BoardCanvas : UserControl
         var menu = new ContextMenu();
 
         if (vm.IsTome || vm.IsLink || vm.IsImage)
-            AddMenu(menu, "Открыть", () => _ = OpenItemAsync(vm));
+            AddMenu(menu, Loc.T("ctx_open"), () => _ = OpenItemAsync(vm));
 
-        AddMenu(menu, "Редактировать", () => _ = EditItemAsync(vm));
-        AddMenu(menu, "Дублировать", () => DuplicateItem(vm.Model));
+        AddMenu(menu, Loc.T("ctx_edit"),      () => _ = EditItemAsync(vm));
+        AddMenu(menu, Loc.T("ctx_duplicate"), () => DuplicateItem(vm.Model));
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Удалить", () => DeleteItem(vm.Model));
+        AddMenu(menu, Loc.T("ctx_delete"),    () => DeleteItem(vm.Model));
         menu.Open(anchor);
     }
 
