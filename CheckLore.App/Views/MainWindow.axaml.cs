@@ -1444,18 +1444,18 @@ public partial class MainWindow : Window
                     row.Opacity = 0.25;
                     e.Pointer.Capture(row);
                     if (overlay == null) return;
-                    var ghostW = Math.Max(160, row.Bounds.Width > 0 ? row.Bounds.Width : 220);
+                    var ghostW = Math.Min(Math.Max(160, row.Bounds.Width > 0 ? row.Bounds.Width : 220), 380);
                     var ghostH = Math.Max(34, row.Bounds.Height > 0 ? row.Bounds.Height : 40);
                     var rowOrigin = row.TranslatePoint(new Point(0, 0), overlay);
                     var grab = rowOrigin.HasValue ? cursor - rowOrigin.Value : e.GetPosition(row);
-                    dragGrabOffset = new Point(Math.Clamp(grab.X, 0, ghostW), Math.Clamp(grab.Y, 0, ghostH));
+                    dragGrabOffset = new Point(Math.Clamp(grab.X, 0, Math.Max(ghostW - 1, 1)), Math.Clamp(grab.Y, 0, Math.Max(ghostH - 1, 1)));
                     dragGhost = new Border
                     {
                         Width = ghostW,
                         Background = ResBrush("AppPanel2", Color.Parse("#2f2f2f")),
                         BorderBrush = ResBrush("AppAccent", Color.Parse("#4c8dff")),
                         BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
-                        Padding = new Thickness(10, 7), MaxWidth = 380,
+                        Padding = new Thickness(10, 7),
                         Opacity = 0.98, IsHitTestVisible = false,
                         BoxShadow = new BoxShadows(new BoxShadow { Blur = 20, OffsetY = 9, Color = Color.FromArgb(0x88, 0, 0, 0) }),
                         RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),

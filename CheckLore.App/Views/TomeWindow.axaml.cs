@@ -500,8 +500,11 @@ public partial class TomeWindow : Window
         if (overlay != null && _taskDragGhost != null)
         {
             // якорь захвата (где нажали) остаётся под курсором
-            Canvas.SetLeft(_taskDragGhost, pos.X - _taskDragGrabOffset.X);
-            Canvas.SetTop(_taskDragGhost, pos.Y - _taskDragGrabOffset.Y);
+            var gl = pos.X - _taskDragGrabOffset.X;
+            var gt = pos.Y - _taskDragGrabOffset.Y;
+            Canvas.SetLeft(_taskDragGhost, gl);
+            Canvas.SetTop(_taskDragGhost, gt);
+
 
             // больше гравитации: сильнее реакция на скорость, мягкое затухание
             var vx = pos.X - _taskDragLastX;
@@ -652,7 +655,8 @@ public partial class TomeWindow : Window
         _taskSwayTimer.Tick += OnTaskSwayTick;
 
         // якорь = точка захвата внутри строки (локальные координаты строки, надёжно)
-        var ghostW = Math.Max(180, row.Bounds.Width > 0 ? row.Bounds.Width : 240);
+        // компактный призрак (иначе широкая строка выглядит "прилипшей" к левому краю)
+        var ghostW = Math.Min(Math.Max(180, row.Bounds.Width > 0 ? row.Bounds.Width : 240), 420);
         var ghostH = Math.Max(36, row.Bounds.Height > 0 ? row.Bounds.Height : 40);
         var grabInRow = e.GetPosition(row);
         _taskDragGrabOffset = new Point(
@@ -662,7 +666,6 @@ public partial class TomeWindow : Window
         _taskDragGhost = new Border
         {
             Width = ghostW,
-            MaxWidth = 520,
             Padding = new Thickness(10, 8),
             CornerRadius = new CornerRadius(5),
             BorderThickness = new Thickness(1),
@@ -675,9 +678,10 @@ public partial class TomeWindow : Window
             BoxShadow = new BoxShadows(new BoxShadow { Blur = 22, OffsetY = 10, Color = Color.FromArgb(0x88, 0, 0, 0) }),
             Child = new TextBlock { Text = index < _checklist.Count ? (_checklist[index].Text ?? "…") : "…", Foreground = Brush("AppText", "#e6e6e6"), FontSize = 14, TextWrapping = TextWrapping.Wrap }
         };
-        overlay.Children.Add(_taskDragGhost);
+        // позиция до добавления — чтобы не было "прыжка" при первом layout
         Canvas.SetLeft(_taskDragGhost, cursor.X - _taskDragGrabOffset.X);
         Canvas.SetTop(_taskDragGhost, cursor.Y - _taskDragGrabOffset.Y);
+        overlay.Children.Add(_taskDragGhost);
         var ox = Math.Clamp(_taskDragGrabOffset.X / Math.Max(ghostW, 1), 0.05, 0.95);
         var oy = Math.Clamp(_taskDragGrabOffset.Y / Math.Max(ghostH, 1), 0.1, 0.9);
         _taskDragGhost.RenderTransformOrigin = new RelativePoint(ox, oy, RelativeUnit.Relative);
