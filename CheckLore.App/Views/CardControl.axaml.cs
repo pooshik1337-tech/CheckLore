@@ -21,6 +21,7 @@ public partial class CardControl : UserControl
     private Point _resizeStart;
     private double _startW;
     private double _startH;
+    private bool _perfMode;
 
     private Action? _themeHandler;
 
@@ -67,13 +68,22 @@ public partial class CardControl : UserControl
         // custom bg / glass transparency
         if (vm.CustomBackground is { } custom)
             _root.Background = custom;
-        else if (glassOn)
+        else if (glassOn && !_perfMode)
             _root.Background = Brushes.Transparent;
+        else if (glassOn && _perfMode)
+        {
+            // Упрощённый вид во время drag/resize (плавность)
+            var bg = vm.IsNote ? "#CC4A4433" : vm.IsParagraph ? "#CC354450" : vm.IsTome ? "#CC403652" : vm.IsLink ? "#CC2D4348" : vm.IsImage ? "#CC363636" : "#CC2B2B2B";
+            try { _root.Background = Brush.Parse(bg); } catch { }
+        }
         else
             _root.ClearValue(Border.BackgroundProperty);
 
+        if (_glass != null)
+            _glass.IsVisible = glassOn && !_perfMode;
+
         // Стеклянный слой: типовая тонировка
-        if (_glass != null && glassOn)
+        if (_glass != null && glassOn && !_perfMode)
         {
             var (tint, surface) = vm.IsNote ? ("#66FFD43B", "#28FFD43B")
                 : vm.IsParagraph ? ("#664DABF7", "#284DABF7")
@@ -141,6 +151,13 @@ public partial class CardControl : UserControl
         }
     }
 
+    public void SetPerfMode(bool perf)
+    {
+        if (_perfMode == perf) return;
+        _perfMode = perf;
+        ApplyState();
+    }
+
     private static bool IsGlassEnabled()
     {
         try
@@ -182,6 +199,7 @@ public partial class CardControl : UserControl
         if (canvas == null) return;
 
         _resizing = true;
+        SetPerfMode(true);
         _resizeStart = e.GetPosition(canvas);
         _startW = vm.Model.W;
         _startH = vm.Model.H;
@@ -213,6 +231,7 @@ public partial class CardControl : UserControl
     {
         if (!_resizing) return;
         _resizing = false;
+        SetPerfMode(false);
         e.Pointer.Capture(null);
         e.Handled = true;
 

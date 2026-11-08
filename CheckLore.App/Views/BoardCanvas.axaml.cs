@@ -702,6 +702,12 @@ public partial class BoardCanvas : UserControl
         _controlsById[model.Id] = control;
     }
 
+    private void SetCardsPerfMode(bool perf)
+    {
+        foreach (var ctl in _controlsById.Values)
+            if (ctl is CardControl c) c.SetPerfMode(perf);
+    }
+
     private void AttachCardDrag(Control control, CardItemVm cardVm)
     {
         control.PointerPressed += (_, e) =>
@@ -745,6 +751,7 @@ public partial class BoardCanvas : UserControl
                 .ToList();
 
             var moved = false;
+            var perfOn = false;
             e.Pointer.Capture(control);
 
             EventHandler<PointerEventArgs>? onMove = null;
@@ -756,6 +763,7 @@ public partial class BoardCanvas : UserControl
                 if (onUp != null) control.RemoveHandler(PointerReleasedEvent, onUp);
                 if (onLost != null) control.RemoveHandler(PointerCaptureLostEvent, onLost);
                 try { e.Pointer.Capture(null); } catch { }
+                if (perfOn) SetCardsPerfMode(false);
                 if (commit && moved) MarkChanged();
             }
 
@@ -769,7 +777,7 @@ public partial class BoardCanvas : UserControl
                 var cur = ev.GetPosition(this);
                 var dx = (cur.X - startScreen.X) / _zoom;
                 var dy = (cur.Y - startScreen.Y) / _zoom;
-                if (Math.Abs(dx) > 2 || Math.Abs(dy) > 2) moved = true;
+                if (!moved && (Math.Abs(dx) > 2 || Math.Abs(dy) > 2)) { moved = true; if (!perfOn) { perfOn = true; SetCardsPerfMode(true); } }
                 if (!moved) return;
 
                 foreach (var (vm, startX, startY) in moving)
