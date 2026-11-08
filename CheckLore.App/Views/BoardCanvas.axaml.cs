@@ -14,6 +14,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Models;
+using CheckLore.Core.Models;
 
 namespace CheckLore.App.Views;
 
