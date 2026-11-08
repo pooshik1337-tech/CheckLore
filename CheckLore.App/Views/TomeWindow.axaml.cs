@@ -531,74 +531,84 @@ public partial class TomeWindow : Window
 
     private void BeginTaskDrag(Border row, int index, PointerEventArgs e)
     {
-        _taskDragStart = e.GetPosition(DragOverlay);
-        _taskDragLastX = _taskDragStart.X;
         _taskDragIndex = index;
         _taskDragging = false;
         _taskDragRow = row;
         _taskDragOverDelete = false;
         _taskSwayAngle = 0; _taskSwayTarget = 0;
 
-        // ghost in overlay (moves freely across window)
-        var ghostText = index < _checklist.Count ? _checklist[index].Text : "";
-        var ghostRotate = new RotateTransform();
-        var ghostTranslate = new TranslateTransform();
-        _taskDragGhost = new Border
-        {
-            Background = Brush("AppPanel2", "#2a2a2a"),
-            BorderBrush = Brush("AppAccent", "#4c8dff"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(10, 7),
-            MinWidth = 180,
-            MaxWidth = 420,
-            Opacity = 0.96,
-            BoxShadow = new BoxShadows(new BoxShadow { Blur = 18, OffsetY = 7, Color = Color.FromArgb(0x66, 0, 0, 0) }),
-            IsHitTestVisible = false,
-            RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-            RenderTransform = new TransformGroup { Children = { ghostTranslate, ghostRotate } },
-            Child = new TextBlock
-            {
-                Text = string.IsNullOrWhiteSpace(ghostText) ? "…" : ghostText,
-                Foreground = Brush("AppText", "#d6d6d6"),
-                TextWrapping = TextWrapping.Wrap,
-            }
-        };
-        DragOverlay.Children.Add(_taskDragGhost);
-        var gp = e.GetPosition(DragOverlay);
-        Canvas.SetLeft(_taskDragGhost, gp.X + 12);
-        Canvas.SetTop(_taskDragGhost, gp.Y - 8);
-
         row.Opacity = 0.35;
-        e.Pointer.Capture(row);
+        try { e.Pointer.Capture(row); } catch { }
+
+        var overlay = DragOverlay ?? this.FindControl<Canvas>("DragOverlay");
+        var startPos = e.GetPosition(overlay ?? (Control)this);
+        _taskDragStart = startPos;
+        _taskDragLastX = startPos.X;
+        if (overlay == null) return;
+
+        try
+        {
+            var ghostText = index < _checklist.Count ? _checklist[index].Text : "";
+            var ghostRotate = new RotateTransform();
+            _taskDragGhost = new Border
+            {
+                Background = Brush("AppPanel2", "#2a2a2a"),
+                BorderBrush = Brush("AppAccent", "#4c8dff"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(10, 7),
+                MinWidth = 180,
+                MaxWidth = 420,
+                Opacity = 0.96,
+                BoxShadow = new BoxShadows(new BoxShadow { Blur = 18, OffsetY = 7, Color = Color.FromArgb(0x66, 0, 0, 0) }),
+                IsHitTestVisible = false,
+                RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                RenderTransform = new TransformGroup { Children = { ghostRotate } },
+                Child = new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(ghostText) ? "…" : ghostText,
+                    Foreground = Brush("AppText", "#d6d6d6"),
+                    TextWrapping = TextWrapping.Wrap,
+                }
+            };
+            overlay.Children.Add(_taskDragGhost);
+            var gp = e.GetPosition(overlay);
+            Canvas.SetLeft(_taskDragGhost, gp.X + 12);
+            Canvas.SetTop(_taskDragGhost, gp.Y - 8);
+        }
+        catch { /* ghost failed, but capture/dim still allow basic feedback */ }
     }
 
     private void ContinueTaskDrag(Border row, int index, PointerEventArgs e)
     {
         if (_taskDragIndex != index || _taskDragRow != row) return;
-        if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
-        var pos = e.GetPosition(DragOverlay);
+        var pos = e.GetPosition(this);
         var dx = pos.X - _taskDragStart.X;
         var dy = pos.Y - _taskDragStart.Y;
         if (!_taskDragging && (Math.Abs(dx) > 4 || Math.Abs(dy) > 4)) _taskDragging = true;
-        if (!_taskDragging || _taskDragGhost == null) return;
+        if (!_taskDragging) return;
 
-        Canvas.SetLeft(_taskDragGhost, pos.X + 12);
-        Canvas.SetTop(_taskDragGhost, pos.Y - 8);
-
-        var vx = pos.X - _taskDragLastX;
-        _taskDragLastX = pos.X;
-        _taskSwayTarget = Math.Clamp(_taskSwayTarget + vx * 0.28, -6, 6);
-        if (!_taskSwayTimer.IsEnabled) _taskSwayTimer.Start();
-
-        var overDelete = !IsOverTaskList(e);
-        if (overDelete != _taskDragOverDelete)
+        var overlay = DragOverlay ?? this.FindControl<Canvas>("DragOverlay");
+        if (overlay != null && _taskDragGhost != null)
         {
-            _taskDragOverDelete = overDelete;
-            _taskDragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : Brush("AppPanel2", "#2a2a2a");
-            _taskDragGhost.BorderBrush = overDelete ? new SolidColorBrush(Color.Parse("#ef4444")) : Brush("AppAccent", "#4c8dff");
-            if (_taskDragGhost.Child is TextBlock tb)
-                tb.Text = overDelete ? "✕  Удалить задачу" : (index < _checklist.Count ? _checklist[index].Text : "…");
+            var op = e.GetPosition(overlay);
+            Canvas.SetLeft(_taskDragGhost, op.X + 12);
+            Canvas.SetTop(_taskDragGhost, op.Y - 8);
+
+            var vx = op.X - _taskDragLastX;
+            _taskDragLastX = op.X;
+            _taskSwayTarget = Math.Clamp(_taskSwayTarget + vx * 0.28, -6, 6);
+            if (!_taskSwayTimer.IsEnabled) _taskSwayTimer.Start();
+
+            var overDelete = !IsOverTaskList(e);
+            if (overDelete != _taskDragOverDelete)
+            {
+                _taskDragOverDelete = overDelete;
+                _taskDragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : Brush("AppPanel2", "#2a2a2a");
+                _taskDragGhost.BorderBrush = overDelete ? new SolidColorBrush(Color.Parse("#ef4444")) : Brush("AppAccent", "#4c8dff");
+                if (_taskDragGhost.Child is TextBlock tb)
+                    tb.Text = overDelete ? "✕  Удалить задачу" : (index < _checklist.Count ? _checklist[index].Text : "…");
+            }
         }
         e.Handled = true;
     }
