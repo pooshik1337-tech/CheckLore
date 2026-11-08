@@ -445,7 +445,7 @@ public partial class KanbanView : UserControl
 
         var overlay = Overlay;
         var pos = overlay != null ? e.GetPosition(overlay) : default;
-        var targetStatus = _dragging ? FindColumnAt(pos)?.Tag as string : null;
+        var targetStatus = _dragging ? (FindColumnAt(pos)?.Tag as string ?? _dragHoverColumn?.Tag as string) : null;
         var cardId = _dragCardId;
         var wasDragging = _dragging;
 
@@ -497,10 +497,22 @@ public partial class KanbanView : UserControl
         if (host == null || overlay == null) return null;
         foreach (var child in host.Children.OfType<Border>())
         {
-            var tl = child.TranslatePoint(new Point(0, 0), overlay);
-            if (tl == null) continue;
-            var rect = new Rect(tl.Value, child.Bounds.Size);
-            if (rect.Contains(posInOverlay)) return child;
+            // Проверка в локальных координатах колонки (учитывает скролл)
+            var local = overlay.TranslatePoint(posInOverlay, child);
+            if (local == null) continue;
+            var rect = new Rect(child.Bounds.Size);
+            if (rect.Contains(local.Value)) return child;
+        }
+        // запасной вариант: по позиции в хосте
+        var posInHost = overlay.TranslatePoint(posInOverlay, host);
+        if (posInHost != null)
+        {
+            foreach (var child in host.Children.OfType<Border>())
+            {
+                var tl = child.TranslatePoint(new Point(0, 0), host);
+                if (tl == null) continue;
+                if (new Rect(tl.Value, child.Bounds.Size).Contains(posInHost.Value)) return child;
+            }
         }
         return null;
     }
