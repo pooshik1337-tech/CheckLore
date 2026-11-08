@@ -43,11 +43,11 @@
 
           <Border Classes="tb-divider"/>
 
-          <Button Classes="tb-btn" Content="F" ToolTip.Tip="Поиск по доске (Ctrl+F)"
+          <Button Name="SearchButton" Classes="tb-btn" Content="F" ToolTip.Tip="Поиск по доске (Ctrl+F)"
                   Click="OnSearchClick"/>
           <Button Classes="tb-btn" Content="G" ToolTip.Tip="Поиск по томам (Ctrl+Shift+F)"
                   Click="OnGlobalSearchClick"/>
-          <Button Classes="tb-btn" Content="Y" ToolTip.Tip="Фильтры"
+          <Button Name="FilterButton" Classes="tb-btn" Content="Y" ToolTip.Tip="Фильтры"
                   Click="OnFilterClick"/>
 
           <Border Classes="tb-divider"/>
@@ -241,8 +241,78 @@
         </StackPanel>
       </Border>
 
-      <!-- Центр: холст -->
-      <views:BoardView Grid.Column="1" x:Name="BoardHost"/>
+      <!-- Центр: холст + панели поиска/фильтров -->
+      <Grid Grid.Column="1">
+        <views:BoardView x:Name="BoardHost"/>
+
+        <!-- ПАНЕЛЬ ПОИСКА -->
+        <Border Name="SearchBar" Classes="search-bar" IsVisible="False"
+                VerticalAlignment="Top" ZIndex="50">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="10,5">
+            <TextBlock Grid.Column="0" Classes="bar-label" Text="ПОИСК"
+                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBox Grid.Column="1" Name="SearchInput" Classes="field-input"
+                     PlaceholderText="Что искать..." MinHeight="28" Height="28"
+                     Padding="8,4" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Name="SearchCounter" Classes="search-counter"
+                       Text="0/0" VerticalAlignment="Center" Margin="8,0"/>
+            <Button Grid.Column="3" Classes="tb-btn" Content="↑"
+                    ToolTip.Tip="Предыдущее (Shift+Enter)" Click="OnSearchPrevClick"
+                    MinWidth="28" Height="26" Margin="0,0,2,0"/>
+            <Button Grid.Column="4" Classes="tb-btn" Content="↓"
+                    ToolTip.Tip="Следующее (Enter)" Click="OnSearchNextClick"
+                    MinWidth="28" Height="26" Margin="0,0,2,0"/>
+            <Button Grid.Column="5" Classes="tb-btn" Content="✕"
+                    ToolTip.Tip="Закрыть (Esc)" Click="OnSearchCloseClick"
+                    MinWidth="28" Height="26"/>
+          </Grid>
+        </Border>
+
+        <!-- ПАНЕЛЬ ФИЛЬТРОВ -->
+        <Border Name="FilterBar" Classes="filter-bar" IsVisible="False"
+                VerticalAlignment="Top" ZIndex="50">
+          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto" Margin="10,5">
+            <TextBlock Grid.Column="0" Classes="bar-label" Text="ФИЛЬТР"
+                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <ComboBox Grid.Column="1" Name="FilterTypeBox" Classes="field-input"
+                      MinWidth="130" Height="28" Margin="0,0,6,0"
+                      SelectionChanged="OnFilterSelectionChanged">
+              <ComboBoxItem Content="Все типы" Tag=""/>
+              <ComboBoxItem Content="Заметки" Tag="note"/>
+              <ComboBoxItem Content="Абзацы" Tag="paragraph"/>
+              <ComboBoxItem Content="Тома" Tag="tome"/>
+              <ComboBoxItem Content="Картинки" Tag="image"/>
+              <ComboBoxItem Content="Ссылки" Tag="link"/>
+            </ComboBox>
+            <ComboBox Grid.Column="2" Name="FilterTagBox" Classes="field-input"
+                      MinWidth="130" Height="28" Margin="0,0,6,0"
+                      SelectionChanged="OnFilterSelectionChanged">
+              <ComboBoxItem Content="Все теги" Tag=""/>
+            </ComboBox>
+            <ComboBox Grid.Column="3" Name="FilterAuthorBox" Classes="field-input"
+                      MinWidth="130" Height="28" Margin="0,0,6,0"
+                      SelectionChanged="OnFilterSelectionChanged">
+              <ComboBoxItem Content="Все авторы" Tag=""/>
+            </ComboBox>
+            <ComboBox Grid.Column="4" Name="FilterDeadlineBox" Classes="field-input"
+                      MinWidth="140" Height="28"
+                      SelectionChanged="OnFilterSelectionChanged">
+              <ComboBoxItem Content="Все сроки" Tag=""/>
+              <ComboBoxItem Content="Просроченные" Tag="overdue"/>
+              <ComboBoxItem Content="Сегодня" Tag="today"/>
+              <ComboBoxItem Content="Эта неделя" Tag="week"/>
+              <ComboBoxItem Content="Без срока" Tag="nodeadline"/>
+            </ComboBox>
+            <TextBlock Grid.Column="6" Name="FilterCounter" Classes="filter-counter"
+                       VerticalAlignment="Center" Margin="8,0"/>
+            <Button Grid.Column="7" Classes="tb-btn" Content="Сбросить"
+                    Click="OnFilterResetClick" Height="26" Margin="0,0,4,0"/>
+            <Button Grid.Column="8" Classes="tb-btn" Content="✕"
+                    ToolTip.Tip="Закрыть" Click="OnFilterCloseClick"
+                    MinWidth="28" Height="26"/>
+          </Grid>
+        </Border>
+      </Grid>
 
       <!-- Правая панель свойств -->
       <Border Grid.Column="2" Classes="props-panel">

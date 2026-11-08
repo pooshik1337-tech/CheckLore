@@ -35,6 +35,20 @@ public enum BoardSnapMode
     Magnet,
 }
 
+public sealed class BoardFilterState
+{
+    public string Type { get; set; } = "";
+    public string Tag { get; set; } = "";
+    public string Author { get; set; } = "";
+    public string Deadline { get; set; } = "";
+
+    public bool IsActive =>
+        !string.IsNullOrWhiteSpace(Type) ||
+        !string.IsNullOrWhiteSpace(Tag) ||
+        !string.IsNullOrWhiteSpace(Author) ||
+        !string.IsNullOrWhiteSpace(Deadline);
+}
+
 public partial class BoardCanvas : UserControl
 {
     private Board? _board;
@@ -56,6 +70,11 @@ public partial class BoardCanvas : UserControl
     private BoardTool _tool = BoardTool.Select;
     private BoardSnapMode _snapMode = BoardSnapMode.Magnet;
     private const double GridStep = 50;
+
+    private string _searchQuery = "";
+    private readonly List<string> _searchMatches = new();
+    private int _searchIndex = -1;
+    private BoardFilterState _filters = new();
 
     private bool _isPanning;
     private Point _panStart;
@@ -86,6 +105,8 @@ public partial class BoardCanvas : UserControl
     public event EventHandler<double>? ZoomChanged;
     public event EventHandler? HistoryChanged;
     public event EventHandler<BoardTool>? ToolChanged;
+    public event EventHandler? SearchChanged;
+    public event EventHandler? FiltersChanged;
 
     public BoardCanvas()
     {
@@ -126,6 +147,11 @@ public partial class BoardCanvas : UserControl
         _canvasRoot.Width = InfiniteSize;
         _canvasRoot.Height = InfiniteSize;
 
+        _searchQuery = "";
+        _searchMatches.Clear();
+        _searchIndex = -1;
+        _filters = new BoardFilterState();
+
         RebuildCards();
         UpdateLinks();
 
@@ -137,6 +163,8 @@ public partial class BoardCanvas : UserControl
         SetTool(BoardTool.Select);
         NotifySelectionChanged();
         HistoryChanged?.Invoke(this, EventArgs.Empty);
+        SearchChanged?.Invoke(this, EventArgs.Empty);
+        FiltersChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void SetTool(BoardTool tool)
@@ -353,6 +381,9 @@ public partial class BoardCanvas : UserControl
             UpdateSelectionVisual();
             NotifySelectionChanged();
             _lastSnapshot = Snapshot();
+            // RebuildCards reapplies search/filter visuals; notify counts may have changed.
+            SearchChanged?.Invoke(this, EventArgs.Empty);
+            FiltersChanged?.Invoke(this, EventArgs.Empty);
         }
         finally
         {
@@ -592,6 +623,8 @@ public partial class BoardCanvas : UserControl
         foreach (var item in cards) AddCard(item);
 
         UpdateSelectionVisual();
+        ApplySearchClasses();
+        if (IsFilterActive) ApplyFilters();
     }
 
     private CardItemVm CreateVm(CardItem item) =>
@@ -1370,6 +1403,171 @@ public partial class BoardCanvas : UserControl
         _offset = new Point(cx, cy);
 
         ApplyTransform();
+    }
+
+    // ---------- поиск ----------
+
+    public bool IsSearchActive => !string.IsNullOrWhiteSpace(_searchQuery);
+    public int SearchCount => _searchMatches.Count;
+    public int SearchIndex => _searchIndex;
+
+    public void Search(string? query)
+    {
+        _searchQuery = (query ?? "").Trim().ToLowerInvariant();
+        _searchMatches.Clear();
+
+        if (_searchQuery.Length > 0)
+        {
+            foreach (var vm in _vms)
+            {
+                if (vm.IsFrame) continue;
+                var text = string.Join(" ",
+                        new[] { vm.Model.Title, vm.Model.Content, vm.Model.Url, vm.Model.Tag, vm.Model.Author }
+                            .Where(s => !string.IsNullOrWhiteSpace(s)))
+                    .ToLowerInvariant();
+                if (text.Contains(_searchQuery, StringComparison.Ordinal))
+                    _searchMatches.Add(vm.Id);
+            }
+        }
+
+        _searchIndex = _searchMatches.Count > 0 ? 0 : -1;
+        ApplySearchClasses();
+        SearchChanged?.Invoke(this, EventArgs.Empty);
+        if (_searchIndex >= 0) CenterOnItem(_searchMatches[_searchIndex]);
+    }
+
+    public void SearchNext(int dir = 1)
+    {
+        if (_searchMatches.Count == 0) return;
+        _searchIndex = (_searchIndex + dir + _searchMatches.Count) % _searchMatches.Count;
+        ApplySearchClasses();
+        SearchChanged?.Invoke(this, EventArgs.Empty);
+        CenterOnItem(_searchMatches[_searchIndex]);
+    }
+
+    public void ClearSearch()
+    {
+        _searchQuery = "";
+        _searchMatches.Clear();
+        _searchIndex = -1;
+        ApplySearchClasses();
+        SearchChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ApplySearchClasses()
+    {
+        foreach (var vm in _vms)
+        {
+            if (vm.IsFrame) continue;
+            if (!IsSearchActive)
+            {
+                vm.IsDimmed = false;
+                vm.IsSearchHit = false;
+            }
+            else if (_searchMatches.Contains(vm.Id))
+            {
+                vm.IsDimmed = false;
+                vm.IsSearchHit = true;
+            }
+            else
+            {
+                vm.IsDimmed = true;
+                vm.IsSearchHit = false;
+            }
+        }
+    }
+
+    public void CenterOnItem(string id)
+    {
+        var vm = _vms.FirstOrDefault(v => v.Id == id);
+        if (vm == null) return;
+
+        var bounds = Bounds;
+        if (bounds.Width < 100 || bounds.Height < 100) return;
+
+        var cx = vm.Model.X + vm.Model.W / 2;
+        var cy = vm.Model.Y + vm.Model.H / 2;
+        _offset = new Point(bounds.Width / 2 - cx * _zoom, bounds.Height / 2 - cy * _zoom);
+        ApplyTransform();
+    }
+
+    // ---------- фильтры ----------
+
+    public BoardFilterState Filters => _filters;
+    public bool IsFilterActive => _filters.IsActive;
+
+    public (List<string> Tags, List<string> Authors) GetFilterOptions()
+    {
+        var tags = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        var authors = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var vm in _vms)
+        {
+            if (vm.IsFrame) continue;
+            if (!string.IsNullOrWhiteSpace(vm.Model.Tag)) tags.Add(vm.Model.Tag!);
+            if (!string.IsNullOrWhiteSpace(vm.Model.Author)) authors.Add(vm.Model.Author!);
+        }
+        return (tags.ToList(), authors.ToList());
+    }
+
+    public (int Shown, int Total) ApplyFilters(BoardFilterState? filters = null)
+    {
+        if (filters != null) _filters = filters;
+        var shown = 0;
+        var total = 0;
+
+        foreach (var vm in _vms)
+        {
+            if (vm.IsFrame) continue;
+            total++;
+            var passes = !IsFilterActive || ItemPassesFilter(vm.Model);
+            vm.IsFilteredOut = !passes;
+            if (passes) shown++;
+        }
+
+        FiltersChanged?.Invoke(this, EventArgs.Empty);
+        return (shown, total);
+    }
+
+    private bool ItemPassesFilter(CardItem item)
+    {
+        if (!string.IsNullOrWhiteSpace(_filters.Type) &&
+            !string.Equals(item.Type, _filters.Type, StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (!string.IsNullOrWhiteSpace(_filters.Tag) &&
+            !string.Equals(item.Tag ?? "", _filters.Tag, StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (!string.IsNullOrWhiteSpace(_filters.Author) &&
+            !string.Equals(item.Author ?? "", _filters.Author, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (!string.IsNullOrWhiteSpace(_filters.Deadline))
+        {
+            if (_filters.Deadline == "nodeadline")
+            {
+                if (!string.IsNullOrWhiteSpace(item.Deadline)) return false;
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(item.Deadline)) return false;
+                if (!DateTime.TryParse(item.Deadline, out var dl)) return false;
+                var today = DateTime.Today;
+                if (_filters.Deadline == "overdue")
+                {
+                    if (dl.Date >= today) return false;
+                }
+                else if (_filters.Deadline == "today")
+                {
+                    if (dl.Date != today) return false;
+                }
+                else if (_filters.Deadline == "week")
+                {
+                    var weekEnd = today.AddDays(7);
+                    if (dl.Date < today || dl.Date >= weekEnd) return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

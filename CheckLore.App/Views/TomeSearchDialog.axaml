@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CheckLore.App.Views.TomeSearchDialog"
+        Title="Поиск по томам"
+        Width="720" Height="520"
+        MinWidth="520" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True"
+        WindowDecorations="BorderOnly"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource AppPanel}"
+          BorderBrush="{DynamicResource AppBorder}"
+          BorderThickness="1">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="18">
+      <TextBlock Grid.Row="0" Text="Поиск по томам"
+                 FontSize="16" FontWeight="SemiBold"
+                 Foreground="{DynamicResource AppText}"/>
+
+      <TextBox Grid.Row="1" Name="QueryBox" Classes="field-input"
+               PlaceholderText="Введите название или текст…" Margin="0,12,0,10"/>
+
+      <ListBox Grid.Row="2" Name="ResultsList"
+               Background="{DynamicResource AppPanel2}"
+               BorderBrush="{DynamicResource AppBorderSoft}"
+               BorderThickness="1"
+               DoubleTapped="OnResultDoubleTapped"/>
+
+      <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8"
+                  HorizontalAlignment="Right" Margin="0,12,0,0">
+        <Button Content="Закрыть" Classes="welcome-btn" Width="110" Height="32"
+                Click="OnClose"/>
+        <Button Content="Открыть" Classes="welcome-btn primary" Width="110" Height="32"
+                Click="OnOpen"/>
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>

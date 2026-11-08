@@ -61,14 +61,50 @@ public partial class MainWindow : Window
                 ZoomInfo.Text = $"{Math.Round(zoom * 100)}%";
         };
 
-        if (BoardHost.Canvas is { } canvas)
-        {
-            canvas.ToolChanged += (_, tool) => UpdateToolButtons(tool);
-            canvas.HistoryChanged += (_, _) => UpdateHistoryButtons();
-        }
+        WireCanvasEvents();
+        WireSearchUi();
 
         UpdateHistoryButtons();
         UpdatePropsPanel();
+    }
+
+    private void WireCanvasEvents()
+    {
+        if (BoardHost.Canvas is not { } canvas) return;
+        canvas.ToolChanged += (_, tool) => UpdateToolButtons(tool);
+        canvas.HistoryChanged += (_, _) => UpdateHistoryButtons();
+        canvas.SearchChanged += (_, _) => UpdateSearchUi();
+        canvas.FiltersChanged += (_, _) => UpdateFilterUi();
+        canvas.BoardChanged += (_, _) => RefreshFilterDropdowns(preserveSelection: true);
+    }
+
+    private bool _suppressFilterEvents;
+
+    private void WireSearchUi()
+    {
+        if (SearchInputCtl is { } input)
+        {
+            input.TextChanged += (_, _) =>
+            {
+                if (FindCanvas() is { } c) c.Search(input.Text);
+            };
+            input.KeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Enter)
+                {
+                    e.Handled = true;
+                    FindCanvas()?.SearchNext(e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1);
+                }
+                else if (e.Key == Key.Escape)
+                {
+                    e.Handled = true;
+                    CloseSearchBar();
+                }
+            };
+        }
+
+        if (FilterTypeCtl != null) FilterTypeCtl.SelectedIndex = 0;
+        if (FilterDeadlineCtl != null) FilterDeadlineCtl.SelectedIndex = 0;
     }
 
     private MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
@@ -140,15 +176,41 @@ public partial class MainWindow : Window
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.S)
+        var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+
+        if (ctrl && e.Key == Key.S)
         {
             e.Handled = true;
             Vm?.SaveCurrentBoard();
+            return;
         }
-        else if (e.Key == Key.F1)
+
+        if (e.Key == Key.F1)
         {
             e.Handled = true;
             _ = ShowHotkeysAsync();
+            return;
+        }
+
+        if (ctrl && shift && e.Key == Key.F)
+        {
+            e.Handled = true;
+            _ = ShowGlobalTomeSearchAsync();
+            return;
+        }
+
+        if (ctrl && e.Key == Key.F)
+        {
+            e.Handled = true;
+            OpenSearchBar();
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            if (SearchBarCtl?.IsVisible == true) { e.Handled = true; CloseSearchBar(); return; }
+            if (FilterBarCtl?.IsVisible == true) { e.Handled = true; CloseFilterBar(); return; }
         }
     }
 
@@ -268,23 +330,192 @@ public partial class MainWindow : Window
 
     private void OnAddCardClick(object? sender, RoutedEventArgs e) => CreateItem("note");
 
-    private void OnSearchClick(object? sender, RoutedEventArgs e)
+    // ---------- поиск ----------
+
+    private Border? SearchBarCtl => this.FindControl<Border>("SearchBar");
+    private Border? FilterBarCtl => this.FindControl<Border>("FilterBar");
+    private TextBox? SearchInputCtl => this.FindControl<TextBox>("SearchInput");
+    private TextBlock? SearchCounterCtl => this.FindControl<TextBlock>("SearchCounter");
+    private TextBlock? FilterCounterCtl => this.FindControl<TextBlock>("FilterCounter");
+    private Button? SearchButtonCtl => this.FindControl<Button>("SearchButton");
+    private Button? FilterButtonCtl => this.FindControl<Button>("FilterButton");
+    private ComboBox? FilterTypeCtl => this.FindControl<ComboBox>("FilterTypeBox");
+    private ComboBox? FilterTagCtl => this.FindControl<ComboBox>("FilterTagBox");
+    private ComboBox? FilterAuthorCtl => this.FindControl<ComboBox>("FilterAuthorBox");
+    private ComboBox? FilterDeadlineCtl => this.FindControl<ComboBox>("FilterDeadlineBox");
+
+    private void OpenSearchBar()
     {
-        _ = new InfoDialog("Поиск по доске",
-            "Поиск по карточкам будет добавлен на следующем шаге.\n\n" +
-            "Сейчас можно пользоваться фильтрами по типу, тегу и статусу.").ShowDialog(this);
+        if (SearchBarCtl is not { } bar) return;
+        CloseFilterBar();
+        bar.IsVisible = true;
+        SearchButtonCtl?.Classes.Set("active", true);
+        SearchInputCtl?.Focus();
+        SearchInputCtl?.SelectAll();
     }
 
-    private void OnGlobalSearchClick(object? sender, RoutedEventArgs e)
+    private void CloseSearchBar()
     {
-        _ = new InfoDialog("Поиск по томам",
-            "Глобальный поиск по томам будет добавлен вместе с менеджером томов.").ShowDialog(this);
+        if (SearchBarCtl is { } bar) bar.IsVisible = false;
+        SearchButtonCtl?.Classes.Set("active", false);
+        if (SearchInputCtl != null) SearchInputCtl.Text = "";
+        FindCanvas()?.ClearSearch();
+    }
+
+    private void UpdateSearchUi()
+    {
+        if (SearchCounterCtl is not { } counter) return;
+        var canvas = FindCanvas();
+        if (canvas == null || !canvas.IsSearchActive)
+        {
+            counter.Text = "0/0";
+            return;
+        }
+        counter.Text = canvas.SearchCount > 0
+            ? $"{canvas.SearchIndex + 1}/{canvas.SearchCount}"
+            : "0/0";
+    }
+
+    private void OnSearchClick(object? sender, RoutedEventArgs e)
+    {
+        if (SearchBarCtl?.IsVisible == true) CloseSearchBar();
+        else OpenSearchBar();
+    }
+
+    private void OnSearchPrevClick(object? sender, RoutedEventArgs e) => FindCanvas()?.SearchNext(-1);
+    private void OnSearchNextClick(object? sender, RoutedEventArgs e) => FindCanvas()?.SearchNext(1);
+    private void OnSearchCloseClick(object? sender, RoutedEventArgs e) => CloseSearchBar();
+
+    private async Task ShowGlobalTomeSearchAsync()
+    {
+        if (Vm is not { } vm) return;
+        var dlg = new TomeSearchDialog(vm);
+        await dlg.ShowDialog(this);
+    }
+
+    private void OnGlobalSearchClick(object? sender, RoutedEventArgs e) => _ = ShowGlobalTomeSearchAsync();
+
+    // ---------- фильтры ----------
+
+    private void OpenFilterBar()
+    {
+        if (FilterBarCtl is not { } bar) return;
+        CloseSearchBar();
+        RefreshFilterDropdowns(preserveSelection: false);
+        bar.IsVisible = true;
+        FilterButtonCtl?.Classes.Set("active", true);
+        ApplyFilterFromUi();
+    }
+
+    private void CloseFilterBar()
+    {
+        if (FilterBarCtl is { } bar) bar.IsVisible = false;
+        // Кнопка Y остаётся активной, пока фильтр действительно активен (Electron-поведение ближе к индикатору).
+        UpdateFilterUi();
     }
 
     private void OnFilterClick(object? sender, RoutedEventArgs e)
     {
-        _ = new InfoDialog("Фильтры",
-            "Панель фильтров по типу, тегу, автору и сроку будет добавлена на следующем шаге.").ShowDialog(this);
+        if (FilterBarCtl?.IsVisible == true) CloseFilterBar();
+        else OpenFilterBar();
+    }
+
+    private void OnFilterCloseClick(object? sender, RoutedEventArgs e) => CloseFilterBar();
+
+    private void OnFilterResetClick(object? sender, RoutedEventArgs e)
+    {
+        _suppressFilterEvents = true;
+        try
+        {
+            if (FilterTypeCtl != null) FilterTypeCtl.SelectedIndex = 0;
+            if (FilterTagCtl != null) FilterTagCtl.SelectedIndex = 0;
+            if (FilterAuthorCtl != null) FilterAuthorCtl.SelectedIndex = 0;
+            if (FilterDeadlineCtl != null) FilterDeadlineCtl.SelectedIndex = 0;
+        }
+        finally { _suppressFilterEvents = false; }
+        ApplyFilterFromUi();
+        RefreshFilterDropdowns(preserveSelection: true);
+    }
+
+    private void OnFilterSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFilterEvents) return;
+        if (FilterBarCtl?.IsVisible != true && !(FindCanvas()?.IsFilterActive ?? false)) return;
+        ApplyFilterFromUi();
+    }
+
+    private static string ComboTag(ComboBox? box)
+    {
+        if (box?.SelectedItem is ComboBoxItem item) return item.Tag as string ?? "";
+        return "";
+    }
+
+    private void ApplyFilterFromUi()
+    {
+        var canvas = FindCanvas();
+        if (canvas == null) return;
+        var (shown, total) = canvas.ApplyFilters(new BoardFilterState
+        {
+            Type = ComboTag(FilterTypeCtl),
+            Tag = ComboTag(FilterTagCtl),
+            Author = ComboTag(FilterAuthorCtl),
+            Deadline = ComboTag(FilterDeadlineCtl),
+        });
+        if (FilterCounterCtl != null)
+            FilterCounterCtl.Text = canvas.IsFilterActive ? $"Показано: {shown} из {total}" : "";
+        FilterButtonCtl?.Classes.Set("active", canvas.IsFilterActive);
+    }
+
+    private void UpdateFilterUi()
+    {
+        var canvas = FindCanvas();
+        if (canvas == null) return;
+        if (canvas.IsFilterActive)
+        {
+            var r = canvas.ApplyFilters();
+            if (FilterCounterCtl != null)
+                FilterCounterCtl.Text = $"Показано: {r.Shown} из {r.Total}";
+        }
+        else if (FilterCounterCtl != null)
+        {
+            FilterCounterCtl.Text = "";
+        }
+        FilterButtonCtl?.Classes.Set("active", canvas.IsFilterActive);
+    }
+
+    private void RefreshFilterDropdowns(bool preserveSelection)
+    {
+        if (FindCanvas() is not { } canvas) return;
+        var (tags, authors) = canvas.GetFilterOptions();
+
+        _suppressFilterEvents = true;
+        try
+        {
+            RefillCombo(FilterTagCtl, "Все теги", tags, preserveSelection);
+            RefillCombo(FilterAuthorCtl, "Все авторы", authors, preserveSelection);
+        }
+        finally { _suppressFilterEvents = false; }
+    }
+
+    private static void RefillCombo(ComboBox? box, string allLabel, List<string> values, bool preserve)
+    {
+        if (box == null) return;
+        var prev = preserve ? ComboTag(box) : "";
+        box.Items.Clear();
+        box.Items.Add(new ComboBoxItem { Content = allLabel, Tag = "" });
+        foreach (var v in values)
+            box.Items.Add(new ComboBoxItem { Content = v, Tag = v });
+
+        var idx = 0;
+        if (!string.IsNullOrWhiteSpace(prev))
+        {
+            for (var i = 1; i < box.Items.Count; i++)
+            {
+                if (box.Items[i] is ComboBoxItem it && string.Equals(it.Tag as string, prev, StringComparison.OrdinalIgnoreCase))
+                { idx = i; break; }
+            }
+        }
+        box.SelectedIndex = idx;
     }
 
     private void OnTomeManagerClick(object? sender, RoutedEventArgs e)

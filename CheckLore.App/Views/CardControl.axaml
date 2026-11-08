@@ -134,9 +134,10 @@
           Width="{Binding W}"
           Height="{Binding H}"
           IsVisible="{Binding IsVisibleOnBoard}"
+          IsHitTestVisible="{Binding IsInteractive}"
           HorizontalAlignment="Left"
           VerticalAlignment="Top"
-          Opacity="{Binding CardOpacity}">
+          Opacity="{Binding DisplayOpacity}">
     <Grid>
 
       <!-- ============ СОДЕРЖИМОЕ ============ -->
@@ -279,6 +280,12 @@
 
       <!-- ============ ВЫДЕЛЕНИЕ ============ -->
       <Border Classes="selection-outline" IsVisible="{Binding IsSelected}"/>
+
+      <!-- ============ НАЙДЕНО ПОИСКОМ ============ -->
+      <Border BorderBrush="#eab308" BorderThickness="2" CornerRadius="4"
+              BoxShadow="0 0 0 2 #55eab308"
+              IsHitTestVisible="False"
+              IsVisible="{Binding IsSearchHit}"/>
 
     </Grid>
   </Border>

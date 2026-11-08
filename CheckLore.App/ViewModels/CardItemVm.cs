@@ -146,6 +146,53 @@ public partial class CardItemVm : ObservableObject
     public bool IsVisibleOnBoard => Model.Hidden != true;
     public bool ShowStatusBadge => IsNote && HasStatus;
 
+    // ---------- поиск / фильтры ----------
+
+    private bool _isDimmed;
+    private bool _isSearchHit;
+    private bool _isFilteredOut;
+
+    public bool IsDimmed
+    {
+        get => _isDimmed;
+        set
+        {
+            if (_isDimmed == value) return;
+            _isDimmed = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DisplayOpacity));
+        }
+    }
+
+    public bool IsSearchHit
+    {
+        get => _isSearchHit;
+        set
+        {
+            if (_isSearchHit == value) return;
+            _isSearchHit = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsFilteredOut
+    {
+        get => _isFilteredOut;
+        set
+        {
+            if (_isFilteredOut == value) return;
+            _isFilteredOut = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DisplayOpacity));
+            OnPropertyChanged(nameof(IsInteractive));
+        }
+    }
+
+    public double DisplayOpacity =>
+        CardOpacity * (IsFilteredOut ? 0.1 : IsDimmed ? 0.25 : 1.0);
+
+    public bool IsInteractive => !IsFilteredOut;
+
     // ---------- вложения ----------
 
     public int AttachmentCount => Model.Attachments?.Count ?? 0;
@@ -268,6 +315,8 @@ public partial class CardItemVm : ObservableObject
         OnPropertyChanged(nameof(HasCustomBackground));
         OnPropertyChanged(nameof(CustomBackground));
         OnPropertyChanged(nameof(CardOpacity));
+        OnPropertyChanged(nameof(DisplayOpacity));
+        OnPropertyChanged(nameof(IsInteractive));
         OnPropertyChanged(nameof(FrameBorderBrush));
         OnPropertyChanged(nameof(FrameBackground));
         OnPropertyChanged(nameof(FrameHeaderBrush));
