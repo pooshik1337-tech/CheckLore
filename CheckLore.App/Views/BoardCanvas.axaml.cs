@@ -1065,15 +1065,70 @@ public partial class BoardCanvas : UserControl
     private void ShowCardContextMenu(Control anchor, CardItemVm vm)
     {
         var menu = new ContextMenu();
+        var item = vm.Model;
 
         if (vm.IsTome || vm.IsLink || vm.IsImage)
             AddMenu(menu, Loc.T("ctx_open"), () => _ = OpenItemAsync(vm));
 
         AddMenu(menu, Loc.T("ctx_edit"),      () => _ = EditItemAsync(vm));
-        AddMenu(menu, Loc.T("ctx_duplicate"), () => DuplicateItem(vm.Model));
+        AddMenu(menu, Loc.T("ctx_duplicate"), () => DuplicateItem(item));
+
+        // Статус (подменю)
+        if (_board != null && item.Type != "frame")
+        {
+            var statusRoot = new MenuItem { Header = Loc.T("ctx_status") };
+            foreach (var st in GetAllStatuses())
+            {
+                var sid = st.Id;
+                var mi = new MenuItem { Header = (sid == (item.Status ?? "todo") ? "✓ " : "   ") + (st.Title ?? st.Label ?? sid) };
+                mi.Click += (_, _) => { item.Status = sid; item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); MarkChanged(); };
+                statusRoot.Items.Add(mi);
+            }
+            menu.Items.Add(statusRoot);
+        }
+
         AddMenu(menu, "——", null);
-        AddMenu(menu, Loc.T("ctx_delete"),    () => DeleteItem(vm.Model));
+        AddMenu(menu, Loc.T("ctx_copy"), () => CopySelection());
+        if (_clipboard.Count > 0)
+            AddMenu(menu, Loc.T("ctx_paste"), () => PasteClipboard());
+
+        if (item.Type != "frame")
+        {
+            var hidden = item.Hidden == true;
+            AddMenu(menu, hidden ? Loc.T("ctx_show") : Loc.T("ctx_hide"), () =>
+            {
+                item.Hidden = hidden ? null : true;
+                if (item.Hidden == true) _selected.Remove(item.Id);
+                RebuildCards(); UpdateLinks(); MarkChanged();
+            });
+            var locked = item.Locked == true;
+            AddMenu(menu, locked ? Loc.T("ctx_unlock") : Loc.T("ctx_lock"), () => { item.Locked = locked ? null : true; MarkChanged(); });
+        }
+
+        AddMenu(menu, "——", null);
+        AddMenu(menu, Loc.T("ctx_delete"),    () => DeleteItem(item));
         menu.Open(anchor);
+    }
+
+    private List<StatusDefinition> GetAllStatuses()
+    {
+        var list = new List<StatusDefinition>
+        {
+            new() { Id = "todo",        Label = "TODO",      Title = Loc.T("status_todo"),        Color = "#6b7280" },
+            new() { Id = "in_progress", Label = Loc.T("status_in_progress"), Title = Loc.T("status_in_progress"), Color = "#3b82f6" },
+            new() { Id = "done",        Label = Loc.T("status_done"),        Title = Loc.T("status_done"),        Color = "#16a34a" },
+            new() { Id = "cancelled",   Label = Loc.T("status_cancelled"),   Title = Loc.T("status_cancelled"),   Color = "#b91c1c" },
+        };
+        if (_board?.Statuses != null)
+        {
+            foreach (var s in _board.Statuses)
+            {
+                if (s == null || string.IsNullOrWhiteSpace(s.Id)) continue;
+                if (list.Any(b => b.Id == s.Id)) continue;
+                list.Add(new StatusDefinition { Id = s.Id, Label = s.Label ?? s.Title ?? s.Id, Title = s.Title ?? s.Label ?? s.Id, Color = s.Color ?? "#6b7280" });
+            }
+        }
+        return list;
     }
 
     private static void AddMenu(ContextMenu menu, string header, Action? action)
