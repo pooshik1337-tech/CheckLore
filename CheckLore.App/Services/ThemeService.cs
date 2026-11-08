@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 
@@ -36,6 +37,7 @@ public sealed record ThemePalette(
 
 public static class ThemeService
 {
+    public static event Action? ThemeChanged;
     public static IReadOnlyList<ThemePalette> All { get; } = new[]
     {
         new ThemePalette("dark", "Тёмная", true,
@@ -82,9 +84,9 @@ public static class ThemeService
 
         new ThemePalette("solarized", "Соляризованная", true,
             "#002b36", "#073642", "#073642", "#586e75", "#001f27", "#586e75",
-            "#93a1a1", "#839496", "#657b83", "#268bd2", "#1a5f8f",
+            "#9fb8b8", "#93a1a1", "#7a9199", "#268bd2", "#2a7abf",
             "#002b36", "#073642",
-            "#073642", "#7a6a1a", "#073642", "#1f6f68", "#073642", "#4f4f8a",
+            "#073642", "#5c5520", "#073642", "#1f5c56", "#073642", "#3f3f70",
             "#073642", "#1a5f8f", "#002b36"),
 
         new ThemePalette("gruvbox", "Грувбокс", true,
@@ -103,11 +105,11 @@ public static class ThemeService
 
 
         new ThemePalette("liquid-glass", "Жидкое стекло", false,
-            "#e8f0f8", "#f5f8fc", "#edf2f8", "#d8e4f0", "#c8d8e8", "#d0dce8",
-            "#1a2533", "#4a5a6a", "#7a8a9a", "#007aff", "#0055cc",
-            "#eef4fa", "#d8e4f0",
-            "#fff8e6", "#e8d48a", "#e8f2ff", "#8ab8e8", "#f0e8ff", "#c4a8e8",
-            "#e6f8fa", "#8ac8d0", "#f0f4f8"),
+            "#B8EAF2FA", "#CCF7FAFD", "#C0ECF2F8", "#99B8CCE0", "#88A8C0D8", "#99C8D8E8",
+            "#1A2533", "#3A4A5A", "#5A7088", "#007AFF", "#0055CC",
+            "#A8DEECF8", "#99D0E0F0",
+            "#CCFFF8E6", "#CCE8D48A", "#CCE8F2FF", "#CC8AB8E8", "#CCF0E8FF", "#CCC4A8E8",
+            "#CCE6F8FA", "#CC8AC8D0", "#B8F0F4F8"),
         new ThemePalette("catppuccin", "Кофе с молоком", false,
             "#e8d5c4", "#d9c3ae", "#c9b19a", "#b89f87", "#a08870", "#b89f87",
             "#2e1f17", "#5e4538", "#8a7060", "#8b5a3c", "#b07a55",
@@ -178,8 +180,32 @@ public static class ThemeService
                 app.Resources[k] = ab;
             app.Resources["SystemControlForegroundBaseHighBrush"] = new SolidColorBrush(Color.Parse(palette.Text));
             app.Resources["SystemControlForegroundBaseMediumBrush"] = new SolidColorBrush(Color.Parse(palette.TextDim));
+
+            // Liquid Glass: прозрачность/акрил
+            bool isGlass = palette.Key == "liquid-glass";
+            if (app.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+            {
+                foreach (var w in desktop.Windows)
+                {
+                    try
+                    {
+                        if (isGlass)
+                        {
+                            w.TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None };
+                            // keep app bg as fallback; individual panels use semi-transparent theme brushes
+                        }
+                        else
+                        {
+                            w.TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
+                        }
+                        w.Background = new SolidColorBrush(Color.Parse(palette.Bg));
+                    }
+                    catch { }
+                }
+            }
         }
         catch { }
+        try { ThemeChanged?.Invoke(); } catch { }
     }
 
     private static void Set(Application app, string key, string hex)

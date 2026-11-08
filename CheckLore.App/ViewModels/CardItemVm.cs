@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -154,7 +154,9 @@ public partial class CardItemVm : ObservableObject
     public bool HasLabelDone => Model.Labels?.Contains("done") == true;
 
     public bool IsLocked => Model.Locked == true;
-    public bool IsVisibleOnBoard => Model.Hidden != true;
+    private bool _hiddenByFrame;
+    public bool IsHiddenByCollapsedFrame { get => _hiddenByFrame; set { if (_hiddenByFrame != value) { _hiddenByFrame = value; OnPropertyChanged(nameof(IsVisibleOnBoard)); } } }
+    public bool IsVisibleOnBoard => Model.Hidden != true && !_hiddenByFrame;
     public bool ShowStatusBadge => IsNote && HasStatus;
 
     // ---------- поиск / фильтры ----------

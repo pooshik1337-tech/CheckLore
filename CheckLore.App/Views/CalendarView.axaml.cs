@@ -50,6 +50,7 @@ public partial class CalendarView : UserControl
         };
         AttachedToVisualTree += (_, _) => { ApplyLocalization(); Render(); };
         Loc.LanguageChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { ApplyLocalization(); Render(); });
+        ThemeService.ThemeChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(Render);
     }
 
     private void ApplyLocalization()
@@ -314,7 +315,7 @@ public partial class CalendarView : UserControl
             };
             overlay.Children.Add(_dragGhost);
             overlay.IsHitTestVisible = false;
-            _swayTarget = 0; _swayAngle = 0;
+            _swayTarget = 4; _swayAngle = 0;
             _swayTimer.Tick -= OnSwayTick;
             _swayTimer.Tick += OnSwayTick;
             _swayTimer.Start();
@@ -326,7 +327,7 @@ public partial class CalendarView : UserControl
         Canvas.SetTop(_dragGhost!, top);
 
         var dx = pos.X - _dragLastPos.X;
-        _swayTarget = Math.Clamp(dx * 1.4, -10, 10);
+        _swayTarget = Math.Clamp(dx * 2.0, -14, 14);
         _dragLastPos = pos;
 
         var target = FindDayCellAt(host, e.GetPosition(host));
@@ -372,7 +373,7 @@ public partial class CalendarView : UserControl
     private void OnSwayTick(object? sender, EventArgs e)
     {
         if (_dragGhost == null) return;
-        _swayAngle += (_swayTarget - _swayAngle) * 0.22;
+        _swayAngle += (_swayTarget - _swayAngle) * 0.25;
         _swayTarget *= 0.82;
         _dragGhost.RenderTransform = new RotateTransform(_swayAngle);
     }

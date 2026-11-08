@@ -44,13 +44,15 @@ public partial class SettingsWindow : Window
         opacitySlider.PropertyChanged += (_, e) => { if (e.Property.Name == "Value") UpdateOpacityLabel(); };
 
         _linkColor = string.IsNullOrWhiteSpace(ResultSettings.LinkColor) ? "#4c8dff" : ResultSettings.LinkColor;
-        ApplyLinkColor(_linkColor);
-
-        var colorView = this.FindControl<ColorView>("LinkColorView");
-        if (colorView != null)
+        var picker = this.FindControl<ColorPicker>("LinkColorPicker");
+        if (picker != null)
         {
-            try { colorView.Color = Color.Parse(_linkColor); } catch { }
-            colorView.ColorChanged += (_, e) => ApplyLinkColor(FormatColor(e.NewColor));
+            try { picker.Color = Color.Parse(_linkColor); } catch { }
+            picker.ColorChanged += (_, e) => _linkColor = FormatColor(e.NewColor);
+        }
+        else
+        {
+            ApplyLinkColor(_linkColor);
         }
 
         SelectByTag(closeActionBox, ResultSettings.CloseAction ?? "close");
@@ -71,6 +73,8 @@ public partial class SettingsWindow : Window
         {
             var c = Color.Parse(color);
             _linkColor = FormatColor(c);
+            var picker = this.FindControl<ColorPicker>("LinkColorPicker");
+            if (picker != null) picker.Color = c;
             var swatch = this.FindControl<Border>("LinkColorSwatch");
             if (swatch != null) swatch.Background = new SolidColorBrush(c);
             var text = this.FindControl<TextBlock>("LinkColorText");

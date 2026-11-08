@@ -108,38 +108,19 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="Цвет связей" Classes="field-label"/>
-                      <TextBlock Text="Цвет линий между карточками" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="Цвет линий между карточками (aRGB)" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
-                    <Button x:Name="LinkColorBtn" Grid.Column="1" Classes="field-input"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                            Padding="6,4" Height="34">
-                      <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Border x:Name="LinkColorSwatch" Grid.Column="0" Width="22" Height="22"
-                                CornerRadius="3" BorderBrush="{DynamicResource AppBorder}" BorderThickness="1"
-                                Margin="0,0,8,0"/>
-                        <TextBlock x:Name="LinkColorText" Grid.Column="1" Text="#4c8dff"
-                                   VerticalAlignment="Center" Foreground="{DynamicResource AppText}"/>
-                        <TextBlock Grid.Column="2" Text="▾" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource AppTextDim}" Margin="6,0,0,0"/>
-                      </Grid>
-                      <Button.Flyout>
-                        <Flyout Placement="BottomEdgeAlignedLeft">
-                          <Border Background="{DynamicResource AppPanel}" BorderBrush="{DynamicResource AppBorder}"
-                                  BorderThickness="1" CornerRadius="6" Padding="8">
-                            <cp:ColorView x:Name="LinkColorView"
-                                          IsAlphaEnabled="True"
-                                          IsAlphaVisible="True"
-                                          IsColorSpectrumVisible="True"
-                                          IsColorComponentsVisible="True"
-                                          IsColorPaletteVisible="False"
-                                          IsHexInputVisible="True"
-                                          ColorSpectrumShape="Box"
-                                          SelectedIndex="1"
-                                          MinWidth="300"/>
-                          </Border>
-                        </Flyout>
-                      </Button.Flyout>
-                    </Button>
+                    <cp:ColorPicker x:Name="LinkColorPicker"
+                                    Grid.Column="1"
+                                    IsAlphaEnabled="True"
+                                    IsAlphaVisible="True"
+                                    IsColorSpectrumVisible="True"
+                                    IsColorComponentsVisible="True"
+                                    IsHexInputVisible="True"
+                                    IsColorPaletteVisible="False"
+                                    ColorSpectrumShape="Box"
+                                    HorizontalAlignment="Stretch"
+                                    MinHeight="34"/>
                   </Grid>
                 </StackPanel>
               </Border>

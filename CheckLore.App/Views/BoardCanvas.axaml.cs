@@ -283,6 +283,7 @@ public partial class BoardCanvas : UserControl
             else if (ctl is FrameControl frame) frame.ApplyState();
         }
         UpdateLinks();
+        UpdateCollapsedFrameVisibility();
         ApplySearchClasses();
         if (IsFilterActive) ApplyFilters();
     }
@@ -414,7 +415,27 @@ public partial class BoardCanvas : UserControl
         BoardChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void OnItemGeometryChanged() => UpdateLinks();
+    
+    private void UpdateCollapsedFrameVisibility()
+    {
+        if (_board == null) return;
+        var collapsed = _board.Items.Where(i => i.IsFrame && i.Collapsed == true).ToList();
+        foreach (var vm in _vms)
+        {
+            if (vm.Model.IsFrame) { vm.IsHiddenByCollapsedFrame = false; continue; }
+            bool hide = false;
+            foreach (var f in collapsed)
+            {
+                var fhExpanded = f.H > 28 ? f.H : 120;
+                if (vm.Model.X < f.X + f.W && vm.Model.X + vm.Model.W > f.X &&
+                    vm.Model.Y < f.Y + fhExpanded && vm.Model.Y + vm.Model.H > f.Y)
+                { hide = true; break; }
+            }
+            vm.IsHiddenByCollapsedFrame = hide;
+        }
+    }
+
+    public void OnItemGeometryChanged() { UpdateLinks(); UpdateCollapsedFrameVisibility(); }
 
     private void ApplyTransform()
     {
@@ -1052,6 +1073,7 @@ public partial class BoardCanvas : UserControl
                 vm.Model.Collapsed = !vm.IsCollapsed;
                 vm.Refresh();
                 if (control is FrameControl fc) fc.ApplyState();
+                UpdateCollapsedFrameVisibility();
                 MarkChanged();
             });
             AddMenu(menu, "Переименовать", () => _ = RenameFrameAsync(vm.Model));
