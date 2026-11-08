@@ -39,7 +39,53 @@ public partial class KanbanView : UserControl
                 Render();
             }
         };
-        AttachedToVisualTree += (_, _) => Render();
+        AttachedToVisualTree += (_, _) =>
+        {
+            Render();
+            var outer = this.FindControl<ScrollViewer>("OuterScroll");
+            if (outer != null)
+            {
+                outer.RemoveHandler(InputElement.PointerWheelChangedEvent, OnOuterWheel);
+                outer.AddHandler(InputElement.PointerWheelChangedEvent, OnOuterWheel, RoutingStrategies.Tunnel);
+            }
+        };
+    }
+
+    private void OnOuterWheel(object? sender, PointerWheelEventArgs e)
+    {
+        // Вертикальное колесо — прокручиваем колонку под курсором (внешний скролл только горизонтальный)
+        if (Math.Abs(e.Delta.Y) <= Math.Abs(e.Delta.X)) return;
+        var host = this.FindControl<StackPanel>("ColumnsHost");
+        if (host == null) return;
+        var pos = e.GetPosition(host);
+        foreach (var child in host.Children)
+        {
+            if (child is not Control col) continue;
+            var topLeft = col.TranslatePoint(new Point(0, 0), host);
+            if (topLeft == null) continue;
+            var bounds = new Rect(topLeft.Value, col.Bounds.Size);
+            if (!bounds.Contains(pos)) continue;
+            var sv = FindDescendantScrollViewer(col);
+            if (sv != null)
+            {
+                sv.Offset = new Vector(sv.Offset.X, sv.Offset.Y - e.Delta.Y * 40);
+                e.Handled = true;
+            }
+            break;
+        }
+    }
+
+    private static ScrollViewer? FindDescendantScrollViewer(Control root)
+    {
+        if (root is ScrollViewer sv) return sv;
+        if (root is Panel p)
+            foreach (var c in p.Children.OfType<Control>())
+                if (FindDescendantScrollViewer(c) is { } found) return found;
+        if (root is Decorator d && d.Child is Control dc)
+            return FindDescendantScrollViewer(dc);
+        if (root is ContentControl cc && cc.Content is Control ccc)
+            return FindDescendantScrollViewer(ccc);
+        return null;
     }
 
     private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

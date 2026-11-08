@@ -17,8 +17,9 @@ public static class Loc
         ["app_name"]="CheckLore", ["welcome_sub"]="Визуальная доска",
         ["btn_create_board"]="Создать доску", ["btn_browse_boards"]="Обзор досок", ["btn_resume_last"]="Продолжить с последней",
         ["m_file"]="Файл", ["m_card"]="Карточка", ["m_edit"]="Правка", ["m_view"]="Вид", ["m_window"]="Окно", ["m_help"]="Справка",
-        ["menu_save_board"]="Сохранить доску", ["menu_export_json"]="Экспорт доски (JSON)", ["menu_export_png"]="Экспорт в PNG",
+        ["menu_save_board"]="Сохранить доску", ["menu_export_json"]="Экспорт доски (JSON)", ["menu_export_png"]="Экспорт в PNG", ["menu_import_json"]="Импорт доски (JSON)",
         ["menu_tome_manager"]="Менеджер томов", ["menu_browse_boards"]="Обзор досок", ["menu_settings"]="Настройки", ["menu_quit"]="Выход",
+        ["menu_create_image"]="Создать изображение (заглушка)",
         ["menu_undo"]="Отменить", ["menu_redo"]="Вернуть", ["menu_copy"]="Копировать", ["menu_paste"]="Вставить",
         ["menu_duplicate"]="Дублировать", ["menu_select_all"]="Выделить всё", ["menu_delete"]="Удалить выделенное",
         ["menu_zoom_in"]="Приблизить", ["menu_zoom_out"]="Отдалить", ["menu_zoom_100"]="Масштаб 100%", ["menu_fit"]="Вписать доску",
@@ -54,6 +55,8 @@ public static class Loc
         ["theme_label"]="Тема оформления", ["set_language"]="Язык / Language", ["set_language_desc"]="Язык интерфейса программы",
         ["lang_ru"]="Русский", ["lang_en"]="English",
         ["toast_saved"]="Сохранено", ["toast_save_error"]="Ошибка сохранения",
+        ["cal_today"]="Сегодня", ["cal_week"]="Неделя", ["cal_month"]="Месяц", ["cal_empty"]="Откройте доску, чтобы увидеть календарь",
+        ["open_board_first"]="Сначала откройте доску.",
     };
 
     private static readonly Dictionary<string, string> En = new(StringComparer.OrdinalIgnoreCase)
@@ -61,8 +64,9 @@ public static class Loc
         ["app_name"]="CheckLore", ["welcome_sub"]="Visual Board",
         ["btn_create_board"]="Create Board", ["btn_browse_boards"]="Browse Boards", ["btn_resume_last"]="Resume Last",
         ["m_file"]="File", ["m_card"]="Card", ["m_edit"]="Edit", ["m_view"]="View", ["m_window"]="Window", ["m_help"]="Help",
-        ["menu_save_board"]="Save Board", ["menu_export_json"]="Export Board (JSON)", ["menu_export_png"]="Export to PNG",
+        ["menu_save_board"]="Save Board", ["menu_export_json"]="Export Board (JSON)", ["menu_export_png"]="Export to PNG", ["menu_import_json"]="Import Board (JSON)",
         ["menu_tome_manager"]="Tome Manager", ["menu_browse_boards"]="Browse Boards", ["menu_settings"]="Settings", ["menu_quit"]="Quit",
+        ["menu_create_image"]="Create image (placeholder)",
         ["menu_undo"]="Undo", ["menu_redo"]="Redo", ["menu_copy"]="Copy", ["menu_paste"]="Paste",
         ["menu_duplicate"]="Duplicate", ["menu_select_all"]="Select All", ["menu_delete"]="Delete Selected",
         ["menu_zoom_in"]="Zoom In", ["menu_zoom_out"]="Zoom Out", ["menu_zoom_100"]="Zoom 100%", ["menu_fit"]="Fit Board",
@@ -98,6 +102,8 @@ public static class Loc
         ["theme_label"]="Theme", ["set_language"]="Language / Язык", ["set_language_desc"]="Interface language",
         ["lang_ru"]="Русский", ["lang_en"]="English",
         ["toast_saved"]="Saved", ["toast_save_error"]="Save error",
+        ["cal_today"]="Today", ["cal_week"]="Week", ["cal_month"]="Month", ["cal_empty"]="Open a board to see the calendar",
+        ["open_board_first"]="Open a board first.",
     };
 
     public static string T(string key)

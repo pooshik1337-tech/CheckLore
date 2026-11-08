@@ -681,7 +681,7 @@ public partial class MainWindow : Window
         var canvas = FindCanvas();
         if (canvas == null)
         {
-            _ = new InfoDialog("Экспорт в PNG", "Сначала откройте доску.").ShowDialog(this);
+            _ = new InfoDialog(Loc.T("tb_export_png"), Loc.CurrentLanguage == "en" ? "Open a board first." : "Сначала откройте доску.").ShowDialog(this);
             return;
         }
         _ = canvas.ExportPngAsync(this);
@@ -691,7 +691,7 @@ public partial class MainWindow : Window
     {
         if (Vm?.CurrentBoard is not { } board)
         {
-            _ = new InfoDialog("Аналитика", "Сначала откройте доску.").ShowDialog(this);
+            _ = new InfoDialog(Loc.T("tb_analytics"), Loc.CurrentLanguage == "en" ? "Open a board first." : "Сначала откройте доску.").ShowDialog(this);
             return;
         }
 
@@ -757,13 +757,14 @@ public partial class MainWindow : Window
     {
         if (sender is not Button btn) return;
         var menu = new ContextMenu();
-        AddMenu(menu, "Создать заметку", () => CreateItem("note"));
-        AddMenu(menu, "Создать абзац", () => CreateItem("paragraph"));
-        AddMenu(menu, "Создать том", () => CreateItem("tome"));
-        AddMenu(menu, "Создать ссылку", () => CreateItem("link"));
+        AddMenu(menu, Loc.T("ctx_new_note"), () => CreateItem("note"));
+        AddMenu(menu, Loc.T("ctx_new_para"), () => CreateItem("paragraph"));
+        AddMenu(menu, Loc.T("ctx_new_tome"), () => CreateItem("tome"));
+        AddMenu(menu, Loc.T("tool_checklist"), () => CreateItem("checklist"));
+        AddMenu(menu, Loc.T("ctx_new_link"), () => CreateItem("link"));
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Добавить изображение", () => CreateItem("image"));
-        AddMenu(menu, "Создать изображение", () => OnCreateImageClick(btn, new RoutedEventArgs()));
+        AddMenu(menu, Loc.T("ctx_new_image"), () => CreateItem("image"));
+        AddMenu(menu, Loc.T("menu_create_image"), () => OnCreateImageClick(btn, new RoutedEventArgs()));
         menu.Open(btn);
     }
 
@@ -771,14 +772,14 @@ public partial class MainWindow : Window
     {
         if (sender is not Button btn) return;
         var menu = new ContextMenu();
-        AddMenu(menu, "Сохранить доску   Ctrl+S", () => Vm?.SaveCurrentBoard());
-        AddMenu(menu, "Экспорт доски (JSON)…", async () => await ExportBoardAsync());
-        AddMenu(menu, "Импорт доски (JSON)…", async () => await ImportBoardAsync());
+        AddMenu(menu, Loc.T("menu_save_board") + "   Ctrl+S", () => Vm?.SaveCurrentBoard());
+        AddMenu(menu, Loc.T("menu_export_json") + "…", async () => await ExportBoardAsync());
+        AddMenu(menu, Loc.T("menu_import_json") + "…", async () => await ImportBoardAsync());
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Обзор досок…", async () => await ShowBrowseBoards());
+        AddMenu(menu, Loc.T("menu_browse_boards") + "…", async () => await ShowBrowseBoards());
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Настройки…", async () => await ShowSettingsAsync());
-        AddMenu(menu, "Выход", Close);
+        AddMenu(menu, Loc.T("menu_settings") + "…", async () => await ShowSettingsAsync());
+        AddMenu(menu, Loc.T("menu_quit"), Close);
         menu.Open(btn);
     }
 
@@ -786,15 +787,15 @@ public partial class MainWindow : Window
     {
         if (sender is not Button btn) return;
         var menu = new ContextMenu();
-        AddMenu(menu, "Отменить   Ctrl+Z", () => FindCanvas()?.Undo());
-        AddMenu(menu, "Вернуть   Ctrl+Y", () => FindCanvas()?.Redo());
+        AddMenu(menu, Loc.T("menu_undo") + "   Ctrl+Z", () => FindCanvas()?.Undo());
+        AddMenu(menu, Loc.T("menu_redo") + "   Ctrl+Y", () => FindCanvas()?.Redo());
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Копировать   Ctrl+C", () => FindCanvas()?.CopySelection());
-        AddMenu(menu, "Вставить   Ctrl+V", () => FindCanvas()?.PasteClipboard());
-        AddMenu(menu, "Дублировать   Ctrl+D", () => FindCanvas()?.DuplicateSelection());
-        AddMenu(menu, "Выделить всё   Ctrl+A", () => FindCanvas()?.SelectAll());
+        AddMenu(menu, Loc.T("menu_copy") + "   Ctrl+C", () => FindCanvas()?.CopySelection());
+        AddMenu(menu, Loc.T("menu_paste") + "   Ctrl+V", () => FindCanvas()?.PasteClipboard());
+        AddMenu(menu, Loc.T("menu_duplicate") + "   Ctrl+D", () => FindCanvas()?.DuplicateSelection());
+        AddMenu(menu, Loc.T("menu_select_all") + "   Ctrl+A", () => FindCanvas()?.SelectAll());
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Удалить выделенное   Del", () => FindCanvas()?.DeleteSelection());
+        AddMenu(menu, Loc.T("menu_delete") + "   Del", () => FindCanvas()?.DeleteSelection());
         menu.Open(btn);
     }
 
@@ -802,17 +803,17 @@ public partial class MainWindow : Window
     {
         if (sender is not Button btn) return;
         var menu = new ContextMenu();
-        AddMenu(menu, "Приблизить   Ctrl++", () => FindCanvas()?.ZoomIn());
-        AddMenu(menu, "Отдалить   Ctrl+−", () => FindCanvas()?.ZoomOut());
-        AddMenu(menu, "Масштаб 100%   Ctrl+0", () => FindCanvas()?.ZoomReset());
-        AddMenu(menu, "Вписать доску   Ctrl+1", () => FindCanvas()?.FitToView());
+        AddMenu(menu, Loc.T("menu_zoom_in") + "   Ctrl++", () => FindCanvas()?.ZoomIn());
+        AddMenu(menu, Loc.T("menu_zoom_out") + "   Ctrl+−", () => FindCanvas()?.ZoomOut());
+        AddMenu(menu, Loc.T("menu_zoom_100") + "   Ctrl+0", () => FindCanvas()?.ZoomReset());
+        AddMenu(menu, Loc.T("menu_fit") + "   Ctrl+1", () => FindCanvas()?.FitToView());
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Режим: Доска", () => SetViewMode("board"));
-        AddMenu(menu, "Режим: Канбан", () => SetViewMode("kanban"));
-        AddMenu(menu, "Режим: Календарь", () => SetViewMode("calendar"));
+        AddMenu(menu, Loc.T("menu_view_board"), () => SetViewMode("board"));
+        AddMenu(menu, Loc.T("menu_view_kanban"), () => SetViewMode("kanban"));
+        AddMenu(menu, Loc.T("menu_view_calendar"), () => SetViewMode("calendar"));
         AddMenu(menu, "——", null);
 
-        var themeItem = new MenuItem { Header = "Тема" };
+        var themeItem = new MenuItem { Header = Loc.T("theme_label") };
         foreach (var theme in ThemeService.All)
         {
             var item = new MenuItem
@@ -830,10 +831,10 @@ public partial class MainWindow : Window
     {
         if (sender is not Button btn) return;
         var menu = new ContextMenu();
-        AddMenu(menu, "Свернуть", () => WindowState = WindowState.Minimized);
-        AddMenu(menu, "Развернуть / восстановить",
+        AddMenu(menu, Loc.T("menu_win_min"), () => WindowState = WindowState.Minimized);
+        AddMenu(menu, Loc.T("menu_win_max"),
             () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
-        AddMenu(menu, "Закрыть", Close);
+        AddMenu(menu, Loc.T("menu_win_close"), Close);
         menu.Open(btn);
     }
 
@@ -1299,12 +1300,20 @@ public partial class MainWindow : Window
 
     private void ApplyLocalization()
     {
-        // Базовая локализация видимых подписей (полный паритет — инкрементально)
+        // Локализация видимых подписей (расширяется инкрементально)
         try
         {
             if (ViewBoardButton != null) ViewBoardButton.Content = Loc.T("tb_view_board");
             if (ViewKanbanButton != null) ViewKanbanButton.Content = Loc.T("tb_view_kanban");
             if (ViewCalendarButton != null) ViewCalendarButton.Content = Loc.T("tb_view_calendar");
+            if (SaveButton != null) SaveButton.Content = Loc.T("tb_save");
+            if (MenuCard != null) MenuCard.Content = Loc.T("m_card");
+            if (MenuFile != null) MenuFile.Content = Loc.T("m_file");
+            if (MenuEdit != null) MenuEdit.Content = Loc.T("m_edit");
+            if (MenuView != null) MenuView.Content = Loc.T("m_view");
+            if (MenuWindow != null) MenuWindow.Content = Loc.T("m_window");
+            if (MenuHelp != null) MenuHelp.Content = Loc.T("m_help");
+            if (AddCardBtn != null) AddCardBtn.Content = Loc.T("m_add_card");
         }
         catch { }
     }

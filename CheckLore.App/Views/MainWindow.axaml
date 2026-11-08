@@ -124,14 +124,14 @@
     <Border Grid.Row="1" Classes="menubar">
       <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0">
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Stretch">
-          <Button Classes="menu-label" Content="Карточка" Click="OnCardMenuClick"/>
-          <Button Classes="menu-label" Content="Файл" Click="OnFileMenuClick"/>
-          <Button Classes="menu-label" Content="Правка" Click="OnEditMenuClick"/>
-          <Button Classes="menu-label" Content="Вид" Click="OnViewMenuClick"/>
-          <Button Classes="menu-label" Content="Окно" Click="OnWindowMenuClick"/>
-          <Button Classes="menu-label" Content="Справка" Click="OnHelpMenuClick"/>
+          <Button Name="MenuCard" Classes="menu-label" Content="Карточка" Click="OnCardMenuClick"/>
+          <Button Name="MenuFile" Classes="menu-label" Content="Файл" Click="OnFileMenuClick"/>
+          <Button Name="MenuEdit" Classes="menu-label" Content="Правка" Click="OnEditMenuClick"/>
+          <Button Name="MenuView" Classes="menu-label" Content="Вид" Click="OnViewMenuClick"/>
+          <Button Name="MenuWindow" Classes="menu-label" Content="Окно" Click="OnWindowMenuClick"/>
+          <Button Name="MenuHelp" Classes="menu-label" Content="Справка" Click="OnHelpMenuClick"/>
         </StackPanel>
-        <Button Grid.Column="2" Classes="menubar-action-btn" Content="+ Карточка"
+        <Button Name="AddCardBtn" Grid.Column="2" Classes="menubar-action-btn" Content="+ Карточка"
                 ToolTip.Tip="Создать карточку" Click="OnAddCardClick"/>
       </Grid>
     </Border>

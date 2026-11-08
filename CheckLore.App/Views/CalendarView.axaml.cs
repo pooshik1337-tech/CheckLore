@@ -33,7 +33,16 @@ public partial class CalendarView : UserControl
                 Render();
             }
         };
-        AttachedToVisualTree += (_, _) => Render();
+        AttachedToVisualTree += (_, _) => { ApplyLocalization(); Render(); };
+        Loc.LanguageChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { ApplyLocalization(); Render(); });
+    }
+
+    private void ApplyLocalization()
+    {
+        if (this.FindControl<Button>("TodayBtn") is { } t) t.Content = Loc.T("cal_today");
+        if (this.FindControl<Button>("WeekBtn") is { } w) w.Content = Loc.T("cal_week");
+        if (this.FindControl<Button>("MonthBtn") is { } m) m.Content = Loc.T("cal_month");
+        if (this.FindControl<TextBlock>("EmptyText") is { } e) e.Text = Loc.T("cal_empty");
     }
 
     private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -76,26 +85,37 @@ public partial class CalendarView : UserControl
         var start = StartOfWeek(first);
         var days = 42;
         if (period != null)
-            period.Text = first.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("ru-RU"));
+        {
+            var ci = Loc.CurrentLanguage == "en" ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("ru-RU");
+            period.Text = first.ToString("MMMM yyyy", ci);
+        }
 
         for (var c = 0; c < 7; c++) host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 140 });
         host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         for (var r = 0; r < 6; r++) host.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 110 });
 
-        string[] names = { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
+        string[] names = Loc.CurrentLanguage == "en"
+            ? new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
+            : new[] { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
         for (var c = 0; c < 7; c++)
         {
-            var hdr = new TextBlock
+            var hdrBorder = new Border
             {
-                Text = names[c],
-                FontSize = 11,
-                FontWeight = FontWeight.SemiBold,
-                Foreground = GetBrush("AppTextDim"),
-                Margin = new Thickness(6, 4),
+                BorderBrush = GetBrush("AppBorderSoft"),
+                BorderThickness = new Thickness(1, 1, 1, 1),
+                Background = GetBrush("AppPanel"),
+                Child = new TextBlock
+                {
+                    Text = names[c],
+                    FontSize = 11,
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = GetBrush("AppTextDim"),
+                    Margin = new Thickness(6, 5),
+                }
             };
-            Grid.SetColumn(hdr, c);
-            Grid.SetRow(hdr, 0);
-            host.Children.Add(hdr);
+            Grid.SetColumn(hdrBorder, c);
+            Grid.SetRow(hdrBorder, 0);
+            host.Children.Add(hdrBorder);
         }
 
         var byDate = GroupByDeadline(board);
@@ -119,22 +139,30 @@ public partial class CalendarView : UserControl
         host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         host.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 300 });
 
-        string[] names = { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
+        string[] names = Loc.CurrentLanguage == "en"
+            ? new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
+            : new[] { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
         var byDate = GroupByDeadline(board);
         for (var c = 0; c < 7; c++)
         {
             var day = start.AddDays(c);
-            var hdr = new TextBlock
+            var hdrBorder = new Border
             {
-                Text = $"{names[c]} {day:dd.MM}",
-                FontSize = 12,
-                FontWeight = FontWeight.SemiBold,
-                Foreground = day.Date == DateTime.Today ? GetBrush("AppAccent") : GetBrush("AppText"),
-                Margin = new Thickness(6, 4),
+                BorderBrush = GetBrush("AppBorderSoft"),
+                BorderThickness = new Thickness(1),
+                Background = GetBrush("AppPanel"),
+                Child = new TextBlock
+                {
+                    Text = $"{names[c]} {day:dd.MM}",
+                    FontSize = 12,
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = day.Date == DateTime.Today ? GetBrush("AppAccent") : GetBrush("AppText"),
+                    Margin = new Thickness(6, 6),
+                }
             };
-            Grid.SetColumn(hdr, c);
-            Grid.SetRow(hdr, 0);
-            host.Children.Add(hdr);
+            Grid.SetColumn(hdrBorder, c);
+            Grid.SetRow(hdrBorder, 0);
+            host.Children.Add(hdrBorder);
             host.Children.Add(BuildDayCell(day, true, byDate, c, 1, showDate: false));
         }
     }
@@ -182,11 +210,12 @@ public partial class CalendarView : UserControl
         var cell = new Border
         {
             BorderBrush = GetBrush("AppBorderSoft"),
-            BorderThickness = new Thickness(0.5),
-            Background = day.Date == DateTime.Today ? new SolidColorBrush(Color.FromArgb(0x18, 0x4c, 0x8d, 0xff)) : Brushes.Transparent,
+            BorderThickness = new Thickness(1),
+            Background = day.Date == DateTime.Today ? new SolidColorBrush(Color.FromArgb(0x18, 0x4c, 0x8d, 0xff)) : (GetBrush("AppPanel2")),
             MinHeight = 60,
             Child = stack,
             Opacity = inMonth ? 1.0 : 0.55,
+            Margin = new Thickness(0),
         };
         Grid.SetColumn(cell, col);
         Grid.SetRow(cell, row);
