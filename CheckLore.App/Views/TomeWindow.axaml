@@ -140,27 +140,54 @@
       </Grid>
 
       <!-- ===== ЧЕК-ЛИСТ ===== -->
-      <Grid Name="ChecklistView" IsVisible="False" RowDefinitions="Auto,Auto,*">
-        <Border Grid.Row="0" Background="{DynamicResource AppPanel2}"
+      <Grid Name="ChecklistView" IsVisible="False" RowDefinitions="Auto,Auto,*" ColumnDefinitions="*,6,280">
+        <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{DynamicResource AppPanel2}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
                 Padding="12,10">
-          <Grid ColumnDefinitions="Auto,*,Auto">
+          <Grid ColumnDefinitions="Auto,Auto,*,Auto">
             <TextBox Grid.Column="0" Name="NewTaskBox" Classes="field-input"
-                     Width="420" Height="32" MinHeight="32"
-                     PlaceholderText="Новая задача… (Enter чтобы добавить)"/>
-            <TextBlock Grid.Column="2" Name="ChecklistProgress"
+                     Width="320" Height="32" MinHeight="32"
+                     PlaceholderText="Новая задача… (Enter)"/>
+            <TextBox Grid.Column="1" Name="TaskSearchBox" Classes="field-input"
+                     Width="220" Height="32" MinHeight="32" Margin="8,0,0,0"
+                     PlaceholderText="🔍 Поиск задачи…"/>
+            <TextBlock Grid.Column="3" Name="ChecklistProgress"
                        FontSize="13" FontWeight="SemiBold"
                        Foreground="{DynamicResource AppAccent}"
                        VerticalAlignment="Center"/>
           </Grid>
         </Border>
-        <Border Grid.Row="1" Padding="12,6" Background="{DynamicResource AppPanel}">
-          <ProgressBar Name="ChecklistBar" Minimum="0" Maximum="100" Value="0" Height="6"
-                       Foreground="{DynamicResource AppAccent}" Background="{DynamicResource AppPanel3}"/>
+
+        <Border Grid.Row="1" Grid.ColumnSpan="3" Padding="12,6" Background="{DynamicResource AppPanel}"
+                BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1">
+          <StackPanel Orientation="Horizontal" Spacing="14">
+            <ProgressBar Name="ChecklistBar" Minimum="0" Maximum="100" Value="0" Height="6" Width="180"
+                         Foreground="{DynamicResource AppAccent}" Background="{DynamicResource AppPanel3}"
+                         VerticalAlignment="Center"/>
+            <CheckBox Name="FilterDoneOnly" Content="Только отмеченные" FontSize="12"/>
+            <CheckBox Name="FilterUndoneOnly" Content="Только не отмеченные" FontSize="12"/>
+            <CheckBox Name="FilterStarOnly" Content="Только со звёздочкой" FontSize="12"/>
+            <CheckBox Name="FilterNoStarOnly" Content="Только без звёздочки" FontSize="12"/>
+          </StackPanel>
         </Border>
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+
+        <ScrollViewer Grid.Row="2" Grid.Column="0" VerticalScrollBarVisibility="Auto">
           <StackPanel Name="ChecklistList" Margin="16,12" Spacing="6"/>
         </ScrollViewer>
+
+        <GridSplitter Grid.Row="2" Grid.Column="1" Background="{DynamicResource AppBorder}" ResizeDirection="Columns"/>
+
+        <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource AppPanel}"
+                BorderBrush="{DynamicResource AppBorder}" BorderThickness="1,0,0,0">
+          <Grid RowDefinitions="Auto,*" Margin="12">
+            <TextBlock Grid.Row="0" Text="ЗАДАЧА" FontSize="10" FontWeight="Bold"
+                       Foreground="{DynamicResource AppTextDim}" Margin="0,0,0,10"/>
+            <StackPanel Grid.Row="1" Name="TaskDetailPanel" Spacing="10">
+              <TextBlock Text="Выберите задачу в списке, чтобы изменить её здесь."
+                         FontSize="12" Foreground="{DynamicResource AppTextFaint}" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Grid>
+        </Border>
       </Grid>
 
     </Grid>

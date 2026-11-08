@@ -85,6 +85,22 @@ public partial class TomeWindow : Window
         {
             if (e.Key == Key.Enter) { e.Handled = true; AddChecklistTask(NewTaskBox.Text ?? ""); NewTaskBox.Text = ""; }
         };
+        if (TaskSearchBox != null)
+            TaskSearchBox.TextChanged += (_, _) => { if (!_loading && _tomeType == "checklist") { _loading = true; try { RenderChecklistUi(); } finally { _loading = false; } } };
+        void WireFilter(CheckBox? box, CheckBox? opposite)
+        {
+            if (box == null) return;
+            box.IsCheckedChanged += (_, _) =>
+            {
+                if (_loading) return;
+                if (box.IsChecked == true && opposite != null) { _loading = true; try { opposite.IsChecked = false; } finally { _loading = false; } }
+                if (_tomeType == "checklist") { _loading = true; try { RenderChecklistUi(); } finally { _loading = false; } }
+            };
+        }
+        WireFilter(FilterDoneOnly, FilterUndoneOnly);
+        WireFilter(FilterUndoneOnly, FilterDoneOnly);
+        WireFilter(FilterStarOnly, FilterNoStarOnly);
+        WireFilter(FilterNoStarOnly, FilterStarOnly);
         ModeBox.SelectionChanged += (_, _) =>
         {
             if (_loading) return;
@@ -184,9 +200,18 @@ public partial class TomeWindow : Window
 
     // ---------- чек-лист ----------
 
-    private sealed class ChecklistItem { public bool Done; public string Text = ""; }
+    private sealed class ChecklistItem
+    {
+        public bool Done;
+        public bool Star;
+        public string Text = "";
+    }
 
     private List<ChecklistItem> _checklist = new();
+    private int _taskSelected = -1;
+    private Point _taskDragStart;
+    private bool _taskDragging;
+    private int _taskDragIndex = -1;
 
     private static List<ChecklistItem> ParseChecklist(string text)
     {
@@ -195,109 +220,293 @@ public partial class TomeWindow : Window
         {
             if (string.IsNullOrWhiteSpace(raw)) continue;
             var t = raw.TrimStart();
+            bool done = false, isTask = false;
             if (t.StartsWith("- [x]", StringComparison.OrdinalIgnoreCase) || t.StartsWith("* [x]", StringComparison.OrdinalIgnoreCase))
-                list.Add(new ChecklistItem { Done = true, Text = t.Length > 5 ? t[5..].Trim() : "" });
+            { done = true; isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
             else if (t.StartsWith("- [ ]", StringComparison.Ordinal) || t.StartsWith("* [ ]", StringComparison.Ordinal))
-                list.Add(new ChecklistItem { Done = false, Text = t.Length > 5 ? t[5..].Trim() : "" });
+            { done = false; isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
             else
-                list.Add(new ChecklistItem { Done = false, Text = t.TrimStart('-', '*', ' ').Trim() });
+                t = t.TrimStart('-', '*', ' ').Trim();
+
+            var star = false;
+            if (t.StartsWith("★") || t.StartsWith("⭐")) { star = true; t = t[1..].TrimStart(); }
+            else if (t.StartsWith("[*]") || t.StartsWith("[!]")) { star = true; t = t[3..].TrimStart(); }
+
+            if (!isTask && string.IsNullOrWhiteSpace(t) && !star) continue;
+            list.Add(new ChecklistItem { Done = done, Star = star, Text = t });
         }
         return list;
     }
 
     private string BuildChecklistText() =>
-        string.Join("\n", _checklist.Select(i => (i.Done ? "- [x] " : "- [ ] ") + i.Text));
+        string.Join("\n", _checklist.Select(i => (i.Done ? "- [x] " : "- [ ] ") + (i.Star ? "★ " : "") + i.Text));
+
+    private int TaskSortKey(ChecklistItem i, int index)
+    {
+        var doneRank = i.Done ? 2 : 0;
+        var starRank = i.Star ? 0 : 1;
+        return doneRank * 100000 + starRank * 10000 + index;
+    }
+
+    private List<int> VisibleTaskIndices()
+    {
+        var q = (TaskSearchBox?.Text ?? "").Trim().ToLowerInvariant();
+        var doneOnly = FilterDoneOnly?.IsChecked == true;
+        var undoneOnly = FilterUndoneOnly?.IsChecked == true;
+        var starOnly = FilterStarOnly?.IsChecked == true;
+        var noStarOnly = FilterNoStarOnly?.IsChecked == true;
+
+        return Enumerable.Range(0, _checklist.Count)
+            .Where(i =>
+            {
+                var it = _checklist[i];
+                if (doneOnly && !it.Done) return false;
+                if (undoneOnly && it.Done) return false;
+                if (starOnly && !it.Star) return false;
+                if (noStarOnly && it.Star) return false;
+                if (q.Length > 0 && !(it.Text ?? "").ToLowerInvariant().Contains(q)) return false;
+                return true;
+            })
+            .OrderBy(i => TaskSortKey(_checklist[i], i))
+            .ToList();
+    }
 
     private void RenderChecklist(List<ChecklistItem> items)
     {
         _checklist = items;
+        _loading = true;
+        try { RenderChecklistUi(); }
+        finally { _loading = false; }
+        UpdateTaskDetails();
+    }
+
+    private void RenderChecklistUi()
+    {
+        if (ChecklistList == null) return;
         ChecklistList.Children.Clear();
 
+        var visible = VisibleTaskIndices();
         if (_checklist.Count == 0)
-        {
-            ChecklistList.Children.Add(Hint("Пока нет задач. Добавьте первую задачу сверху."));
-        }
+            ChecklistList.Children.Add(Hint("Пока нет задач. Введите задачу сверху и нажмите Enter."));
+        else if (visible.Count == 0)
+            ChecklistList.Children.Add(Hint("По текущим фильтрам/поиску задач не найдено."));
 
-        for (var i = 0; i < _checklist.Count; i++)
+        foreach (var idx in visible)
         {
-            var idx = i;
-            var item = _checklist[i];
+            var index = idx;
+            var item = _checklist[index];
+            var selected = index == _taskSelected;
 
-            var cb = new CheckBox
-            {
-                IsChecked = item.Done,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
+            var cb = new CheckBox { IsChecked = item.Done, VerticalAlignment = VerticalAlignment.Center };
             cb.IsCheckedChanged += (_, _) =>
             {
-                if (_loading || idx >= _checklist.Count) return;
-                _checklist[idx].Done = cb.IsChecked == true;
-                RenderChecklist(_checklist.ToList());
-                MarkDirty(); UpdateStats();
+                if (_loading || index >= _checklist.Count) return;
+                _checklist[index].Done = cb.IsChecked == true;
+                _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+                UpdateTaskDetails(); MarkDirty(); UpdateStats();
             };
 
-            var tb = new TextBox
+            var starBtn = new Button
             {
-                Text = item.Text,
-                BorderThickness = new Thickness(0),
-                Background = Brushes.Transparent,
-                Foreground = Brush(item.Done ? "AppTextDim" : "AppText", "#d6d6d6"),
-                FontSize = 14,
+                Content = item.Star ? "★" : "☆",
+                Classes = { "tb-btn" },
+                MinWidth = 28, Height = 26, Padding = new Thickness(0),
+                Foreground = item.Star ? new SolidColorBrush(Color.Parse("#f59e0b")) : Brush("AppTextDim", "#8a8a8a"),
                 VerticalAlignment = VerticalAlignment.Center,
-                TextWrapping = TextWrapping.Wrap,
-                Padding = new Thickness(4, 2),
-                MinWidth = 200,
             };
-            tb.TextChanged += (_, _) => { if (!_loading && idx < _checklist.Count) { _checklist[idx].Text = tb.Text ?? ""; MarkDirty(); UpdateStats(); } };
+            ToolTip.SetTip(starBtn, "Важная задача (вверху списка)");
+            starBtn.Click += (_, _) =>
+            {
+                if (_loading || index >= _checklist.Count) return;
+                _checklist[index].Star = !_checklist[index].Star;
+                _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+                UpdateTaskDetails(); MarkDirty(); UpdateStats();
+            };
+
+            var tb = new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(item.Text) ? "…" : item.Text,
+                FontSize = 14,
+                Foreground = Brush(item.Done ? "AppTextDim" : "AppText", "#d6d6d6"),
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextDecorations = item.Done ? TextDecorations.Strikethrough : null,
+                Margin = new Thickness(4, 0),
+            };
 
             var del = new Button
             {
-                Content = "✕",
-                Classes = { "tb-btn" },
+                Content = "✕", Classes = { "tb-btn" },
                 MinWidth = 28, Height = 26, Padding = new Thickness(0),
                 VerticalAlignment = VerticalAlignment.Center,
             };
+            ToolTip.SetTip(del, "Удалить задачу");
             del.Click += (_, _) =>
             {
-                if (idx >= _checklist.Count) return;
-                _checklist.RemoveAt(idx);
-                RenderChecklist(_checklist.ToList());
-                MarkDirty(); UpdateStats();
+                if (index >= _checklist.Count) return;
+                _checklist.RemoveAt(index);
+                if (_taskSelected == index) _taskSelected = -1;
+                else if (_taskSelected > index) _taskSelected--;
+                _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+                UpdateTaskDetails(); MarkDirty(); UpdateStats();
             };
+
+            var grip = new TextBlock
+            {
+                Text = "⋮⋮", Foreground = Brush("AppTextFaint", "#5c5c5c"),
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0),
+                Cursor = new Cursor(StandardCursorType.SizeAll),
+            };
+
+            var content = new Grid
+            {
+                ColumnDefinitions = ColumnDefinitions.Parse("Auto,Auto,*,Auto,Auto"),
+                Children = { grip, cb, tb, starBtn, del }
+            };
+            Grid.SetColumn(grip, 0); Grid.SetColumn(cb, 1); Grid.SetColumn(tb, 2);
+            Grid.SetColumn(starBtn, 3); Grid.SetColumn(del, 4);
 
             var row = new Border
             {
-                Background = Brush("AppPanel2", "#252525"),
-                BorderBrush = Brush("AppBorderSoft", "#3a3a3a"),
+                Background = selected ? new SolidColorBrush(Color.FromArgb(0x28, 0x4c, 0x8d, 0xff)) : Brush("AppPanel2", "#252525"),
+                BorderBrush = selected ? Brush("AppAccent", "#4c8dff") : Brush("AppBorderSoft", "#3a3a3a"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(10, 6),
-                Child = new Grid
-                {
-                    ColumnDefinitions = ColumnDefinitions.Parse("Auto,*,Auto"),
-                    Children = { cb, tb, del }
-                }
+                Padding = new Thickness(8, 7),
+                Tag = index,
+                Cursor = new Cursor(StandardCursorType.Hand),
+                Child = content,
             };
-            Grid.SetColumn(cb, 0);
-            Grid.SetColumn(tb, 1);
-            Grid.SetColumn(del, 2);
+
+            row.PointerPressed += (s, e) =>
+            {
+                if (e.Source is Button or CheckBox || (e.Source as Control)?.FindAncestorOfType<Button>() != null) return;
+                if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
+                _taskSelected = index;
+                _taskDragStart = e.GetPosition(ChecklistList);
+                _taskDragIndex = index;
+                _taskDragging = false;
+                e.Pointer.Capture(row);
+                _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+                UpdateTaskDetails();
+            };
+            row.PointerMoved += (s, e) =>
+            {
+                if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed || _taskDragIndex != index) return;
+                var pos = e.GetPosition(ChecklistList);
+                if (Math.Abs(pos.Y - _taskDragStart.Y) > 6) _taskDragging = true;
+            };
+            row.PointerReleased += (s, e) =>
+            {
+                if (_taskDragging && _taskDragIndex == index)
+                {
+                    var y = e.GetPosition(ChecklistList).Y;
+                    var target = index;
+                    double best = double.MaxValue;
+                    foreach (var child in ChecklistList.Children.OfType<Border>())
+                    {
+                        if (child.Tag is not int ci) continue;
+                        var center = child.Bounds.Y + child.Bounds.Height / 2;
+                        var d = Math.Abs(center - y);
+                        if (d < best) { best = d; target = ci; }
+                    }
+                    if (target != index && target >= 0 && target < _checklist.Count)
+                    {
+                        var moved = _checklist[index];
+                        _checklist.RemoveAt(index);
+                        var ins = target > index ? target - 1 : target;
+                        ins = Math.Clamp(ins, 0, _checklist.Count);
+                        _checklist.Insert(ins, moved);
+                        _taskSelected = ins;
+                        MarkDirty();
+                    }
+                }
+                _taskDragging = false; _taskDragIndex = -1;
+                e.Pointer.Capture(null);
+                _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+                UpdateTaskDetails(); UpdateStats();
+            };
+
             ChecklistList.Children.Add(row);
         }
 
-        var done = _checklist.Count(i => i.Done);
+        var doneCount = _checklist.Count(i => i.Done);
         var total = _checklist.Count;
-        ChecklistProgress.Text = $"{done} из {total}";
+        ChecklistProgress.Text = $"{doneCount} из {total}";
         ChecklistBar.Maximum = Math.Max(1, total);
-        ChecklistBar.Value = done;
+        ChecklistBar.Value = doneCount;
+    }
+
+    private void UpdateTaskDetails()
+    {
+        if (TaskDetailPanel == null) return;
+        TaskDetailPanel.Children.Clear();
+        if (_taskSelected < 0 || _taskSelected >= _checklist.Count)
+        {
+            TaskDetailPanel.Children.Add(new TextBlock
+            {
+                Text = "Выберите задачу в списке, чтобы изменить её здесь.",
+                FontSize = 12, Foreground = Brush("AppTextFaint", "#5c5c5c"), TextWrapping = TextWrapping.Wrap,
+            });
+            return;
+        }
+        var it = _checklist[_taskSelected];
+
+        TaskDetailPanel.Children.Add(new TextBlock { Text = "Текст задачи", FontSize = 11, Foreground = Brush("AppTextDim", "#8a8a8a") });
+        var textBox = new TextBox
+        {
+            Classes = { "field-input" }, Text = it.Text, AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap, MinHeight = 90,
+        };
+        textBox.TextChanged += (_, _) =>
+        {
+            if (_loading || _taskSelected < 0 || _taskSelected >= _checklist.Count) return;
+            _checklist[_taskSelected].Text = textBox.Text ?? "";
+            _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+            MarkDirty(); UpdateStats();
+        };
+        TaskDetailPanel.Children.Add(textBox);
+
+        var doneCb = new CheckBox { Content = "Отмечено (выполнено)", IsChecked = it.Done };
+        doneCb.IsCheckedChanged += (_, _) =>
+        {
+            if (_loading || _taskSelected < 0) return;
+            _checklist[_taskSelected].Done = doneCb.IsChecked == true;
+            _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+            UpdateTaskDetails(); MarkDirty(); UpdateStats();
+        };
+        TaskDetailPanel.Children.Add(doneCb);
+
+        var starCb = new CheckBox { Content = "Важная (★ вверху списка)", IsChecked = it.Star };
+        starCb.IsCheckedChanged += (_, _) =>
+        {
+            if (_loading || _taskSelected < 0) return;
+            _checklist[_taskSelected].Star = starCb.IsChecked == true;
+            _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+            UpdateTaskDetails(); MarkDirty(); UpdateStats();
+        };
+        TaskDetailPanel.Children.Add(starCb);
+
+        var del = new Button { Content = "Удалить задачу", Classes = { "welcome-btn" }, Height = 32, HorizontalAlignment = HorizontalAlignment.Left };
+        del.Click += (_, _) =>
+        {
+            if (_taskSelected < 0 || _taskSelected >= _checklist.Count) return;
+            _checklist.RemoveAt(_taskSelected); _taskSelected = -1;
+            _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+            UpdateTaskDetails(); MarkDirty(); UpdateStats();
+        };
+        TaskDetailPanel.Children.Add(del);
     }
 
     private void AddChecklistTask(string text)
     {
         text = (text ?? "").Trim();
         if (text.Length == 0) return;
-        _checklist.Add(new ChecklistItem { Done = false, Text = text });
-        RenderChecklist(_checklist.ToList());
-        MarkDirty(); UpdateStats();
+        _checklist.Add(new ChecklistItem { Done = false, Star = false, Text = text });
+        _taskSelected = _checklist.Count - 1;
+        _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+        UpdateTaskDetails(); MarkDirty(); UpdateStats();
+        NewTaskBox?.Focus();
     }
 
     // ---------- план / структура ----------
@@ -516,7 +725,22 @@ public partial class TomeWindow : Window
         RestoreWindowState();
         if (_settings.AutosaveTomeMinutes > 0) _autosaveTimer.Start();
         if (_settings.BackupTomeMinutes > 0) _backupTimer.Start();
-        (_tomeType switch { "plain" => (Control)PlainBox, "markdown" => MarkdownBox, _ => TitleBox }).Focus();
+        switch (_tomeType)
+        {
+            case "plain": PlainBox.Focus(); break;
+            case "markdown": MarkdownBox.Focus(); break;
+            case "outline":
+                if (_outline.Count == 0) { _outline.Add(new OutlineItem { Level = 0, Text = "" }); RenderOutline(_outline.ToList()); }
+                _outlineSelected = Math.Max(0, _outlineSelected);
+                FocusOutlineSelected();
+                if (!OutlineList.Children.OfType<Border>().Any()) TitleBox.Focus();
+                break;
+            case "checklist":
+                NewTaskBox.Focus();
+                break;
+            default:
+                TitleBox.Focus(); break;
+        }
     }
 
     private void RestoreWindowState()
