@@ -61,6 +61,7 @@ public partial class BoardCanvas : UserControl
 
     private readonly List<CardItemVm> _vms = new();
     private readonly Dictionary<string, Control> _controlsById = new();
+    private readonly Dictionary<string, NoteWindow> _openNoteWindows = new();
     private readonly HashSet<string> _selected = new();
     private readonly List<CardItem> _clipboard = new();
 
@@ -1037,6 +1038,12 @@ public partial class BoardCanvas : UserControl
         var owner = TopLevel.GetTopLevel(this) as Window;
         if (owner == null || _board == null) return;
 
+        if (vm.Model.Type == "note")
+        {
+            OpenNoteWindow(vm, owner);
+            return;
+        }
+
         var dlg = new CardEditDialog(vm.Model, _board.Statuses, PickImageForDialogAsync);
         var ok = await dlg.ShowDialog<bool?>(owner);
         if (ok != true) return;
@@ -1047,6 +1054,35 @@ public partial class BoardCanvas : UserControl
 
         UpdateLinks();
         MarkChanged();
+    }
+
+    private void OpenNoteWindow(CardItemVm vm, Window owner)
+    {
+        if (_openNoteWindows.TryGetValue(vm.Id, out var existing))
+        {
+            try { existing.Activate(); return; } catch { _openNoteWindows.Remove(vm.Id); }
+        }
+
+        var win = new NoteWindow(vm.Model, _board!.Statuses);
+        void OnSaved(object? _, NoteSavedEventArgs __)
+        {
+            vm.Refresh();
+            if (_controlsById.TryGetValue(vm.Id, out var ctl) && ctl is CardControl card)
+                card.ApplyState();
+            MarkChanged();
+        }
+        win.Saved += OnSaved;
+        win.Closed += (_, _) =>
+        {
+            win.Saved -= OnSaved;
+            _openNoteWindows.Remove(vm.Id);
+            vm.Refresh();
+            if (_controlsById.TryGetValue(vm.Id, out var ctl) && ctl is CardControl card)
+                card.ApplyState();
+            MarkChanged();
+        };
+        _openNoteWindows[vm.Id] = win;
+        win.Show(owner);
     }
 
     private async Task<string?> PickImageForDialogAsync()
