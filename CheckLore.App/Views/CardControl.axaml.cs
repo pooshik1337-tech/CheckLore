@@ -54,7 +54,10 @@ public partial class CardControl : UserControl
             _root.ClearValue(Border.BackgroundProperty);
     }
 
-    public void SetSelected(bool selected) => Classes.Set("selected", selected);
+    public void SetSelected(bool selected)
+    {
+        if (DataContext is CardItemVm vm) vm.IsSelected = selected;
+    }
 
     private BoardCanvas? FindCanvas() => this.FindAncestorOfType<BoardCanvas>();
 

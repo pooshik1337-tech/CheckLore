@@ -36,8 +36,10 @@ public partial class App : Application
             var vm = new MainWindowViewModel(
                 workspace, settingsService, stateService, boardService, tomeService, imageService);
 
-            desktop.MainWindow = new MainWindow { DataContext = vm };
+            var window = new MainWindow { DataContext = vm };
+            desktop.MainWindow = window;
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
+            window.Show();
         }
 
         base.OnFrameworkInitializationCompleted();

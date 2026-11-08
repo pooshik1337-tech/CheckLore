@@ -9,7 +9,7 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Padding" Value="5,2"/>
+      <Setter Property="Padding" Value="4,1"/>
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="MinWidth" Value="0"/>
       <Setter Property="Height" Value="20"/>
@@ -22,61 +22,88 @@
     <Style Selector="Button.frame-del:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#8b2b2b"/>
     </Style>
+
+    <Style Selector="Border#FrameResize">
+      <Setter Property="Opacity" Value="0.4"/>
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12"/>
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#FrameRoot:pointerover Border#FrameResize">
+      <Setter Property="Opacity" Value="0.85"/>
+    </Style>
+    <Style Selector="Border#FrameResize:pointerover">
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
   </UserControl.Styles>
 
-  <Border Name="FrameRoot"
-          Width="{Binding W}"
-          Height="{Binding FrameHeight}"
-          Background="{Binding FrameBackground}"
-          BorderBrush="{Binding FrameBorderBrush}"
-          BorderThickness="1"
-          CornerRadius="4"
-          ClipToBounds="True"
-          HorizontalAlignment="Left"
-          VerticalAlignment="Top">
-    <Grid RowDefinitions="28,*">
+  <Grid Width="{Binding W}" Height="{Binding FrameHeight}"
+        HorizontalAlignment="Left" VerticalAlignment="Top">
 
-      <Border Name="FrameHeader" Grid.Row="0"
-              Background="{Binding FrameHeaderBrush}"
-              Padding="4,0"
-              Cursor="SizeAll">
-        <Grid ColumnDefinitions="Auto,*,Auto">
-          <Button Grid.Column="0" Name="CollapseButton" Classes="frame-btn"
-                  Content="−" ToolTip.Tip="Свернуть / развернуть"
-                  Click="OnCollapseClick"/>
-          <TextBlock Grid.Column="1" Name="FrameTitle"
-                     Text="{Binding Title}"
-                     FontSize="12" FontWeight="SemiBold"
-                     Foreground="{DynamicResource AppText}"
-                     VerticalAlignment="Center"
-                     Margin="4,0"
-                     TextTrimming="CharacterEllipsis"/>
-          <Button Grid.Column="2" Name="DeleteButton" Classes="frame-btn frame-del"
-                  Content="✕" ToolTip.Tip="Удалить область"
-                  Click="OnDeleteClick"/>
-        </Grid>
-      </Border>
+    <Border Name="FrameRoot"
+            Background="{Binding FrameBackground}"
+            CornerRadius="4"
+            ClipToBounds="True">
+      <Grid RowDefinitions="28,*">
 
-      <Border Grid.Row="1" Name="FrameBody" Background="Transparent"
-              IsHitTestVisible="False"/>
+        <Border Name="FrameHeader" Grid.Row="0"
+                Background="{Binding FrameHeaderBrush}"
+                Padding="6,0"
+                Cursor="SizeAll">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Grid.Column="0" Name="CollapseButton" Classes="frame-btn"
+                    Content="▼" ToolTip.Tip="Свернуть / развернуть"
+                    Click="OnCollapseClick"/>
+            <TextBlock Grid.Column="1" Name="FrameTitle"
+                       Text="{Binding Title}"
+                       FontSize="12" FontWeight="SemiBold"
+                       Foreground="{DynamicResource AppText}"
+                       VerticalAlignment="Center"
+                       Margin="4,0"
+                       MaxWidth="360"
+                       TextWrapping="NoWrap"
+                       TextTrimming="CharacterEllipsis"/>
+            <Button Grid.Column="2" Name="DeleteButton" Classes="frame-btn frame-del"
+                    Content="✕" ToolTip.Tip="Удалить область"
+                    Click="OnDeleteClick"/>
+          </Grid>
+        </Border>
 
-      <Border Name="FrameResize"
-              Width="18" Height="18"
-              HorizontalAlignment="Right" VerticalAlignment="Bottom"
-              Background="{DynamicResource AppAccent}"
-              BorderBrush="{DynamicResource AppBg}"
-              BorderThickness="2"
-              CornerRadius="9"
-              Opacity="0.55"
-              Cursor="BottomRightCorner"
-              Margin="0,0,-8,-8"/>
+        <Border Grid.Row="1" Name="FrameBody" Background="Transparent"
+                IsHitTestVisible="False"/>
 
-      <Border Name="SelectionOverlay" Grid.RowSpan="2"
-              BorderBrush="{DynamicResource AppAccent}"
-              BorderThickness="2"
-              CornerRadius="4"
-              IsHitTestVisible="False"
-              IsVisible="False"/>
-    </Grid>
-  </Border>
+        <!-- Пунктирная рамка -->
+        <Rectangle Grid.RowSpan="2"
+                   Stroke="{Binding FrameBorderBrush}"
+                   StrokeThickness="1"
+                   StrokeDashArray="4,3"
+                   RadiusX="4" RadiusY="4"
+                   Margin="0.5"
+                   IsHitTestVisible="False"/>
+
+      </Grid>
+    </Border>
+
+    <!-- Круглый маркер изменения размера -->
+    <Border Name="FrameResize"
+            Width="20" Height="20"
+            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            Background="{DynamicResource AppAccent}"
+            BorderBrush="{DynamicResource AppBg}"
+            BorderThickness="2"
+            CornerRadius="10"
+            Cursor="BottomRightCorner"
+            Margin="0,0,-9,-9"/>
+
+    <!-- Выделение -->
+    <Border Name="SelectionOverlay"
+            BorderBrush="{DynamicResource AppAccent}"
+            BorderThickness="2"
+            CornerRadius="4"
+            IsHitTestVisible="False"
+            IsVisible="False"/>
+
+  </Grid>
 </UserControl>

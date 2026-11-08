@@ -44,11 +44,11 @@ public partial class FrameControl : UserControl
         }
     }
 
-    private void ApplyState()
+    public void ApplyState()
     {
         if (DataContext is not CardItemVm vm) return;
         if (_frameBody != null) _frameBody.IsVisible = !vm.IsCollapsed;
-        if (_collapseButton != null) _collapseButton.Content = vm.IsCollapsed ? "+" : "−";
+        if (_collapseButton != null) _collapseButton.Content = vm.IsCollapsed ? "▶" : "▼";
     }
 
     public void SetSelected(bool selected)

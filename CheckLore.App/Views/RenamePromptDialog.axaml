@@ -24,7 +24,7 @@
       <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
         <Button Content="Отмена" Classes="welcome-btn" Width="100" Height="32"
                 Click="OnCancel"/>
-        <Button Content="OK" Classes="welcome-btn accent" Width="100" Height="32"
+        <Button Content="OK" Classes="welcome-btn primary" Width="100" Height="32"
                 Click="OnOk"/>
       </StackPanel>
     </StackPanel>

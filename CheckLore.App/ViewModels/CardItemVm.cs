@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using CheckLore.App.Services;
 using CheckLore.Core.Models;
 using CheckLore.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -88,9 +89,9 @@ public partial class CardItemVm : ObservableObject
             var parts = new List<string>();
             if (!string.IsNullOrWhiteSpace(Author)) parts.Add(Author);
             if (Model.CreatedAt is { } ts)
-                parts.Add(DateTimeOffset.FromUnixTimeMilliseconds(ts).ToLocalTime().ToString("dd.MM.yyyy"));
-            if (!string.IsNullOrWhiteSpace(Deadline)) parts.Add("⏰ " + Deadline);
-            return string.Join("  ·  ", parts);
+                parts.Add(DateTimeOffset.FromUnixTimeMilliseconds(ts).ToLocalTime().ToString("dd.MM.yyyy HH:mm"));
+            if (!string.IsNullOrWhiteSpace(Deadline)) parts.Add("до " + Deadline);
+            return string.Join(" · ", parts);
         }
     }
 
@@ -136,6 +137,14 @@ public partial class CardItemVm : ObservableObject
             .Select(id => LabelMarks[id]));
 
     public bool HasLabels => !string.IsNullOrWhiteSpace(LabelsText);
+
+    public bool HasLabelImportant => Model.Labels?.Contains("important") == true;
+    public bool HasLabelQuestion => Model.Labels?.Contains("question") == true;
+    public bool HasLabelDone => Model.Labels?.Contains("done") == true;
+
+    public bool IsLocked => Model.Locked == true;
+    public bool IsVisibleOnBoard => Model.Hidden != true;
+    public bool ShowStatusBadge => IsNote && HasStatus;
 
     // ---------- вложения ----------
 
@@ -183,7 +192,9 @@ public partial class CardItemVm : ObservableObject
 
     public string? SimpleColorHex => Model.SimpleColorHex;
     public bool HasCustomBackground => !string.IsNullOrWhiteSpace(SimpleColorHex);
-    public IBrush? CustomBackground => HasCustomBackground ? ParseBrush(SimpleColorHex, "#000000") : null;
+    public IBrush? CustomBackground => HasCustomBackground
+        ? new SolidColorBrush(CssColor.Parse(SimpleColorHex, Colors.Transparent))
+        : null;
 
     public double CardOpacity
     {
@@ -198,19 +209,13 @@ public partial class CardItemVm : ObservableObject
 
     // ---------- рамки ----------
 
-    public IBrush FrameBorderBrush => ParseBrush(Model.FrameColorObj?.Border, "#4c8dff");
-    public IBrush FrameBackground => ParseBrush(Model.FrameColorObj?.Background, "#154c8dff");
-    public IBrush FrameHeaderBrush
-    {
-        get
-        {
-            var border = Model.FrameColorObj?.Border;
-            if (string.IsNullOrWhiteSpace(border)) return ParseBrush("#254c8dff", "#254c8dff");
-            return border.Length == 7
-                ? ParseBrush("#33" + border[1..], "#254c8dff")
-                : ParseBrush(border, "#254c8dff");
-        }
-    }
+    public IBrush FrameBorderBrush => CssColor.Brush(Model.FrameColorObj?.Border, "#4c8dff");
+
+    public IBrush FrameBackground =>
+        CssColor.Brush(Model.FrameColorObj?.Background, "#154c8dff");
+
+    public IBrush FrameHeaderBrush =>
+        new SolidColorBrush(Color.FromArgb(0x1F, 0x4c, 0x8d, 0xff));
 
     public bool IsCollapsed => Model.Collapsed == true;
     public double FrameHeight => IsCollapsed ? 28 : H;
@@ -250,6 +255,12 @@ public partial class CardItemVm : ObservableObject
         OnPropertyChanged(nameof(StatusBrush));
         OnPropertyChanged(nameof(LabelsText));
         OnPropertyChanged(nameof(HasLabels));
+        OnPropertyChanged(nameof(HasLabelImportant));
+        OnPropertyChanged(nameof(HasLabelQuestion));
+        OnPropertyChanged(nameof(HasLabelDone));
+        OnPropertyChanged(nameof(IsLocked));
+        OnPropertyChanged(nameof(IsVisibleOnBoard));
+        OnPropertyChanged(nameof(ShowStatusBadge));
         OnPropertyChanged(nameof(AttachmentCount));
         OnPropertyChanged(nameof(HasAttachments));
         OnPropertyChanged(nameof(AttachmentText));
@@ -267,14 +278,5 @@ public partial class CardItemVm : ObservableObject
     }
 
     public static IBrush ParseBrush(string? value, string fallback)
-    {
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(value))
-                return new SolidColorBrush(Color.Parse(value));
-        }
-        catch { }
-        try { return new SolidColorBrush(Color.Parse(fallback)); }
-        catch { return Brushes.Gray; }
-    }
+        => CssColor.Brush(value, fallback);
 }

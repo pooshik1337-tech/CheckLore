@@ -52,7 +52,7 @@
                   HorizontalAlignment="Right" Margin="0,8,0,0">
         <Button x:Name="CancelBtn" Content="Отмена" Classes="welcome-btn"
                 Width="100" Height="32" Click="OnCancel"/>
-        <Button x:Name="OkBtn" Content="Создать" Classes="welcome-btn accent"
+        <Button x:Name="OkBtn" Content="Создать" Classes="welcome-btn primary"
                 Width="100" Height="32" Click="OnOk"/>
       </StackPanel>
 

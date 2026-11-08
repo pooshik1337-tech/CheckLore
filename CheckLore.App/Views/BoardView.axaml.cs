@@ -1,6 +1,5 @@
 ﻿using System;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Models;
 
@@ -10,7 +9,12 @@ public partial class BoardView : UserControl
 {
     private Board? _attachedBoard;
     private MainWindowViewModel? _subscribedVm;
-    private BoardCanvas? _canvas;
+    private readonly BoardCanvas? _canvas;
+
+    public BoardCanvas? Canvas => _canvas;
+
+    public event EventHandler? SelectionChanged;
+    public event EventHandler<double>? ZoomChanged;
 
     public BoardView()
     {
@@ -24,6 +28,8 @@ public partial class BoardView : UserControl
         {
             _canvas.BoardChanged += (_, _) => _subscribedVm?.MarkDirty();
             _canvas.SaveRequested += (_, _) => _subscribedVm?.SaveCurrentBoard();
+            _canvas.SelectionChanged += (_, _) => SelectionChanged?.Invoke(this, EventArgs.Empty);
+            _canvas.ZoomChanged += (_, zoom) => ZoomChanged?.Invoke(this, zoom);
         }
     }
 
@@ -54,24 +60,7 @@ public partial class BoardView : UserControl
         {
             _attachedBoard = vm.CurrentBoard;
             _canvas.SetBoard(vm.CurrentBoard, vm);
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
-    }
-
-    private async void OnSwitchBoardClick(object? sender, RoutedEventArgs e)
-    {
-        if (TopLevel.GetTopLevel(this) is not Window owner) return;
-        if (DataContext is not MainWindowViewModel vm) return;
-
-        var dlg = new BrowseBoardsDialog(vm.BoardService);
-        var result = await dlg.ShowDialog<bool?>(owner);
-
-        if (result == true && dlg.OpenRequested && !string.IsNullOrEmpty(dlg.SelectedBoardId))
-            vm.TryOpenBoard(dlg.SelectedBoardId);
-    }
-
-    private void OnSaveClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is MainWindowViewModel vm)
-            vm.SaveCurrentBoard();
     }
 }

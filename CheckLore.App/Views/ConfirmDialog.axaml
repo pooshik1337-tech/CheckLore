@@ -31,7 +31,7 @@
         <Button Content="Отмена" Classes="welcome-btn" Width="110" Height="32"
                 Click="OnCancel"/>
         <Button x:Name="ConfirmButton" Content="OK"
-                Classes="welcome-btn accent" Width="120" Height="32"
+                Classes="welcome-btn primary" Width="120" Height="32"
                 Click="OnConfirm"/>
       </StackPanel>
 

@@ -15,6 +15,26 @@ using CheckLore.Core.Models;
 
 namespace CheckLore.App.Views;
 
+public enum BoardTool
+{
+    Select,
+    Pan,
+    Zoom,
+    Note,
+    Paragraph,
+    Tome,
+    Link,
+    Frame,
+    Image,
+}
+
+public enum BoardSnapMode
+{
+    Off,
+    Grid,
+    Magnet,
+}
+
 public partial class BoardCanvas : UserControl
 {
     private Board? _board;
@@ -27,6 +47,15 @@ public partial class BoardCanvas : UserControl
     private readonly Dictionary<string, Control> _controlsById = new();
     private readonly HashSet<string> _selected = new();
     private readonly List<CardItem> _clipboard = new();
+
+    private readonly List<string> _undoHistory = new();
+    private readonly List<string> _redoHistory = new();
+    private string? _lastSnapshot;
+    private bool _restoring;
+
+    private BoardTool _tool = BoardTool.Select;
+    private BoardSnapMode _snapMode = BoardSnapMode.Magnet;
+    private const double GridStep = 50;
 
     private bool _isPanning;
     private Point _panStart;
@@ -43,13 +72,20 @@ public partial class BoardCanvas : UserControl
     private LinksLayer _linksLayer = null!;
     private Border _marqueeRect = null!;
     private Border _boardSurface = null!;
-    private TextBlock _zoomLabel = null!;
+
+    private const double InfiniteSize = 100000;
 
     public double ZoomLevel => _zoom;
+    public BoardTool ActiveTool => _tool;
+    public bool CanUndo => _undoHistory.Count > 0;
+    public bool CanRedo => _redoHistory.Count > 0;
 
     public event EventHandler? BoardChanged;
     public event EventHandler? SelectionChanged;
     public event EventHandler? SaveRequested;
+    public event EventHandler<double>? ZoomChanged;
+    public event EventHandler? HistoryChanged;
+    public event EventHandler<BoardTool>? ToolChanged;
 
     public BoardCanvas()
     {
@@ -61,7 +97,6 @@ public partial class BoardCanvas : UserControl
         _linksLayer   = this.FindControl<LinksLayer>("LinksLayerEl")!;
         _marqueeRect  = this.FindControl<Border>("MarqueeRect")!;
         _boardSurface = this.FindControl<Border>("BoardSurface")!;
-        _zoomLabel    = this.FindControl<TextBlock>("ZoomLabel")!;
 
         Focusable = true;
 
@@ -83,14 +118,13 @@ public partial class BoardCanvas : UserControl
         _selected.Clear();
         _vms.Clear();
         _controlsById.Clear();
+        _undoHistory.Clear();
+        _redoHistory.Clear();
 
-        var width  = board?.Width  ?? 2500;
-        var height = board?.Height ?? 2500;
-
-        _boardSurface.Width = width;
-        _boardSurface.Height = height;
-        _canvasRoot.Width = width;
-        _canvasRoot.Height = height;
+        _boardSurface.Width = InfiniteSize;
+        _boardSurface.Height = InfiniteSize;
+        _canvasRoot.Width = InfiniteSize;
+        _canvasRoot.Height = InfiniteSize;
 
         RebuildCards();
         UpdateLinks();
@@ -98,7 +132,140 @@ public partial class BoardCanvas : UserControl
         _zoom = 1.0;
         _offset = new Point(0, 0);
         ApplyTransform();
+        _lastSnapshot = Snapshot();
+
+        SetTool(BoardTool.Select);
         NotifySelectionChanged();
+        HistoryChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetTool(BoardTool tool)
+    {
+        _tool = tool;
+        Cursor = tool switch
+        {
+            BoardTool.Pan => new Cursor(StandardCursorType.Hand),
+            BoardTool.Select => Cursor.Default,
+            _ => new Cursor(StandardCursorType.Cross),
+        };
+        ToolChanged?.Invoke(this, tool);
+    }
+
+    public BoardSnapMode SnapMode => _snapMode;
+
+    public BoardSnapMode CycleSnapMode()
+    {
+        _snapMode = _snapMode switch
+        {
+            BoardSnapMode.Off => BoardSnapMode.Grid,
+            BoardSnapMode.Grid => BoardSnapMode.Magnet,
+            _ => BoardSnapMode.Off,
+        };
+        return _snapMode;
+    }
+
+    public void SetSnapMode(BoardSnapMode mode) => _snapMode = mode;
+
+    private Point ApplySnap(Point position, CardItem moving)
+    {
+        if (_snapMode == BoardSnapMode.Off || _board == null) return position;
+
+        if (_snapMode == BoardSnapMode.Grid)
+        {
+            return new Point(
+                Math.Round(position.X / GridStep) * GridStep,
+                Math.Round(position.Y / GridStep) * GridStep);
+        }
+
+        // Магнит: выравнивание краёв и центров по другим объектам в радиусе 8 px.
+        const double threshold = 8;
+        var x = position.X;
+        var y = position.Y;
+        var w = moving.W;
+        var h = moving.H;
+
+        double? bestDx = null;
+        double? bestDy = null;
+
+        foreach (var other in _board.Items)
+        {
+            if (ReferenceEquals(other, moving)) continue;
+            if (other.Type == "frame") continue;
+
+            var ox = other.X;
+            var oy = other.Y;
+            var ox2 = other.X + other.W;
+            var oy2 = other.Y + other.H;
+            var ocx = other.X + other.W / 2;
+            var ocy = other.Y + other.H / 2;
+
+            foreach (var (mine, theirs) in new (double, double)[]
+                     {
+                         (x, ox), (x + w, ox2), (x + w / 2, ocx),
+                         (x, ox2), (x + w, ox),
+                     })
+            {
+                var d = theirs - mine;
+                if (Math.Abs(d) <= threshold && (bestDx is null || Math.Abs(d) < Math.Abs(bestDx.Value)))
+                    bestDx = d;
+            }
+
+            foreach (var (mine, theirs) in new (double, double)[]
+                     {
+                         (y, oy), (y + h, oy2), (y + h / 2, ocy),
+                         (y, oy2), (y + h, oy),
+                     })
+            {
+                var d = theirs - mine;
+                if (Math.Abs(d) <= threshold && (bestDy is null || Math.Abs(d) < Math.Abs(bestDy.Value)))
+                    bestDy = d;
+            }
+        }
+
+        return new Point(x + (bestDx ?? 0), y + (bestDy ?? 0));
+    }
+
+    public void RefreshItem(CardItem item)
+    {
+        var vm = _vms.FirstOrDefault(v => v.Id == item.Id);
+        vm?.Refresh();
+
+        if (_controlsById.TryGetValue(item.Id, out var ctl))
+        {
+            if (ctl is CardControl card) card.ApplyState();
+            else if (ctl is FrameControl frame) frame.ApplyState();
+        }
+
+        UpdateLinks();
+    }
+
+    public void DeleteSelectedItem()
+    {
+        if (SelectedItem is { } item) DeleteItem(item);
+    }
+
+    public void DuplicateSelectedItem()
+    {
+        if (SelectedItem is { } item) DuplicateItem(item);
+    }
+
+    public Task OpenSelectedAsync()
+    {
+        var item = SelectedItem;
+        if (item == null) return Task.CompletedTask;
+
+        var vm = _vms.FirstOrDefault(v => v.Id == item.Id);
+        return vm == null ? Task.CompletedTask : OpenItemAsync(vm);
+    }
+
+    public async Task ReplaceSelectedImageAsync()
+    {
+        if (SelectedItem is not { } item || item.Type != "image") return;
+
+        var vm = _vms.FirstOrDefault(v => v.Id == item.Id);
+        if (vm == null) return;
+
+        await PickImageForItemAsync(vm);
     }
 
     public void CreateItemAtViewportCenter(string type)
@@ -114,7 +281,87 @@ public partial class BoardCanvas : UserControl
 
     public IReadOnlyCollection<string> SelectedIds => _selected;
 
-    public void MarkChanged() => BoardChanged?.Invoke(this, EventArgs.Empty);
+    public void MarkChanged()
+    {
+        PushHistory();
+        BoardChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private string Snapshot() =>
+        _board is null ? "null" : JsonSerializer.Serialize(_board);
+
+    private void PushHistory()
+    {
+        if (_restoring || _board is null) return;
+
+        var current = Snapshot();
+        if (_lastSnapshot is not null && _lastSnapshot != current)
+        {
+            _undoHistory.Add(_lastSnapshot);
+            if (_undoHistory.Count > 100) _undoHistory.RemoveAt(0);
+            _redoHistory.Clear();
+        }
+
+        _lastSnapshot = current;
+        HistoryChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Undo()
+    {
+        if (_board is null || _undoHistory.Count == 0) return;
+
+        var previous = _undoHistory[^1];
+        _undoHistory.RemoveAt(_undoHistory.Count - 1);
+        _redoHistory.Add(Snapshot());
+        RestoreSnapshot(previous);
+    }
+
+    public void Redo()
+    {
+        if (_board is null || _redoHistory.Count == 0) return;
+
+        var next = _redoHistory[^1];
+        _redoHistory.RemoveAt(_redoHistory.Count - 1);
+        _undoHistory.Add(Snapshot());
+        RestoreSnapshot(next);
+    }
+
+    private void RestoreSnapshot(string json)
+    {
+        if (_board is null) return;
+
+        try
+        {
+            var restored = JsonSerializer.Deserialize<Board>(json);
+            if (restored is null) return;
+
+            _restoring = true;
+            restored.Normalize();
+
+            _board.Name = restored.Name;
+            _board.Width = restored.Width;
+            _board.Height = restored.Height;
+            _board.Items = restored.Items;
+            _board.Links = restored.Links;
+            _board.Statuses = restored.Statuses;
+
+            var ids = _board.Items.Select(i => i.Id).ToHashSet();
+            _selected.RemoveWhere(id => !ids.Contains(id));
+
+            RebuildCards();
+            UpdateLinks();
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+            _lastSnapshot = Snapshot();
+        }
+        finally
+        {
+            _restoring = false;
+        }
+
+        HistoryChanged?.Invoke(this, EventArgs.Empty);
+        BoardChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     public void OnItemGeometryChanged() => UpdateLinks();
 
@@ -122,7 +369,7 @@ public partial class BoardCanvas : UserControl
     {
         var m = Matrix.CreateScale(_zoom, _zoom) * Matrix.CreateTranslation(_offset.X, _offset.Y);
         _boardSurface.RenderTransform = new MatrixTransform(m);
-        _zoomLabel.Text = $"{Math.Round(_zoom * 100)}%";
+        ZoomChanged?.Invoke(this, _zoom);
     }
 
     private Point ScreenToBoard(Point screen)
@@ -180,6 +427,13 @@ public partial class BoardCanvas : UserControl
 
         if (props.IsRightButtonPressed)
         {
+            if (_tool != BoardTool.Select)
+            {
+                SetTool(BoardTool.Select);
+                e.Handled = true;
+                return;
+            }
+
             _lastContextBoardPoint = ScreenToBoard(e.GetPosition(this));
             return;
         }
@@ -190,6 +444,45 @@ public partial class BoardCanvas : UserControl
         var onCard = src?.FindAncestorOfType<CardControl>() != null;
         var onFrame = src?.FindAncestorOfType<FrameControl>() != null;
         if (onCard || onFrame) return;
+
+        var boardPoint = ScreenToBoard(e.GetPosition(this));
+
+        if (_tool == BoardTool.Pan)
+        {
+            _isPanning = true;
+            _panStart = e.GetPosition(this);
+            _panStartOffset = _offset;
+            e.Pointer.Capture(this);
+            e.Handled = true;
+            return;
+        }
+
+        if (_tool == BoardTool.Zoom)
+        {
+            ZoomAt(e.GetPosition(this), 1.25);
+            e.Handled = true;
+            return;
+        }
+
+        if (_tool is BoardTool.Note or BoardTool.Paragraph or BoardTool.Tome
+                  or BoardTool.Link or BoardTool.Frame or BoardTool.Image)
+        {
+            var tool = _tool;
+            SetTool(BoardTool.Select);
+
+            switch (tool)
+            {
+                case BoardTool.Note:      CreateCard("note", boardPoint); break;
+                case BoardTool.Paragraph: CreateCard("paragraph", boardPoint); break;
+                case BoardTool.Link:      CreateCard("link", boardPoint); break;
+                case BoardTool.Frame:     CreateCard("frame", boardPoint); break;
+                case BoardTool.Tome:      _ = CreateTomeAsync(boardPoint); break;
+                case BoardTool.Image:     _ = AddImageAsync(boardPoint); break;
+            }
+
+            e.Handled = true;
+            return;
+        }
 
         _isMarquee = true;
         _marqueeStart = e.GetPosition(this);
@@ -380,8 +673,16 @@ public partial class BoardCanvas : UserControl
 
                 foreach (var (vm, startX, startY) in moving)
                 {
-                    vm.Model.X = startX + dx;
-                    vm.Model.Y = startY + dy;
+                    var nx = startX + dx;
+                    var ny = startY + dy;
+                    if (moving.Count == 1)
+                    {
+                        var snapped = ApplySnap(new Point(nx, ny), vm.Model);
+                        nx = snapped.X;
+                        ny = snapped.Y;
+                    }
+                    vm.Model.X = nx;
+                    vm.Model.Y = ny;
                     if (_controlsById.TryGetValue(vm.Id, out var ctl))
                     {
                         Canvas.SetLeft(ctl, vm.Model.X);
@@ -579,7 +880,7 @@ public partial class BoardCanvas : UserControl
             {
                 vm.Model.Collapsed = !vm.IsCollapsed;
                 vm.Refresh();
-                if (control is FrameControl fc) fc.SetSelected(true);
+                if (control is FrameControl fc) fc.ApplyState();
                 MarkChanged();
             });
             AddMenu(menu, "Переименовать", () => _ = RenameFrameAsync(vm.Model));
@@ -1076,7 +1377,63 @@ public partial class BoardCanvas : UserControl
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
 
-        if (ctrl && e.Key == Key.S)
+        if (ctrl && e.Key == Key.Z)
+        {
+            e.Handled = true;
+            if (shift) Redo();
+            else Undo();
+        }
+        else if (ctrl && e.Key == Key.Y)
+        {
+            e.Handled = true;
+            Redo();
+        }
+        else if (!ctrl && !shift && e.Key == Key.V)
+        {
+            e.Handled = true;
+            SetTool(BoardTool.Select);
+        }
+        else if (!ctrl && !shift && e.Key == Key.H)
+        {
+            e.Handled = true;
+            SetTool(BoardTool.Pan);
+        }
+        else if (!ctrl && !shift && e.Key == Key.Z)
+        {
+            e.Handled = true;
+            SetTool(BoardTool.Zoom);
+        }
+        else if (!ctrl && !shift && e.Key == Key.N)
+        {
+            e.Handled = true;
+            SetTool(BoardTool.Note);
+        }
+        else if (!ctrl && !shift && e.Key == Key.P)
+        {
+            e.Handled = true;
+            SetTool(BoardTool.Paragraph);
+        }
+        else if (!ctrl && !shift && e.Key == Key.B)
+        {
+            e.Handled = true;
+            SetTool(BoardTool.Tome);
+        }
+        else if (!ctrl && !shift && e.Key == Key.L)
+        {
+            e.Handled = true;
+            SetTool(BoardTool.Link);
+        }
+        else if (!ctrl && !shift && e.Key == Key.R)
+        {
+            e.Handled = true;
+            SetTool(BoardTool.Frame);
+        }
+        else if (!ctrl && !shift && e.Key == Key.I)
+        {
+            e.Handled = true;
+            SetTool(BoardTool.Image);
+        }
+        else if (ctrl && e.Key == Key.S)
         {
             e.Handled = true;
             SaveRequested?.Invoke(this, EventArgs.Empty);
