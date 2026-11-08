@@ -651,10 +651,11 @@ public partial class TomeWindow : Window
         _taskSwayTimer.Tick -= OnTaskSwayTick;
         _taskSwayTimer.Tick += OnTaskSwayTick;
 
-        var cursorInRow = e.GetPosition(row);
         var ghostW = Math.Max(180, row.Bounds.Width > 0 ? row.Bounds.Width : 240);
         var ghostH = Math.Max(36, row.Bounds.Height > 0 ? row.Bounds.Height : 40);
-        _taskDragGrabOffset = new Point(Math.Clamp(cursorInRow.X, 0, ghostW), Math.Clamp(cursorInRow.Y, 0, ghostH));
+        var rowOrigin = row.TranslatePoint(new Point(0, 0), overlay);
+        var grab = rowOrigin.HasValue ? cursor - rowOrigin.Value : e.GetPosition(row);
+        _taskDragGrabOffset = new Point(Math.Clamp(grab.X, 0, ghostW), Math.Clamp(grab.Y, 0, ghostH));
         var ghostLeft = cursor.X - _taskDragGrabOffset.X;
         var ghostTop = cursor.Y - _taskDragGrabOffset.Y;
         _taskDragGhost = new Border

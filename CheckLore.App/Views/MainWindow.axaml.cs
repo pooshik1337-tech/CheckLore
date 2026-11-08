@@ -1444,10 +1444,11 @@ public partial class MainWindow : Window
                     row.Opacity = 0.25;
                     e.Pointer.Capture(row);
                     if (overlay == null) return;
-                    var cursorInRow = e.GetPosition(row);
                     var ghostW = Math.Max(160, row.Bounds.Width > 0 ? row.Bounds.Width : 220);
                     var ghostH = Math.Max(34, row.Bounds.Height > 0 ? row.Bounds.Height : 40);
-                    dragGrabOffset = new Point(Math.Clamp(cursorInRow.X, 0, ghostW), Math.Clamp(cursorInRow.Y, 0, ghostH));
+                    var rowOrigin = row.TranslatePoint(new Point(0, 0), overlay);
+                    var grab = rowOrigin.HasValue ? cursor - rowOrigin.Value : e.GetPosition(row);
+                    dragGrabOffset = new Point(Math.Clamp(grab.X, 0, ghostW), Math.Clamp(grab.Y, 0, ghostH));
                     dragGhost = new Border
                     {
                         Width = ghostW,
