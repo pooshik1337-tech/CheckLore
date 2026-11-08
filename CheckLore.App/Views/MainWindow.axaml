@@ -244,6 +244,8 @@
       <!-- Центр: холст + панели поиска/фильтров -->
       <Grid Grid.Column="1">
         <views:BoardView x:Name="BoardHost"/>
+        <views:KanbanView x:Name="KanbanHost" IsVisible="False"/>
+        <views:CalendarView x:Name="CalendarHost" IsVisible="False"/>
 
         <!-- ПАНЕЛЬ ПОИСКА -->
         <Border Name="SearchBar" Classes="search-bar" IsVisible="False"

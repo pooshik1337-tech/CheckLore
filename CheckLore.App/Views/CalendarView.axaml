@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CheckLore.App.Views.CalendarView">
+  <Grid RowDefinitions="Auto,*" Background="{DynamicResource AppBoardBg}">
+    <Border Grid.Row="0" Background="{DynamicResource AppPanel2}"
+            BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1" Padding="12,8">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Name="PrevBtn" Classes="tb-btn" Content="←" Click="OnPrev"/>
+          <Button Name="TodayBtn" Classes="tb-btn" Content="Сегодня" Click="OnToday"/>
+          <Button Name="NextBtn" Classes="tb-btn" Content="→" Click="OnNext"/>
+        </StackPanel>
+        <TextBlock Grid.Column="1" Name="PeriodText" Margin="14,0,0,0"
+                   FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppText}"
+                   VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+          <Button Name="WeekBtn" Classes="tb-btn" Content="Неделя" Click="OnWeek"/>
+          <Button Name="MonthBtn" Classes="tb-btn active" Content="Месяц" Click="OnMonth"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+      <Grid Name="CalendarHost" Margin="12"/>
+    </ScrollViewer>
+    <TextBlock Grid.Row="1" Name="EmptyText" Text="Откройте доску, чтобы увидеть календарь"
+               IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+               FontSize="13" Foreground="{DynamicResource AppTextDim}"/>
+  </Grid>
+</UserControl>

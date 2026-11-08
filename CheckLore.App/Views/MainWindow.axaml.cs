@@ -75,7 +75,12 @@ public partial class MainWindow : Window
         canvas.HistoryChanged += (_, _) => UpdateHistoryButtons();
         canvas.SearchChanged += (_, _) => UpdateSearchUi();
         canvas.FiltersChanged += (_, _) => UpdateFilterUi();
-        canvas.BoardChanged += (_, _) => RefreshFilterDropdowns(preserveSelection: true);
+        canvas.BoardChanged += (_, _) =>
+        {
+            RefreshFilterDropdowns(preserveSelection: true);
+            if (_viewMode == "kanban") KanbanHostCtl?.Render();
+            if (_viewMode == "calendar") CalendarHostCtl?.Render();
+        };
     }
 
     private bool _suppressFilterEvents;
@@ -566,31 +571,41 @@ public partial class MainWindow : Window
         _ = new InfoDialog("Аналитика доски", text).ShowDialog(this);
     }
 
-    private void OnViewBoardClick(object? sender, RoutedEventArgs e)
+    private KanbanView? KanbanHostCtl => this.FindControl<KanbanView>("KanbanHost");
+    private CalendarView? CalendarHostCtl => this.FindControl<CalendarView>("CalendarHost");
+    private string _viewMode = "board";
+
+    private void SetViewMode(string mode)
     {
-        SetActiveView(ViewBoardButton);
+        _viewMode = mode;
+        if (BoardHost != null) BoardHost.IsVisible = mode == "board";
+        if (KanbanHostCtl != null) KanbanHostCtl.IsVisible = mode == "kanban";
+        if (CalendarHostCtl != null) CalendarHostCtl.IsVisible = mode == "calendar";
+
+        var active = mode switch
+        {
+            "kanban" => ViewKanbanButton,
+            "calendar" => ViewCalendarButton,
+            _ => ViewBoardButton,
+        };
+        ViewBoardButton?.Classes.Set("active", ReferenceEquals(active, ViewBoardButton));
+        ViewKanbanButton?.Classes.Set("active", ReferenceEquals(active, ViewKanbanButton));
+        ViewCalendarButton?.Classes.Set("active", ReferenceEquals(active, ViewCalendarButton));
+
+        if (mode != "board")
+        {
+            if (SearchBarCtl is { IsVisible: true }) CloseSearchBar();
+            if (FilterBarCtl is { IsVisible: true }) CloseFilterBar();
+        }
+
+        if (mode == "board") FindCanvas()?.RefreshVisuals();
+        if (mode == "kanban") KanbanHostCtl?.Render();
+        if (mode == "calendar") CalendarHostCtl?.Render();
     }
 
-    private void OnViewKanbanClick(object? sender, RoutedEventArgs e)
-    {
-        _ = new InfoDialog("Канбан",
-            "Канбан-вид по статусам будет добавлен на следующем шаге.").ShowDialog(this);
-        SetActiveView(ViewBoardButton);
-    }
-
-    private void OnViewCalendarClick(object? sender, RoutedEventArgs e)
-    {
-        _ = new InfoDialog("Календарь",
-            "Календарь по срокам будет добавлен на следующем шаге.").ShowDialog(this);
-        SetActiveView(ViewBoardButton);
-    }
-
-    private void SetActiveView(Button active)
-    {
-        ViewBoardButton?.Classes.Set("active", ReferenceEquals(ViewBoardButton, active));
-        ViewKanbanButton?.Classes.Set("active", ReferenceEquals(ViewKanbanButton, active));
-        ViewCalendarButton?.Classes.Set("active", ReferenceEquals(ViewCalendarButton, active));
-    }
+    private void OnViewBoardClick(object? sender, RoutedEventArgs e) => SetViewMode("board");
+    private void OnViewKanbanClick(object? sender, RoutedEventArgs e) => SetViewMode("kanban");
+    private void OnViewCalendarClick(object? sender, RoutedEventArgs e) => SetViewMode("calendar");
 
     // ---------- меню ----------
 
@@ -648,7 +663,9 @@ public partial class MainWindow : Window
         AddMenu(menu, "Масштаб 100%   Ctrl+0", () => FindCanvas()?.ZoomReset());
         AddMenu(menu, "Вписать доску   Ctrl+1", () => FindCanvas()?.FitToView());
         AddMenu(menu, "——", null);
-        AddMenu(menu, "Режим: Доска", () => SetActiveView(ViewBoardButton));
+        AddMenu(menu, "Режим: Доска", () => SetViewMode("board"));
+        AddMenu(menu, "Режим: Канбан", () => SetViewMode("kanban"));
+        AddMenu(menu, "Режим: Календарь", () => SetViewMode("calendar"));
         AddMenu(menu, "——", null);
 
         var themeItem = new MenuItem { Header = "Тема" };

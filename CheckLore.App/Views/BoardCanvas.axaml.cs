@@ -269,6 +269,19 @@ public partial class BoardCanvas : UserControl
         UpdateLinks();
     }
 
+    public void RefreshVisuals()
+    {
+        foreach (var vm in _vms) vm.Refresh();
+        foreach (var (id, ctl) in _controlsById)
+        {
+            if (ctl is CardControl card) card.ApplyState();
+            else if (ctl is FrameControl frame) frame.ApplyState();
+        }
+        UpdateLinks();
+        ApplySearchClasses();
+        if (IsFilterActive) ApplyFilters();
+    }
+
     public void DeleteSelectedItem()
     {
         if (SelectedItem is { } item) DeleteItem(item);
