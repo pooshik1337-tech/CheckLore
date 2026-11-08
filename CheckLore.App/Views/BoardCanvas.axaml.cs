@@ -65,6 +65,7 @@ public partial class BoardCanvas : UserControl
     private readonly Dictionary<string, NoteWindow> _openNoteWindows = new();
     private readonly HashSet<string> _selected = new();
     private readonly List<CardItem> _clipboard = new();
+    private string? _linkAnchorId;
 
     private readonly List<string> _undoHistory = new();
     private readonly List<string> _redoHistory = new();
@@ -141,6 +142,7 @@ public partial class BoardCanvas : UserControl
         _appVm = appVm;
 
         _selected.Clear();
+        _linkAnchorId = null;
         _vms.Clear();
         _controlsById.Clear();
         _undoHistory.Clear();
@@ -688,6 +690,13 @@ public partial class BoardCanvas : UserControl
             if (IsResizeHandle(src)) return;
             if (src?.FindAncestorOfType<Button>() != null) return;
 
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            {
+                HandleCtrlLinkClick(cardVm);
+                e.Handled = true;
+                return;
+            }
+
             if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
             {
                 if (!_selected.Add(cardVm.Id)) _selected.Remove(cardVm.Id);
@@ -896,6 +905,51 @@ public partial class BoardCanvas : UserControl
         if (_board == null) return;
         var color = GetAccentHex();
         _linksLayer.Update(_board.Items.ToList(), _board.Links.ToList(), color);
+    }
+
+    private void HandleCtrlLinkClick(CardItemVm cardVm)
+    {
+        if (_board == null) return;
+        if (cardVm.Model.Type == "frame") return;
+
+        if (string.IsNullOrEmpty(_linkAnchorId))
+        {
+            _selected.Clear();
+            _selected.Add(cardVm.Id);
+            _linkAnchorId = cardVm.Id;
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+            return;
+        }
+
+        if (_linkAnchorId == cardVm.Id) return;
+
+        var anchor = _board.Items.FirstOrDefault(i => i.Id == _linkAnchorId);
+        if (anchor == null || anchor.Type == "frame")
+        {
+            _selected.Clear();
+            _selected.Add(cardVm.Id);
+            _linkAnchorId = cardVm.Id;
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+            return;
+        }
+
+        _board.Links ??= new System.Collections.Generic.List<CardLink>();
+        var exists = _board.Links.FirstOrDefault(l =>
+            (l.From == anchor.Id && l.To == cardVm.Id) || (l.From == cardVm.Id && l.To == anchor.Id));
+        if (exists != null)
+            _board.Links.Remove(exists);
+        else
+            _board.Links.Add(new CardLink
+            {
+                Id = "l" + Guid.NewGuid().ToString("N")[..10],
+                From = anchor.Id,
+                To = cardVm.Id
+            });
+
+        UpdateLinks();
+        MarkChanged();
     }
 
     private string GetAccentHex()
@@ -1452,6 +1506,7 @@ public partial class BoardCanvas : UserControl
     public void ClearSelection()
     {
         _selected.Clear();
+        _linkAnchorId = null;
         UpdateSelectionVisual();
         NotifySelectionChanged();
     }

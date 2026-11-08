@@ -17,7 +17,7 @@
             RenderTransformOrigin="0,0">
       <Canvas Name="CanvasRoot" Background="Transparent" Width="100000" Height="100000">
         <Canvas Name="FramesLayer"/>
-        <views:LinksLayer Name="LinksLayerEl" IsHitTestVisible="False"/>
+        <views:LinksLayer Name="LinksLayerEl" IsHitTestVisible="False" Width="100000" Height="100000"/>
         <Canvas Name="CardsLayer"/>
       </Canvas>
     </Border>
