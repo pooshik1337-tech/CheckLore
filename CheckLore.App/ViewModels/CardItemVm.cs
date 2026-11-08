@@ -11,7 +11,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CheckLore.App.ViewModels;
 
-public sealed record ChecklistPreviewItem(bool Done, bool Star, string Text);
+public sealed record ChecklistPreviewItem(bool Done, bool Star, string Text)
+{
+    public bool NotDone => !Done;
+}
 
 public partial class CardItemVm : ObservableObject
 {
