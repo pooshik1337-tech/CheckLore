@@ -841,9 +841,11 @@ public partial class MainWindow : Window
     {
         if (sender is not Button btn) return;
         var menu = new ContextMenu();
-        AddMenu(menu, "Горячие клавиши", async () => await ShowHotkeysAsync());
-        AddMenu(menu, "Аналитика доски", () => OnAnalyticsClick(btn, new RoutedEventArgs()));
-        AddMenu(menu, "О программе", async () => await ShowAboutAsync());
+        AddMenu(menu, Loc.T("menu_help_hotkeys"), async () => await ShowHotkeysAsync());
+        AddMenu(menu, Loc.T("menu_help_tutorial"), async () => await ShowTutorialAsync());
+        AddMenu(menu, Loc.T("menu_help_analytics"), () => OnAnalyticsClick(btn, new RoutedEventArgs()));
+        AddMenu(menu, "——", null);
+        AddMenu(menu, Loc.T("menu_help_about"), async () => await ShowAboutAsync());
         menu.Open(btn);
     }
 
@@ -1239,12 +1241,13 @@ public partial class MainWindow : Window
 
     private static string TypeName(string type) => type switch
     {
-        "note" => "Заметка",
-        "paragraph" => "Абзац",
-        "tome" => "Том",
-        "link" => "Ссылка",
-        "image" => "Изображение",
-        "frame" => "Область",
+        "note" => Loc.T("type_note"),
+        "paragraph" => Loc.T("type_paragraph"),
+        "tome" => Loc.T("type_tome"),
+        "link" => Loc.T("type_link"),
+        "image" => Loc.T("type_image"),
+        "frame" => Loc.T("type_frame"),
+        "checklist" => Loc.T("type_checklist"),
         _ => "Карточка",
     };
 
@@ -1315,18 +1318,33 @@ public partial class MainWindow : Window
             "Ctrl+C / Ctrl+V — копировать / вставить\n" +
             "Ctrl+D — дублировать\n" +
             "Delete — удалить выделенное\n" +
+            "Ctrl+F — поиск по доске\n" +
+            "Ctrl+Shift+F — поиск по томам\n" +
             "Ctrl+колесо — масштаб\n" +
             "Средняя кнопка мыши — панорама\n" +
             "Ctrl+0 — масштаб 100%\n" +
             "Ctrl+1 — вписать доску\n" +
-            "Esc — снять выделение\n\n" +
+            "Ctrl+клик по карточкам — связь (якорь → цели)\n" +
+            "Esc — снять выделение / отмена\n\n" +
             "Инструменты:\n" +
             "V — выделение, H — рука, Z — зум\n" +
-            "N — заметка, P — абзац, B — том\n" +
+            "N — заметка, P — абзац, B — том, K — чек-лист\n" +
             "L — ссылка, R — область, I — изображение";
 
-        var dlg = new InfoDialog("Горячие клавиши", text);
+        var dlg = new InfoDialog(Loc.T("menu_help_hotkeys"), text);
         await dlg.ShowDialog(this);
+    }
+
+    private async Task ShowTutorialAsync()
+    {
+        var text =
+            "• Создавайте карточки инструментами слева или через ПКМ на холсте.\n" +
+            "• Перетаскивайте карточки мышью; средняя кнопка — панорама, Ctrl+колесо — масштаб.\n" +
+            "• Связи: кликните по карточке-якорю, затем Ctrl+клик по другим карточкам (якорь сохраняется).\n" +
+            "• Двойной клик по тому/заметке — открыть редактор. Чек-лист — отдельный тип с задачами.\n" +
+            "• Статусы и действия — в ПКМ по карточке. Канбан поддерживает перетаскивание между колонками.\n" +
+            "• Данные сохраняются в %APPDATA%\\CheckLore\\CheckLoreWorkspace (совместимо с Electron).";
+        await new InfoDialog(Loc.T("menu_help_tutorial"), text).ShowDialog(this);
     }
 
     private async Task ShowAboutAsync()
