@@ -15,6 +15,7 @@ public static class MessageBoxHelper
             ContentMessage = message,
             ButtonDefinitions = ButtonEnum.YesNo,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowDecorations = Avalonia.Controls.WindowDecorations.BorderOnly,
         }).ShowWindowDialogAsync(owner);
 
     public static Task<ButtonResult> InfoAsync(Window owner, string title, string message)
@@ -24,5 +25,6 @@ public static class MessageBoxHelper
             ContentMessage = message,
             ButtonDefinitions = ButtonEnum.Ok,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowDecorations = Avalonia.Controls.WindowDecorations.BorderOnly,
         }).ShowWindowDialogAsync(owner);
 }
