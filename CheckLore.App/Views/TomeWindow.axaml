@@ -8,7 +8,7 @@
         WindowDecorations="None"
         Background="{DynamicResource AppBg}">
 
-  <Grid RowDefinitions="40,Auto,*,26">
+  <Grid RowDefinitions="40,* ,26">
 
     <!-- ШАПКА -->
     <Border Grid.Row="0" Name="Topbar"
@@ -19,27 +19,22 @@
       <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="12,0,0,0">
         <TextBlock Grid.Column="0" Text="📖" FontSize="16"
                    VerticalAlignment="Center" Margin="0,0,10,0"/>
-        <TextBox Grid.Column="1" Name="TitleBox"
-                 Background="Transparent"
-                 BorderThickness="0"
+        <TextBox Grid.Column="1" x:Name="TitleBox"
+                 Background="Transparent" BorderThickness="0"
                  Foreground="{DynamicResource AppText}"
                  FontSize="14" FontWeight="SemiBold"
-                 VerticalAlignment="Center"
-                 PlaceholderText="Название тома"/>
+                 VerticalAlignment="Center" PlaceholderText="Название тома"/>
         <ComboBox Grid.Column="2" Name="ModeBox" Classes="field-input"
-                  Width="170" Height="26" MinHeight="26" Margin="8,0"
-                  VerticalAlignment="Center" ToolTip.Tip="Режим редактора">
+                  Width="190" Height="26" MinHeight="26" Margin="8,0"
+                  VerticalAlignment="Center" ToolTip.Tip="Тип редактора">
           <ComboBoxItem Content="Простой текст" Tag="plain"/>
           <ComboBoxItem Content="Markdown" Tag="markdown"/>
           <ComboBoxItem Content="План / структура" Tag="outline"/>
           <ComboBoxItem Content="Чек-лист" Tag="checklist"/>
         </ComboBox>
-        <TextBlock Grid.Column="3" Name="SaveStatus"
-                   Text=""
-                   FontSize="11"
+        <TextBlock Grid.Column="3" Name="SaveStatus" Text="" FontSize="11"
                    Foreground="{DynamicResource AppTextDim}"
-                   VerticalAlignment="Center"
-                   Margin="8,0"/>
+                   VerticalAlignment="Center" Margin="8,0"/>
         <StackPanel Grid.Column="4" Orientation="Horizontal">
           <Button Classes="wc-btn" Content="–" Click="OnMinimizeClick"/>
           <Button Classes="wc-btn" Content="□" Click="OnMaximizeClick"/>
@@ -48,111 +43,136 @@
       </Grid>
     </Border>
 
-    <!-- ПАНЕЛЬ ИНСТРУМЕНТОВ -->
-    <Border Grid.Row="1"
-            Background="{DynamicResource AppPanel2}"
-            BorderBrush="{DynamicResource AppBorder}"
-            BorderThickness="0,0,0,1"
-            Padding="10,5">
-      <WrapPanel Orientation="Horizontal">
-        <StackPanel Name="MarkdownTools" Orientation="Horizontal">
-          <Button Classes="editor-btn" Content="H1" Click="OnH1Click" ToolTip.Tip="Заголовок 1"/>
-          <Button Classes="editor-btn" Content="H2" Click="OnH2Click" ToolTip.Tip="Заголовок 2"/>
-          <Button Classes="editor-btn" Content="H3" Click="OnH3Click" ToolTip.Tip="Заголовок 3"/>
-          <Border Classes="editor-sep"/>
-          <Button Classes="editor-btn" Content="B" FontWeight="Bold" Click="OnBoldClick" ToolTip.Tip="Жирный (Ctrl+B)"/>
-          <Button Classes="editor-btn" Content="I" FontStyle="Italic" Click="OnItalicClick" ToolTip.Tip="Курсив (Ctrl+I)"/>
-          <Button Classes="editor-btn" Content="S" Click="OnStrikeClick" ToolTip.Tip="Зачёркнутый"/>
-          <Button Classes="editor-btn" Content="`" FontFamily="Consolas" Click="OnCodeClick" ToolTip.Tip="Код"/>
-          <Border Classes="editor-sep"/>
-          <Button Classes="editor-btn" Content="• Список" Click="OnBulletClick"/>
-          <Button Classes="editor-btn" Content="1. Список" Click="OnNumberClick"/>
-          <Button Classes="editor-btn" Content="❝" Click="OnQuoteClick" ToolTip.Tip="Цитата"/>
-          <Border Classes="editor-sep"/>
-          <Button Classes="editor-btn" Content="🔗" Click="OnLinkClick" ToolTip.Tip="Ссылка"/>
-          <Button Classes="editor-btn" Content="—" Click="OnHrClick" ToolTip.Tip="Разделитель"/>
-        </StackPanel>
+    <!-- РАБОЧИЕ ОБЛАСТИ (у каждого режима своя) -->
+    <Grid Grid.Row="1">
 
-        <StackPanel Name="OutlineTools" Orientation="Horizontal" IsVisible="False">
-          <Button Classes="editor-btn" Content="+ Пункт" Click="OnAddOutlineItem" ToolTip.Tip="Добавить пункт"/>
-          <Button Classes="editor-btn" Content="→ Вложить" Click="OnIndent" ToolTip.Tip="Увеличить вложенность"/>
-          <Button Classes="editor-btn" Content="← Поднять" Click="OnOutdent" ToolTip.Tip="Уменьшить вложенность"/>
-          <Border Classes="editor-sep"/>
-          <TextBlock Text="Каждая строка — пункт плана. Отступы создают вложенность."
-                     FontSize="11" Foreground="{DynamicResource AppTextDim}"
-                     VerticalAlignment="Center" Margin="4,0"/>
-        </StackPanel>
-
-        <StackPanel Name="ChecklistTools" Orientation="Horizontal" IsVisible="False">
-          <Button Classes="editor-btn" Content="+ Задача" Click="OnAddChecklistItem" ToolTip.Tip="Добавить задачу"/>
-          <Button Classes="editor-btn" Content="☑ Отметить" Click="OnToggleChecklist" ToolTip.Tip="Отметить/снять текущую строку"/>
-          <Border Classes="editor-sep"/>
-          <TextBlock Text="Справа можно отмечать задачи галочками."
-                     FontSize="11" Foreground="{DynamicResource AppTextDim}"
-                     VerticalAlignment="Center" Margin="4,0"/>
-        </StackPanel>
-
-        <StackPanel Name="PlainTools" Orientation="Horizontal" IsVisible="False">
-          <TextBlock Text="Простой текст — без разметки."
-                     FontSize="11" Foreground="{DynamicResource AppTextDim}"
-                     VerticalAlignment="Center" Margin="4,0"/>
-        </StackPanel>
-
-        <Border Classes="editor-sep"/>
-        <Button Classes="editor-btn" Content="💾 Сохранить" Click="OnSaveClick"/>
-      </WrapPanel>
-    </Border>
-
-    <!-- РЕДАКТОР + ПРАВАЯ ПАНЕЛЬ -->
-    <Grid Grid.Row="2" ColumnDefinitions="*,6,*">
-      <Grid Grid.Column="0" RowDefinitions="Auto,*">
-        <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
+      <!-- ===== ПРОСТОЙ ТЕКСТ ===== -->
+      <Grid Name="PlainView" IsVisible="False" RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="{DynamicResource AppPanel2}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
-                Padding="16,4">
-          <TextBlock Name="EditorPaneLabel" Text="ТЕКСТ" FontSize="10" FontWeight="Bold"
-                     Foreground="{DynamicResource AppTextDim}"/>
+                Padding="14,8">
+          <TextBlock Text="Простой редактор — только текст, без разметки и превью."
+                     FontSize="12" Foreground="{DynamicResource AppTextDim}"/>
         </Border>
-        <TextBox Grid.Row="1" Name="EditorBox"
-                 AcceptsReturn="True"
-                 AcceptsTab="True"
-                 TextWrapping="Wrap"
-                 Background="Transparent"
-                 BorderThickness="0"
+        <TextBox Grid.Row="1" Name="PlainBox"
+                 AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
+                 Background="Transparent" BorderThickness="0"
                  Foreground="{DynamicResource AppText}"
-                 FontFamily="Cascadia Code, Consolas, monospace"
-                 FontSize="14"
-                 Padding="40,30"
-                 VerticalContentAlignment="Top"
+                 FontFamily="Georgia, Cambria, Segoe UI, serif"
+                 FontSize="16" LineHeight="28"
+                 Padding="56,36" VerticalContentAlignment="Top"
+                 PlaceholderText="Начните писать здесь…"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"/>
       </Grid>
 
-      <GridSplitter Grid.Column="1" Background="{DynamicResource AppBorder}"
-                    ResizeDirection="Columns"/>
-
-      <Grid Grid.Column="2" RowDefinitions="Auto,*">
-        <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
+      <!-- ===== MARKDOWN ===== -->
+      <Grid Name="MarkdownView" IsVisible="False" RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="{DynamicResource AppPanel2}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
-                Padding="16,4">
-          <TextBlock Name="PreviewPaneLabel" Text="ПРЕВЬЮ" FontSize="10" FontWeight="Bold"
-                     Foreground="{DynamicResource AppTextDim}"/>
+                Padding="10,5">
+          <WrapPanel Orientation="Horizontal">
+            <Button Classes="editor-btn" Content="H1" Click="OnH1Click" ToolTip.Tip="Заголовок 1"/>
+            <Button Classes="editor-btn" Content="H2" Click="OnH2Click" ToolTip.Tip="Заголовок 2"/>
+            <Button Classes="editor-btn" Content="H3" Click="OnH3Click" ToolTip.Tip="Заголовок 3"/>
+            <Border Classes="editor-sep"/>
+            <Button Classes="editor-btn" Content="B" FontWeight="Bold" Click="OnBoldClick"/>
+            <Button Classes="editor-btn" Content="I" FontStyle="Italic" Click="OnItalicClick"/>
+            <Button Classes="editor-btn" Content="S" Click="OnStrikeClick"/>
+            <Button Classes="editor-btn" Content="`" FontFamily="Consolas" Click="OnCodeClick"/>
+            <Border Classes="editor-sep"/>
+            <Button Classes="editor-btn" Content="• Список" Click="OnBulletClick"/>
+            <Button Classes="editor-btn" Content="1. Список" Click="OnNumberClick"/>
+            <Button Classes="editor-btn" Content="❝" Click="OnQuoteClick"/>
+            <Border Classes="editor-sep"/>
+            <Button Classes="editor-btn" Content="🔗" Click="OnLinkClick"/>
+            <Button Classes="editor-btn" Content="—" Click="OnHrClick"/>
+            <Border Classes="editor-sep"/>
+            <Button Classes="editor-btn" Content="💾 Сохранить" Click="OnSaveClick"/>
+          </WrapPanel>
         </Border>
-        <ScrollViewer Grid.Row="1">
-          <StackPanel Name="PreviewPanel" Margin="28,24" Spacing="10"/>
+        <Grid Grid.Row="1" ColumnDefinitions="*,6,*">
+          <Grid Grid.Column="0" RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
+                    BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1" Padding="16,4">
+              <TextBlock Text="MARKDOWN" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
+            </Border>
+            <TextBox Grid.Row="1" Name="MarkdownBox"
+                     AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
+                     Background="Transparent" BorderThickness="0"
+                     Foreground="{DynamicResource AppText}"
+                     FontFamily="Cascadia Code, Consolas, monospace"
+                     FontSize="14" Padding="40,30" VerticalContentAlignment="Top"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+          </Grid>
+          <GridSplitter Grid.Column="1" Background="{DynamicResource AppBorder}" ResizeDirection="Columns"/>
+          <Grid Grid.Column="2" RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
+                    BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1" Padding="16,4">
+              <TextBlock Text="ПРЕВЬЮ" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
+            </Border>
+            <ScrollViewer Grid.Row="1">
+              <StackPanel Name="PreviewPanel" Margin="28,24" Spacing="10"/>
+            </ScrollViewer>
+          </Grid>
+        </Grid>
+      </Grid>
+
+      <!-- ===== ПЛАН / СТРУКТУРА ===== -->
+      <Grid Name="OutlineView" IsVisible="False" RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="{DynamicResource AppPanel2}"
+                BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
+                Padding="10,6">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button Classes="editor-btn" Content="+ Пункт" Click="OnOutlineAdd"/>
+            <Button Classes="editor-btn" Content="→ Вложить" Click="OnOutlineIndent" ToolTip.Tip="Сделать подпунктом"/>
+            <Button Classes="editor-btn" Content="← Вверх уровнем" Click="OnOutlineOutdent"/>
+            <Button Classes="editor-btn" Content="↑" Click="OnOutlineUp" ToolTip.Tip="Переместить выше"/>
+            <Button Classes="editor-btn" Content="↓" Click="OnOutlineDown" ToolTip.Tip="Переместить ниже"/>
+            <Button Classes="editor-btn" Content="Удалить" Click="OnOutlineDelete"/>
+            <Border Classes="editor-sep"/>
+            <TextBlock Text="Структурный план: пункты, подпункты и порядок."
+                       FontSize="11" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+          <StackPanel Name="OutlineList" Margin="24,16" Spacing="4"/>
         </ScrollViewer>
       </Grid>
+
+      <!-- ===== ЧЕК-ЛИСТ ===== -->
+      <Grid Name="ChecklistView" IsVisible="False" RowDefinitions="Auto,Auto,*">
+        <Border Grid.Row="0" Background="{DynamicResource AppPanel2}"
+                BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
+                Padding="12,10">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <TextBox Grid.Column="0" Name="NewTaskBox" Classes="field-input"
+                     Width="420" Height="32" MinHeight="32"
+                     PlaceholderText="Новая задача… (Enter чтобы добавить)"/>
+            <TextBlock Grid.Column="2" Name="ChecklistProgress"
+                       FontSize="13" FontWeight="SemiBold"
+                       Foreground="{DynamicResource AppAccent}"
+                       VerticalAlignment="Center"/>
+          </Grid>
+        </Border>
+        <Border Grid.Row="1" Padding="12,6" Background="{DynamicResource AppPanel}">
+          <ProgressBar Name="ChecklistBar" Minimum="0" Maximum="100" Value="0" Height="6"
+                       Foreground="{DynamicResource AppAccent}" Background="{DynamicResource AppPanel3}"/>
+        </Border>
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+          <StackPanel Name="ChecklistList" Margin="16,12" Spacing="6"/>
+        </ScrollViewer>
+      </Grid>
+
     </Grid>
 
     <!-- СТАТУС -->
-    <Border Grid.Row="3" Background="{DynamicResource AppPanel}"
-            BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,1,0,0"
-            Padding="12,0">
+    <Border Grid.Row="2" Background="{DynamicResource AppPanel}"
+            BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,1,0,0" Padding="12,0">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Grid.Column="0" Name="StatsText" Text=""
-                   FontSize="11" Foreground="{DynamicResource AppTextDim}"
-                   VerticalAlignment="Center"/>
-        <TextBlock Grid.Column="1" Text="Ctrl+S — сохранить"
-                   FontSize="11" Foreground="{DynamicResource AppTextFaint}"
-                   VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="0" Name="StatsText" Text="" FontSize="11"
+                   Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" Text="Ctrl+S — сохранить" FontSize="11"
+                   Foreground="{DynamicResource AppTextFaint}" VerticalAlignment="Center"/>
       </Grid>
     </Border>
 
