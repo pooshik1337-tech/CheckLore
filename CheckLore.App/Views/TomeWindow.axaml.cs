@@ -495,7 +495,7 @@ public partial class TomeWindow : Window
                 Child = content,
             };
 
-            row.PointerPressed += (s, e) =>
+            row.AddHandler(InputElement.PointerPressedEvent, (s, e) =>
             {
                 if (e.Source is Button or CheckBox || (e.Source as Control)?.FindAncestorOfType<Button>() != null) return;
                 if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
@@ -503,10 +503,11 @@ public partial class TomeWindow : Window
                 HighlightTaskSelection();
                 UpdateTaskDetails();
                 BeginTaskDrag(row, index, e);
-            };
-            row.PointerMoved += (s, e) => ContinueTaskDrag(row, index, e);
-            row.PointerReleased += (s, e) => FinishTaskDrag(row, index, e);
-            row.PointerCaptureLost += (s, e) => { if (_taskDragging && _taskDragIndex == index) CancelTaskDragVisual(); };
+                e.Handled = true;
+            }, RoutingStrategies.Bubble);
+            row.AddHandler(InputElement.PointerMovedEvent, (s, e) => ContinueTaskDrag(row, index, e), RoutingStrategies.Bubble, handledEventsToo: true);
+            row.AddHandler(InputElement.PointerReleasedEvent, (s, e) => FinishTaskDrag(row, index, e), RoutingStrategies.Bubble, handledEventsToo: true);
+            row.AddHandler(InputElement.PointerCaptureLostEvent, (s, e) => { if (_taskDragging && _taskDragIndex == index) CancelTaskDragVisual(); }, RoutingStrategies.Bubble, handledEventsToo: true);
 
             ChecklistList.Children.Add(row);
         }
