@@ -124,6 +124,39 @@
             </StackPanel>
           </Border>
 
+          <Border Classes="settings-section">
+            <StackPanel Spacing="12">
+              <TextBlock Text="СИСТЕМА" Classes="section-title"/>
+
+              <Grid ColumnDefinitions="*,220">
+                <StackPanel Grid.Column="0" Spacing="3">
+                  <TextBlock Text="При закрытии окна" Classes="field-label"/>
+                  <TextBlock Text="Закрыть приложение или свернуть в трей"
+                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
+                </StackPanel>
+                <ComboBox Grid.Column="1" x:Name="CloseActionBox" Classes="field-input"
+                          HorizontalAlignment="Stretch">
+                  <ComboBoxItem Content="Закрыть приложение" Tag="close"/>
+                  <ComboBoxItem Content="Свернуть в трей" Tag="tray"/>
+                </ComboBox>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,220">
+                <StackPanel Grid.Column="0" Spacing="3">
+                  <TextBlock Text="Запуск с Windows" Classes="field-label"/>
+                  <TextBlock Text="Автозапуск приложения"
+                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
+                </StackPanel>
+                <ComboBox Grid.Column="1" x:Name="AutostartBox" Classes="field-input"
+                          HorizontalAlignment="Stretch">
+                  <ComboBoxItem Content="Выключено" Tag="no"/>
+                  <ComboBoxItem Content="Обычный запуск" Tag="yes"/>
+                  <ComboBoxItem Content="Запуск свёрнутым" Tag="minimized"/>
+                </ComboBox>
+              </Grid>
+            </StackPanel>
+          </Border>
+
         </StackPanel>
       </ScrollViewer>
 

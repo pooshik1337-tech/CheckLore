@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
 using CheckLore.App.Services;
 using CheckLore.App.ViewModels;
 using CheckLore.App.Views;
@@ -32,16 +33,63 @@ public partial class App : Application
 
             var settings = settingsService.Load();
             ThemeService.Apply(settings.Theme);
+            AutostartService.Apply(settings.AutostartMode);
 
             var vm = new MainWindowViewModel(
                 workspace, settingsService, stateService, boardService, tomeService, imageService);
 
             var window = new MainWindow { DataContext = vm };
             desktop.MainWindow = window;
-            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             window.Show();
+            SetupTray(window);
+
+            var args = desktop.Args ?? Array.Empty<string>();
+            if (Array.Exists(args, a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase)))
+                window.HideToTrayOnStart();
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void SetupTray(MainWindow window)
+    {
+        try
+        {
+            var menu = new NativeMenu();
+            var open = new NativeMenuItem("Открыть CheckLore");
+            open.Click += (_, _) => window.RestoreFromTray();
+            var quit = new NativeMenuItem("Выход");
+            quit.Click += (_, _) => window.ExitFromTray();
+            menu.Add(open);
+            menu.Add(new NativeMenuItemSeparator());
+            menu.Add(quit);
+
+            WindowIcon? icon = null;
+            try
+            {
+                var uri = new Uri("avares://CheckLore.App/Assets/icon.ico");
+                using var s = AssetLoader.Open(uri);
+                icon = new WindowIcon(s);
+            }
+            catch { }
+
+            var tray = new TrayIcon
+            {
+                ToolTipText = "CheckLore",
+                Icon = icon,
+                Menu = menu,
+                IsVisible = true
+            };
+            tray.Clicked += (_, _) => window.RestoreFromTray();
+
+            var icons = new TrayIcons { tray };
+            TrayIcon.SetIcons(Current!, icons);
+            window.TrayIconRef = tray;
+        }
+        catch
+        {
+            // трей недоступен — работаем без него
+        }
     }
 }

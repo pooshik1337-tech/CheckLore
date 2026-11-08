@@ -25,6 +25,8 @@ public partial class SettingsWindow : Window
         var backupBox = this.FindControl<NumericUpDown>("BackupBox")!;
         var opacityBox = this.FindControl<NumericUpDown>("OpacityBox")!;
         var linkColorBox = this.FindControl<TextBox>("LinkColorBox")!;
+        var closeActionBox = this.FindControl<ComboBox>("CloseActionBox")!;
+        var autostartBox = this.FindControl<ComboBox>("AutostartBox")!;
 
         themeBox.ItemsSource = ThemeService.All;
         themeBox.SelectedItem = ThemeService.Find(ResultSettings.Theme) ?? ThemeService.All[0];
@@ -35,6 +37,18 @@ public partial class SettingsWindow : Window
         backupBox.Value = ResultSettings.BackupTomeMinutes;
         opacityBox.Value = ResultSettings.DefaultCardOpacity;
         linkColorBox.Text = ResultSettings.LinkColor;
+        SelectByTag(closeActionBox, ResultSettings.CloseAction ?? "close");
+        SelectByTag(autostartBox, ResultSettings.AutostartMode ?? "no");
+    }
+
+    private static void SelectByTag(ComboBox box, string tag)
+    {
+        foreach (var item in box.Items.OfType<ComboBoxItem>())
+        {
+            if (string.Equals(item.Tag as string, tag, StringComparison.OrdinalIgnoreCase))
+            { box.SelectedItem = item; return; }
+        }
+        if (box.ItemCount > 0) box.SelectedIndex = 0;
     }
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close(false);
@@ -65,6 +79,11 @@ public partial class SettingsWindow : Window
         var color = linkColorBox.Text?.Trim();
         if (!string.IsNullOrWhiteSpace(color))
             ResultSettings.LinkColor = color;
+
+        var closeActionBox = this.FindControl<ComboBox>("CloseActionBox")!;
+        var autostartBox = this.FindControl<ComboBox>("AutostartBox")!;
+        if (closeActionBox.SelectedItem is ComboBoxItem ca && ca.Tag is string caTag) ResultSettings.CloseAction = caTag;
+        if (autostartBox.SelectedItem is ComboBoxItem asb && asb.Tag is string asTag) ResultSettings.AutostartMode = asTag;
 
         Close(true);
     }

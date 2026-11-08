@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -21,6 +22,44 @@ public partial class MainWindow : Window
 {
     private bool _stateRestored;
     private bool _propsBuilding;
+    private bool _forceClose;
+    public TrayIcon? TrayIconRef { get; set; }
+
+    public void RestoreFromTray()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                Show();
+                ShowInTaskbar = true;
+                if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+                Activate();
+            }
+            catch { }
+        });
+    }
+
+    public void HideToTrayOnStart()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            try { ShowInTaskbar = false; Hide(); } catch { }
+        });
+    }
+
+    public void ExitFromTray()
+    {
+        _forceClose = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+            }
+            catch { Close(); }
+        });
+    }
 
     private static readonly StatusDefinition[] BaseStatuses =
     {
@@ -52,7 +91,7 @@ public partial class MainWindow : Window
         };
 
         Opened += (_, _) => RestoreWindowState();
-        Closing += (_, _) => SaveWindowState();
+        Closing += OnWindowClosing;
         KeyDown += OnWindowKeyDown;
 
         BoardHost.SelectionChanged += (_, _) => UpdatePropsPanel();
@@ -179,6 +218,20 @@ public partial class MainWindow : Window
             : WindowState.Maximized;
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        SaveWindowState();
+        if (_forceClose) return;
+
+        var closeAction = Vm?.Settings?.CloseAction ?? "close";
+        if (string.Equals(closeAction, "tray", StringComparison.OrdinalIgnoreCase) && TrayIconRef != null)
+        {
+            e.Cancel = true;
+            ShowInTaskbar = false;
+            Hide();
+        }
+    }
 
     private static bool IsTextInputFocused(TopLevel? top)
     {
@@ -1228,6 +1281,7 @@ public partial class MainWindow : Window
 
         vm.ApplySettings(dlg.ResultSettings);
         ThemeService.Apply(dlg.ResultSettings.Theme);
+        AutostartService.Apply(dlg.ResultSettings.AutostartMode);
     }
 
     private async Task ShowHotkeysAsync()
