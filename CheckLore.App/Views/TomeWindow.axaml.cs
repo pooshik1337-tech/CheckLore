@@ -653,8 +653,18 @@ public partial class TomeWindow : Window
 
         var ghostW = Math.Max(180, row.Bounds.Width > 0 ? row.Bounds.Width : 240);
         var ghostH = Math.Max(36, row.Bounds.Height > 0 ? row.Bounds.Height : 40);
-        var rowOrigin = row.TranslatePoint(new Point(0, 0), overlay);
-        var grab = rowOrigin.HasValue ? cursor - rowOrigin.Value : e.GetPosition(row);
+        Point grab;
+        try
+        {
+            // экранные координаты — надёжно при скролле/вложенности
+            var rowOriginScreen = row.PointToScreen(new Point(0, 0));
+            var rowOriginInOverlay = overlay.PointToClient(rowOriginScreen);
+            grab = cursor - rowOriginInOverlay;
+        }
+        catch
+        {
+            grab = e.GetPosition(row);
+        }
         _taskDragGrabOffset = new Point(Math.Clamp(grab.X, 0, ghostW), Math.Clamp(grab.Y, 0, ghostH));
         var ghostLeft = cursor.X - _taskDragGrabOffset.X;
         var ghostTop = cursor.Y - _taskDragGrabOffset.Y;
