@@ -65,6 +65,14 @@ public partial class TomeWindow : Window
         _backupTimer.Tick += (_, _) => BackupIfNeeded(force: true);
         _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
         _previewTimer.Tick += (_, _) => { _previewTimer.Stop(); UpdateMarkdownPreview(); };
+        _taskSwayTimer.Tick += (_, _) =>
+        {
+            _taskSwayAngle += (_taskSwayTarget - _taskSwayAngle) * 0.18;
+            _taskSwayTarget *= 0.82;
+            if (_taskDragRotate != null) _taskDragRotate.Angle = _taskSwayAngle;
+            if (Math.Abs(_taskSwayAngle) < 0.05 && Math.Abs(_taskSwayTarget) < 0.05 && !_taskDragging)
+                _taskSwayTimer.Stop();
+        };
 
         TitleBox.TextChanged += (_, _) =>
         {
@@ -212,6 +220,13 @@ public partial class TomeWindow : Window
     private Point _taskDragStart;
     private bool _taskDragging;
     private int _taskDragIndex = -1;
+    private Border? _taskDragRow;
+    private TranslateTransform? _taskDragTranslate;
+    private RotateTransform? _taskDragRotate;
+    private readonly DispatcherTimer _taskSwayTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private double _taskSwayAngle;
+    private double _taskSwayTarget;
+    private double _taskDragLastX;
 
     private static List<ChecklistItem> ParseChecklist(string text)
     {
@@ -280,9 +295,21 @@ public partial class TomeWindow : Window
         UpdateTaskDetails();
     }
 
+    private void HighlightTaskSelection()
+    {
+        foreach (var child in ChecklistList.Children.OfType<Border>())
+        {
+            if (child.Tag is not int idx) continue;
+            var sel = idx == _taskSelected;
+            child.Background = sel ? new SolidColorBrush(Color.FromArgb(0x28, 0x4c, 0x8d, 0xff)) : Brush("AppPanel2", "#252525");
+            child.BorderBrush = sel ? Brush("AppAccent", "#4c8dff") : Brush("AppBorderSoft", "#3a3a3a");
+        }
+    }
+
     private void RenderChecklistUi()
     {
         if (ChecklistList == null) return;
+        EndTaskDragVisual();
         ChecklistList.Children.Clear();
 
         var visible = VisibleTaskIndices();
@@ -374,8 +401,9 @@ public partial class TomeWindow : Window
                 CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(8, 7),
                 Tag = index,
-                Cursor = new Cursor(StandardCursorType.Hand),
+                Cursor = new Cursor(StandardCursorType.SizeAll),
                 Child = content,
+                RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
             };
 
             row.PointerPressed += (s, e) =>
@@ -383,49 +411,12 @@ public partial class TomeWindow : Window
                 if (e.Source is Button or CheckBox || (e.Source as Control)?.FindAncestorOfType<Button>() != null) return;
                 if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
                 _taskSelected = index;
-                _taskDragStart = e.GetPosition(ChecklistList);
-                _taskDragIndex = index;
-                _taskDragging = false;
-                e.Pointer.Capture(row);
-                _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+                HighlightTaskSelection();
                 UpdateTaskDetails();
+                BeginTaskDrag(row, index, e);
             };
-            row.PointerMoved += (s, e) =>
-            {
-                if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed || _taskDragIndex != index) return;
-                var pos = e.GetPosition(ChecklistList);
-                if (Math.Abs(pos.Y - _taskDragStart.Y) > 6) _taskDragging = true;
-            };
-            row.PointerReleased += (s, e) =>
-            {
-                if (_taskDragging && _taskDragIndex == index)
-                {
-                    var y = e.GetPosition(ChecklistList).Y;
-                    var target = index;
-                    double best = double.MaxValue;
-                    foreach (var child in ChecklistList.Children.OfType<Border>())
-                    {
-                        if (child.Tag is not int ci) continue;
-                        var center = child.Bounds.Y + child.Bounds.Height / 2;
-                        var d = Math.Abs(center - y);
-                        if (d < best) { best = d; target = ci; }
-                    }
-                    if (target != index && target >= 0 && target < _checklist.Count)
-                    {
-                        var moved = _checklist[index];
-                        _checklist.RemoveAt(index);
-                        var ins = target > index ? target - 1 : target;
-                        ins = Math.Clamp(ins, 0, _checklist.Count);
-                        _checklist.Insert(ins, moved);
-                        _taskSelected = ins;
-                        MarkDirty();
-                    }
-                }
-                _taskDragging = false; _taskDragIndex = -1;
-                e.Pointer.Capture(null);
-                _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
-                UpdateTaskDetails(); UpdateStats();
-            };
+            row.PointerMoved += (s, e) => ContinueTaskDrag(row, index, e);
+            row.PointerReleased += (s, e) => FinishTaskDrag(row, index, e);
 
             ChecklistList.Children.Add(row);
         }
@@ -435,6 +426,95 @@ public partial class TomeWindow : Window
         ChecklistProgress.Text = $"{doneCount} из {total}";
         ChecklistBar.Maximum = Math.Max(1, total);
         ChecklistBar.Value = doneCount;
+    }
+
+    private void BeginTaskDrag(Border row, int index, PointerPressedEventArgs e)
+    {
+        _taskDragStart = e.GetPosition(ChecklistList);
+        _taskDragLastX = _taskDragStart.X;
+        _taskDragIndex = index;
+        _taskDragging = false;
+        _taskDragRow = row;
+        _taskSwayAngle = 0; _taskSwayTarget = 0;
+        _taskDragTranslate = new TranslateTransform();
+        _taskDragRotate = new RotateTransform { Angle = 0 };
+        row.RenderTransform = new TransformGroup { Children = { _taskDragTranslate, _taskDragRotate } };
+        row.ZIndex = 50;
+        row.BoxShadow = new BoxShadows(new BoxShadow { Blur = 16, Spread = 0, OffsetX = 0, OffsetY = 6, Color = Color.FromArgb(0x55, 0, 0, 0) });
+        e.Pointer.Capture(row);
+    }
+
+    private void ContinueTaskDrag(Border row, int index, PointerEventArgs e)
+    {
+        if (_taskDragIndex != index || _taskDragRow != row) return;
+        if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
+        var pos = e.GetPosition(ChecklistList);
+        var dx = pos.X - _taskDragStart.X;
+        var dy = pos.Y - _taskDragStart.Y;
+        if (!_taskDragging && (Math.Abs(dx) > 4 || Math.Abs(dy) > 4)) _taskDragging = true;
+        if (!_taskDragging) return;
+
+        if (_taskDragTranslate != null)
+        {
+            _taskDragTranslate.X = dx * 0.08; // лёгкое "прилипание" с небольшим смещением
+            _taskDragTranslate.Y = dy;
+        }
+        var vx = pos.X - _taskDragLastX;
+        _taskDragLastX = pos.X;
+        _taskSwayTarget = Math.Clamp(_taskSwayTarget + vx * 0.35, -7, 7);
+        if (!_taskSwayTimer.IsEnabled) _taskSwayTimer.Start();
+        e.Handled = true;
+    }
+
+    private void FinishTaskDrag(Border row, int index, PointerReleasedEventArgs e)
+    {
+        if (_taskDragIndex != index) return;
+        var wasDragging = _taskDragging;
+        var from = index;
+        e.Pointer.Capture(null);
+
+        if (wasDragging)
+        {
+            var y = e.GetPosition(ChecklistList).Y;
+            var target = index;
+            double best = double.MaxValue;
+            foreach (var child in ChecklistList.Children.OfType<Border>())
+            {
+                if (child.Tag is not int ci) continue;
+                var center = child.Bounds.Y + child.Bounds.Height / 2;
+                var d = Math.Abs(center - y);
+                if (d < best) { best = d; target = ci; }
+            }
+            if (target != from && target >= 0 && target < _checklist.Count)
+            {
+                var moved = _checklist[from];
+                _checklist.RemoveAt(from);
+                var ins = target > from ? target - 1 : target;
+                ins = Math.Clamp(ins, 0, _checklist.Count);
+                _checklist.Insert(ins, moved);
+                _taskSelected = ins;
+                MarkDirty();
+            }
+        }
+
+        EndTaskDragVisual();
+        _taskDragging = false; _taskDragIndex = -1; _taskDragRow = null;
+        _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+        UpdateTaskDetails(); UpdateStats();
+        e.Handled = wasDragging;
+    }
+
+    private void EndTaskDragVisual()
+    {
+        _taskSwayTimer.Stop();
+        _taskSwayAngle = 0; _taskSwayTarget = 0;
+        if (_taskDragRow != null)
+        {
+            _taskDragRow.RenderTransform = null;
+            _taskDragRow.BoxShadow = default;
+            _taskDragRow.ZIndex = 0;
+        }
+        _taskDragTranslate = null; _taskDragRotate = null;
     }
 
     private void UpdateTaskDetails()

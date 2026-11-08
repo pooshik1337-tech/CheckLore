@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CheckLore.App.Services;
 using CheckLore.App.ViewModels;
@@ -1299,8 +1300,40 @@ public partial class MainWindow : Window
             canvas.MarkChanged();
         }
 
+        // drag state (shared within this props panel build)
+        Border? dragRow = null;
+        TranslateTransform? dragTranslate = null;
+        RotateTransform? dragRotate = null;
+        var swayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        double swayAngle = 0, swayTarget = 0, dragLastX = 0;
+        Point dragStart = default;
+        bool dragging = false;
+        int dragIdx = -1;
+        swayTimer.Tick += (_, _) =>
+        {
+            swayAngle += (swayTarget - swayAngle) * 0.2;
+            swayTarget *= 0.84;
+            if (dragRotate != null) dragRotate.Angle = swayAngle;
+            if (Math.Abs(swayAngle) < 0.04 && Math.Abs(swayTarget) < 0.04 && !dragging)
+                swayTimer.Stop();
+        };
+        void EndDragVisual()
+        {
+            swayTimer.Stop();
+            swayAngle = 0; swayTarget = 0;
+            if (dragRow != null)
+            {
+                dragRow.RenderTransform = null;
+                dragRow.BoxShadow = default;
+                dragRow.ZIndex = 0;
+                dragRow.Opacity = 1;
+            }
+            dragTranslate = null; dragRotate = null; dragRow = null;
+        }
+
         void Render()
         {
+            EndDragVisual();
             listHost.Children.Clear();
             var q = (searchBox.Text ?? "").Trim().ToLowerInvariant();
             var visible = tasks
@@ -1323,7 +1356,8 @@ public partial class MainWindow : Window
                     CornerRadius = new CornerRadius(3),
                     Padding = new Thickness(6, 4),
                     Tag = index,
-                    Cursor = new Cursor(StandardCursorType.Hand),
+                    Cursor = new Cursor(StandardCursorType.SizeAll),
+                    RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
                 };
                 var g = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("Auto,*,Auto,Auto") };
                 var cb = new CheckBox { IsChecked = t.Done, VerticalAlignment = VerticalAlignment.Center };
@@ -1337,6 +1371,7 @@ public partial class MainWindow : Window
                     TextDecorations = t.Done ? TextDecorations.Strikethrough : null,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(4, 0),
+                    IsHitTestVisible = false,
                 };
                 var star = new Button
                 {
@@ -1361,22 +1396,46 @@ public partial class MainWindow : Window
                 g.Children.Add(del); Grid.SetColumn(del, 3);
                 row.Child = g;
 
-                Point dragStart = default; bool dragging = false; int dragIdx = -1;
                 row.PointerPressed += (_, e) =>
                 {
                     if (e.Source is Button or CheckBox || (e.Source as Control)?.FindAncestorOfType<Button>() != null) return;
                     if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
-                    dragStart = e.GetPosition(listHost); dragIdx = index; dragging = false;
+                    dragIdx = index;
+                    dragStart = e.GetPosition(listHost);
+                    dragLastX = dragStart.X;
+                    dragging = false;
+                    dragRow = row;
+                    swayAngle = 0; swayTarget = 0;
+                    dragTranslate = new TranslateTransform();
+                    dragRotate = new RotateTransform();
+                    row.RenderTransform = new TransformGroup { Children = { dragTranslate, dragRotate } };
+                    row.ZIndex = 50;
+                    row.Opacity = 0.96;
+                    row.BoxShadow = new BoxShadows(new BoxShadow { Blur = 14, OffsetY = 5, Color = Color.FromArgb(0x55, 0, 0, 0) });
                     e.Pointer.Capture(row);
                 };
                 row.PointerMoved += (_, e) =>
                 {
-                    if (dragIdx != index || !e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
-                    if (Math.Abs(e.GetPosition(listHost).Y - dragStart.Y) > 5) dragging = true;
+                    if (dragIdx != index || dragRow != row) return;
+                    if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
+                    var pos = e.GetPosition(listHost);
+                    var dx = pos.X - dragStart.X;
+                    var dy = pos.Y - dragStart.Y;
+                    if (!dragging && (Math.Abs(dx) > 4 || Math.Abs(dy) > 4)) dragging = true;
+                    if (!dragging) return;
+                    if (dragTranslate != null) { dragTranslate.X = dx * 0.06; dragTranslate.Y = dy; }
+                    var vx = pos.X - dragLastX;
+                    dragLastX = pos.X;
+                    swayTarget = Math.Clamp(swayTarget + vx * 0.3, -5.5, 5.5);
+                    if (!swayTimer.IsEnabled) swayTimer.Start();
+                    e.Handled = true;
                 };
                 row.PointerReleased += (_, e) =>
                 {
-                    if (dragging && dragIdx == index)
+                    if (dragIdx != index) return;
+                    var wasDragging = dragging;
+                    e.Pointer.Capture(null);
+                    if (wasDragging)
                     {
                         var y = e.GetPosition(listHost).Y;
                         var target = index; double best = double.MaxValue;
@@ -1390,10 +1449,14 @@ public partial class MainWindow : Window
                         {
                             var moved = tasks[index]; tasks.RemoveAt(index);
                             var ins = Math.Clamp(target > index ? target - 1 : target, 0, tasks.Count);
-                            tasks.Insert(ins, moved); SaveTasks();
+                            tasks.Insert(ins, moved);
+                            SaveTasks();
                         }
                     }
-                    dragging = false; e.Pointer.Capture(null); Render();
+                    EndDragVisual();
+                    dragging = false; dragIdx = -1;
+                    Render();
+                    e.Handled = wasDragging;
                 };
 
                 listHost.Children.Add(row);
@@ -1403,7 +1466,7 @@ public partial class MainWindow : Window
         searchBox.TextChanged += (_, _) => Render();
         PropsContent.Children.Add(searchBox);
 
-        var addRow = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("*,Auto"), Margin = new Thickness(0, 6, 0, 0) };
+        var addRow = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("*,Auto"), Margin = new Thickness(0, 8, 0, 14) };
         var addBox = MakeInput("");
         addBox.PlaceholderText = "Новая задача…";
         var addBtn = new Button { Content = "+", Classes = { "tb-btn" }, MinWidth = 30, Height = 28, Margin = new Thickness(6, 0, 0, 0) };
