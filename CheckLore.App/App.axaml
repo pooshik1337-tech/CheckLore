@@ -46,6 +46,7 @@
 
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://IconPacks.Avalonia/Icons.axaml"/>
     <StyleInclude Source="avares://CheckLore.App/Styles/AppStyles.axaml"/>
   </Application.Styles>
 </Application>

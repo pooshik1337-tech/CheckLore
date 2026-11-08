@@ -5,7 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Services;
-using MsBox.Avalonia;
+using CheckLore.App.Services;
 using MsBox.Avalonia.Enums;
 
 namespace CheckLore.App.Views;
@@ -90,10 +90,9 @@ public partial class BrowseBoardsDialog : Window
     {
         if (sender is not Button btn || btn.Tag is not string id) return;
         var name = _rows.FirstOrDefault(r => r.Id == id)?.Name ?? "доску";
-        var res = await MessageBoxManager.GetMessageBoxStandard(
+        var res = await MessageBoxHelper.ConfirmAsync(this,
             "Удалить доску?",
-            $"Доска «{name}» будет удалена.\nЭто действие нельзя отменить.",
-            ButtonEnum.YesNo).ShowWindowDialogAsync(this);
+            $"Доска «{name}» будет удалена.\nЭто действие нельзя отменить.");
         if (res != ButtonResult.Yes) return;
         _boards.Delete(id);
         Reload();

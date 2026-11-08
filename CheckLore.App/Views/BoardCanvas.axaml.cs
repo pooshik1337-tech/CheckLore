@@ -15,7 +15,7 @@ using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
 using CheckLore.App.Services;
 using CheckLore.Core.Models;
-using MsBox.Avalonia;
+using CheckLore.App.Services;
 using MsBox.Avalonia.Enums;
 
 namespace CheckLore.App.Views;
@@ -1585,10 +1585,9 @@ public partial class BoardCanvas : UserControl
         {
             if (owner != null)
             {
-                var res = await MessageBoxManager.GetMessageBoxStandard(
+                var res = await MessageBoxHelper.ConfirmAsync(owner,
                     "Удалить область?",
-                    "Содержимое области останется на доске, но сама область будет удалена.",
-                    ButtonEnum.YesNo).ShowWindowDialogAsync(owner);
+                    "Содержимое области останется на доске, но сама область будет удалена.");
                 if (res != ButtonResult.Yes) return;
             }
             DeleteItemSilent(model);
@@ -1598,10 +1597,7 @@ public partial class BoardCanvas : UserControl
         if (owner != null)
         {
             var title = string.IsNullOrWhiteSpace(model.Title) ? "карточку" : $"«{model.Title}»";
-            var res = await MessageBoxManager.GetMessageBoxStandard(
-                "Удалить карточку?",
-                $"Удалить {title}?",
-                ButtonEnum.YesNo).ShowWindowDialogAsync(owner);
+            var res = await MessageBoxHelper.ConfirmAsync(owner, "Удалить карточку?", $"Удалить {title}?");
             if (res != ButtonResult.Yes) return;
         }
         DeleteItemSilent(model);
@@ -1682,10 +1678,7 @@ public partial class BoardCanvas : UserControl
             var msg = items.Count == 1
                 ? "Удалить выбранную карточку?"
                 : $"Удалить выбранные элементы ({items.Count})?";
-            var res = await MessageBoxManager.GetMessageBoxStandard(
-                "Удаление",
-                msg,
-                ButtonEnum.YesNo).ShowWindowDialogAsync(owner);
+            var res = await MessageBoxHelper.ConfirmAsync(owner, "Удаление", msg);
             if (res != ButtonResult.Yes) return;
         }
 
