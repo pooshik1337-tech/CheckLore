@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.TomeSearchDialog"
-        Title="Поиск по томам"
+        Title=""
         Width="720" Height="520"
         MinWidth="520" MinHeight="360"
         WindowStartupLocation="CenterOwner"

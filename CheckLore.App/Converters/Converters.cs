@@ -48,7 +48,7 @@ public sealed class StatusToLabelConverter : IValueConverter
         var status = value?.ToString() ?? "";
         return status switch
         {
-            "todo"        => "TODO",
+            "todo"        => "К выполнению",
             "in_progress" => "В РАБОТЕ",
             "done"        => "ГОТОВО",
             "cancelled"   => "ОТМЕНЕНО",

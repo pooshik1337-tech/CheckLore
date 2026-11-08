@@ -59,7 +59,7 @@ public partial class TomeWindow : Window
         _tomeType = NormalizeTomeType(data?.TomeType);
 
         TitleBox.Text = title;
-        Title = "CheckLore — " + title;
+        Title = title;
         SelectMode(_tomeType);
 
         _autosaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(Math.Max(0, _settings.AutosaveTomeMinutes)) };
@@ -73,7 +73,7 @@ public partial class TomeWindow : Window
         {
             if (_loading) return;
             MarkDirty();
-            Title = "CheckLore — " + (string.IsNullOrWhiteSpace(TitleBox.Text) ? "Без названия" : TitleBox.Text);
+            Title = (string.IsNullOrWhiteSpace(TitleBox.Text) ? "Без названия" : TitleBox.Text);
         };
         PlainBox.TextChanged += (_, _) => { if (!_loading) { MarkDirty(); UpdateStats(); } };
         MarkdownBox.TextChanged += (_, _) =>

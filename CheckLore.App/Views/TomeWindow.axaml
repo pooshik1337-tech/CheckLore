@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.TomeWindow"
-        Title="CheckLore — Том"
+        Title=""
         Width="1180" Height="780"
         MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterOwner"

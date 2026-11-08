@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -17,7 +18,7 @@ public partial class NoteWindow : Window
 {
     private static readonly StatusDefinition[] BaseStatuses =
     {
-        new() { Id = "todo",        Label = "TODO",      Title = "К выполнению", Color = "#6b7280" },
+        new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению", Color = "#6b7280" },
         new() { Id = "in_progress", Label = "В работе",  Title = "В работе",     Color = "#3b82f6" },
         new() { Id = "done",        Label = "Готово",    Title = "Готово",       Color = "#16a34a" },
         new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",     Color = "#b91c1c" },
@@ -39,12 +40,22 @@ public partial class NoteWindow : Window
         _statuses.AddRange(BaseStatuses);
         _statuses.AddRange(boardStatuses.Where(s => BaseStatuses.All(b => b.Id != s.Id)));
 
-        Title = "CheckLore — " + (string.IsNullOrWhiteSpace(item.Title) ? "Заметка" : item.Title);
+        Title = string.IsNullOrWhiteSpace(item.Title) ? "Заметка" : item.Title;
         TitleBox.Text = item.Title ?? "";
         TagBox.Text = item.Tag ?? "";
         ContentBox.Text = item.Content ?? "";
         AuthorBox.Text = item.Author ?? "";
-        DeadlineBox.Text = item.Deadline ?? "";
+        if (!string.IsNullOrWhiteSpace(item.Deadline) && DateTime.TryParse(item.Deadline, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dl))
+        {
+            DeadlineCheck.IsChecked = true;
+            DeadlinePicker.IsEnabled = true;
+            DeadlinePicker.SelectedDate = dl.Date;
+        }
+        DeadlineCheck.IsCheckedChanged += (_, _) =>
+        {
+            DeadlinePicker.IsEnabled = DeadlineCheck.IsChecked == true;
+            if (DeadlineCheck.IsChecked != true) DeadlinePicker.SelectedDate = null;
+        };
         StatusBox.ItemsSource = _statuses;
         StatusBox.SelectedItem = _statuses.FirstOrDefault(s => s.Id == (item.Status ?? "")) ?? _statuses[0];
 
@@ -67,11 +78,14 @@ public partial class NoteWindow : Window
         _item.Tag = string.IsNullOrWhiteSpace(TagBox.Text) ? null : TagBox.Text.Trim();
         _item.Content = ContentBox.Text ?? "";
         _item.Author = string.IsNullOrWhiteSpace(AuthorBox.Text) ? null : AuthorBox.Text.Trim();
-        _item.Deadline = string.IsNullOrWhiteSpace(DeadlineBox.Text) ? null : DeadlineBox.Text.Trim();
+        if (DeadlineCheck.IsChecked == true && DeadlinePicker.SelectedDate is { } d)
+            _item.Deadline = d.ToString("yyyy-MM-dd");
+        else
+            _item.Deadline = null;
         if (StatusBox.SelectedItem is StatusDefinition status)
             _item.Status = string.IsNullOrWhiteSpace(status.Id) ? null : status.Id;
         _item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        Title = "CheckLore — " + (string.IsNullOrWhiteSpace(_item.Title) ? "Заметка" : _item.Title);
+        Title = string.IsNullOrWhiteSpace(_item.Title) ? "Заметка" : _item.Title;
         Saved?.Invoke(this, new NoteSavedEventArgs { CardId = _item.Id ?? "" });
     }
 }

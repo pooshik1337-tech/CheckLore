@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.TomeTypeDialog"
-        Title="Новый том"
+        Title=""
         Width="420" Height="280"
         CanResize="False"
         WindowStartupLocation="CenterOwner"

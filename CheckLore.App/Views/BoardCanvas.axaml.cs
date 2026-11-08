@@ -15,7 +15,6 @@ using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
 using CheckLore.App.Services;
 using CheckLore.Core.Models;
-using CheckLore.Core.Models;
 
 namespace CheckLore.App.Views;
 
@@ -1114,10 +1113,10 @@ public partial class BoardCanvas : UserControl
     {
         var list = new List<StatusDefinition>
         {
-            new() { Id = "todo",        Label = "TODO",      Title = Loc.T("status_todo"),        Color = "#6b7280" },
-            new() { Id = "in_progress", Label = Loc.T("status_in_progress"), Title = Loc.T("status_in_progress"), Color = "#3b82f6" },
-            new() { Id = "done",        Label = Loc.T("status_done"),        Title = Loc.T("status_done"),        Color = "#16a34a" },
-            new() { Id = "cancelled",   Label = Loc.T("status_cancelled"),   Title = Loc.T("status_cancelled"),   Color = "#b91c1c" },
+            new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению",        Color = "#6b7280" },
+            new() { Id = "in_progress", Label = "В работе",  Title = "В работе",       Color = "#3b82f6" },
+            new() { Id = "done",        Label = "Готово",    Title = "Готово",         Color = "#22c55e" },
+            new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",       Color = "#ef4444" },
         };
         if (_board?.Statuses != null)
         {
@@ -1142,6 +1141,26 @@ public partial class BoardCanvas : UserControl
         var item = new MenuItem { Header = header };
         if (action != null) item.Click += (_, _) => action();
         menu.Items.Add(item);
+    }
+
+    public CardItemVm? TryGetVm(string id)
+    {
+        if (_controlsById.TryGetValue(id, out var ctl) && ctl is CardControl cc && cc.DataContext is CardItemVm vm)
+            return vm;
+        // also check frames? items are CardControl
+        return null;
+    }
+
+    public Task OpenItemByIdAsync(string id)
+    {
+        var vm = TryGetVm(id);
+        return vm != null ? OpenItemAsync(vm) : Task.CompletedTask;
+    }
+
+    public Task EditItemByIdAsync(string id)
+    {
+        var vm = TryGetVm(id);
+        return vm != null ? EditItemAsync(vm) : Task.CompletedTask;
     }
 
     public async Task OpenItemAsync(CardItemVm vm)

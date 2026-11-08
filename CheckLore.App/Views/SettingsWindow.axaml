@@ -1,8 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.SettingsWindow"
-        Title="CheckLore — Настройки"
-        Width="760" Height="560"
+        Title=""
+        Width="760" Height="580"
         MinWidth="680" MinHeight="480"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
@@ -19,7 +19,6 @@
       </Border>
 
       <Grid Grid.Row="1" ColumnDefinitions="190,*">
-        <!-- Левая навигация по разделам -->
         <Border Grid.Column="0" Background="{DynamicResource AppPanel2}"
                 BorderBrush="{DynamicResource AppBorderSoft}" BorderThickness="0,0,1,0" Padding="8,10">
           <ListBox x:Name="NavList" Background="Transparent" BorderThickness="0"
@@ -89,19 +88,55 @@
               <Border Classes="settings-section">
                 <StackPanel Spacing="12">
                   <TextBlock Text="КАРТОЧКИ" Classes="section-title"/>
+
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="Прозрачность по умолчанию" Classes="field-label"/>
-                      <TextBlock Text="В процентах (10–100)" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="Прозрачность новых карточек" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
-                    <NumericUpDown Grid.Column="1" x:Name="OpacityBox" Minimum="10" Maximum="100" Increment="5" FormatString="0" HorizontalAlignment="Stretch"/>
+                    <Grid Grid.Column="1" ColumnDefinitions="46,*" VerticalAlignment="Center">
+                      <TextBlock x:Name="OpacityLabel" Grid.Column="0" Text="85%" 
+                                 Foreground="{DynamicResource AppText}" FontSize="13"
+                                 VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                      <Slider x:Name="OpacitySlider" Grid.Column="1" Minimum="10" Maximum="100"
+                              TickFrequency="5" IsSnapToTickEnabled="False"
+                              VerticalAlignment="Center"/>
+                    </Grid>
                   </Grid>
+
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="Цвет связей" Classes="field-label"/>
-                      <TextBlock Text="Например, #4c8dff" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="Цвет линий между карточками" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
-                    <TextBox Grid.Column="1" x:Name="LinkColorBox" Classes="field-input"/>
+                    <Button x:Name="LinkColorBtn" Grid.Column="1" Classes="field-input"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Padding="6,4" Height="34">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border x:Name="LinkColorSwatch" Grid.Column="0" Width="22" Height="22"
+                                CornerRadius="3" BorderBrush="{DynamicResource AppBorder}" BorderThickness="1"
+                                Margin="0,0,8,0"/>
+                        <TextBlock x:Name="LinkColorText" Grid.Column="1" Text="#4c8dff"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource AppText}"/>
+                        <TextBlock Grid.Column="2" Text="▾" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AppTextDim}" Margin="6,0,0,0"/>
+                      </Grid>
+                      <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedLeft">
+                          <Border Background="{DynamicResource AppPanel}" BorderBrush="{DynamicResource AppBorder}"
+                                  BorderThickness="1" CornerRadius="6" Padding="10" MinWidth="240">
+                            <StackPanel Spacing="10">
+                              <WrapPanel x:Name="ColorPalette" Width="240"/>
+                              <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock Grid.Column="0" Text="HEX" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AppTextDim}" Margin="0,0,8,0" FontSize="12"/>
+                                <TextBox x:Name="LinkColorHexBox" Grid.Column="1" Classes="field-input" FontSize="13"/>
+                              </Grid>
+                            </StackPanel>
+                          </Border>
+                        </Flyout>
+                      </Button.Flyout>
+                    </Button>
                   </Grid>
                 </StackPanel>
               </Border>

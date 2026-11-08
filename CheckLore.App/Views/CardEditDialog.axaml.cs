@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -12,7 +13,7 @@ public partial class CardEditDialog : Window
 {
     private static readonly StatusDefinition[] BaseStatuses =
     {
-        new() { Id = "todo",        Label = "TODO",      Title = "К выполнению", Color = "#6b7280" },
+        new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению", Color = "#6b7280" },
         new() { Id = "in_progress", Label = "В работе",  Title = "В работе",     Color = "#3b82f6" },
         new() { Id = "done",        Label = "Готово",    Title = "Готово",       Color = "#16a34a" },
         new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",     Color = "#b91c1c" },
@@ -44,7 +45,8 @@ public partial class CardEditDialog : Window
         var contentBox = this.FindControl<TextBox>("ContentBox")!;
         var urlBox = this.FindControl<TextBox>("UrlBox")!;
         var authorBox = this.FindControl<TextBox>("AuthorBox")!;
-        var deadlineBox = this.FindControl<TextBox>("DeadlineBox")!;
+        var deadlineCheck = this.FindControl<CheckBox>("DeadlineCheck")!;
+        var deadlinePicker = this.FindControl<CalendarDatePicker>("DeadlinePicker")!;
         var statusBox = this.FindControl<ComboBox>("StatusBox")!;
         var imagePathBox = this.FindControl<TextBox>("ImagePathBox")!;
 
@@ -68,8 +70,20 @@ public partial class CardEditDialog : Window
         contentBox.Text = item.Content ?? "";
         urlBox.Text = item.Url ?? "";
         authorBox.Text = item.Author ?? "";
-        deadlineBox.Text = item.Deadline ?? "";
         imagePathBox.Text = item.Src ?? "";
+
+        // Дедлайн: флажок + календарь
+        if (!string.IsNullOrWhiteSpace(item.Deadline) && DateTime.TryParse(item.Deadline, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dl))
+        {
+            deadlineCheck.IsChecked = true;
+            deadlinePicker.IsEnabled = true;
+            deadlinePicker.SelectedDate = dl.Date;
+        }
+        deadlineCheck.IsCheckedChanged += (_, _) =>
+        {
+            deadlinePicker.IsEnabled = deadlineCheck.IsChecked == true;
+            if (deadlineCheck.IsChecked != true) deadlinePicker.SelectedDate = null;
+        };
 
         statusBox.ItemsSource = _statuses;
         statusBox.SelectedItem = _statuses.FirstOrDefault(s => s.Id == (item.Status ?? "")) ?? _statuses[0];
@@ -140,7 +154,8 @@ public partial class CardEditDialog : Window
         var contentBox = this.FindControl<TextBox>("ContentBox")!;
         var urlBox = this.FindControl<TextBox>("UrlBox")!;
         var authorBox = this.FindControl<TextBox>("AuthorBox")!;
-        var deadlineBox = this.FindControl<TextBox>("DeadlineBox")!;
+        var deadlineCheck = this.FindControl<CheckBox>("DeadlineCheck")!;
+        var deadlinePicker = this.FindControl<CalendarDatePicker>("DeadlinePicker")!;
         var statusBox = this.FindControl<ComboBox>("StatusBox")!;
         var imagePathBox = this.FindControl<TextBox>("ImagePathBox")!;
 
@@ -161,8 +176,13 @@ public partial class CardEditDialog : Window
         if (authorBox.IsVisible)
             _item.Author = string.IsNullOrWhiteSpace(authorBox.Text) ? null : authorBox.Text.Trim();
 
-        if (deadlineBox.IsVisible)
-            _item.Deadline = string.IsNullOrWhiteSpace(deadlineBox.Text) ? null : deadlineBox.Text.Trim();
+        if (deadlineCheck.IsVisible || authorBox.IsVisible) // meta panel
+        {
+            if (deadlineCheck.IsChecked == true && deadlinePicker.SelectedDate is { } d)
+                _item.Deadline = d.ToString("yyyy-MM-dd");
+            else
+                _item.Deadline = null;
+        }
 
         if (statusBox.IsVisible && statusBox.SelectedItem is StatusDefinition status)
             _item.Status = string.IsNullOrWhiteSpace(status.Id) ? null : status.Id;

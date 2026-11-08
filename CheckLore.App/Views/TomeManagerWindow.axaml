@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.TomeManagerWindow"
-        Title="Менеджер томов"
+        Title=""
         Width="860" Height="560"
         MinWidth="640" MinHeight="420"
         WindowStartupLocation="CenterOwner"

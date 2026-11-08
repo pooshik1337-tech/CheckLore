@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CheckLore.App.ViewModels"
         x:Class="CheckLore.App.Views.BrowseBoardsDialog"
-        Title="Обзор досок"
+        Title=""
         Width="620" Height="520"
         WindowStartupLocation="CenterOwner"
         CanResize="True"

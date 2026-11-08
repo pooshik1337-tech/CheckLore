@@ -1,7 +1,7 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.CreateBoardDialog"
-        Title="Новая доска"
+        Title=""
         Width="460" Height="280"
         WindowStartupLocation="CenterOwner"
         CanResize="False"

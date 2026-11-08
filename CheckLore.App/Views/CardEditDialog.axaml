@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.CardEditDialog"
-        Title="Карточка"
+        Title=""
         Width="560" Height="650"
         MinWidth="460" MinHeight="400"
         WindowStartupLocation="CenterOwner"
@@ -29,11 +29,11 @@
 
           <StackPanel x:Name="TagPanel" Spacing="5">
             <TextBlock Text="Тег" Classes="field-label"/>
-            <TextBox x:Name="TagBox" Classes="field-input"/>
+            <TextBox x:Name="TagBox" Classes="field-input" PlaceholderText="введите тег заметки"/>
           </StackPanel>
 
           <StackPanel x:Name="ContentPanel" Spacing="5">
-            <TextBlock Text="Содержимое" Classes="field-label"/>
+            <TextBlock Text="Содержание" Classes="field-label"/>
             <TextBox x:Name="ContentBox" Classes="field-input"
                      AcceptsReturn="True" TextWrapping="Wrap"
                      MinHeight="150" MaxHeight="320"
@@ -43,7 +43,7 @@
           <StackPanel x:Name="UrlPanel" Spacing="5">
             <TextBlock Text="Ссылка" Classes="field-label"/>
             <TextBox x:Name="UrlBox" Classes="field-input"
-                     Watermark="https://…"/>
+                     PlaceholderText="https://…"/>
           </StackPanel>
 
           <StackPanel x:Name="StatusPanel" Spacing="5">
@@ -64,18 +64,19 @@
               <TextBox x:Name="AuthorBox" Classes="field-input"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="5">
-              <TextBlock Text="Дедлайн" Classes="field-label"/>
-              <TextBox x:Name="DeadlineBox" Classes="field-input"
-                       Watermark="2026-12-31"/>
+              <CheckBox x:Name="DeadlineCheck" Content="Дедлайн" Classes="field-label"
+                        Foreground="{DynamicResource AppText}" Margin="0,0,0,2"/>
+              <CalendarDatePicker x:Name="DeadlinePicker" IsEnabled="False"
+                                  HorizontalAlignment="Stretch"/>
             </StackPanel>
           </Grid>
 
           <StackPanel x:Name="ImagePanel" Spacing="5">
-            <TextBlock Text="Файл изображения" Classes="field-label"/>
+            <TextBlock Text="Путь изображения" Classes="field-label"/>
             <Grid ColumnDefinitions="*,8,Auto">
               <TextBox Grid.Column="0" x:Name="ImagePathBox" Classes="field-input"
                        IsReadOnly="True"/>
-              <Button Grid.Column="2" Content="Выбрать…" Classes="welcome-btn"
+              <Button Grid.Column="2" Content="Обзор..." Classes="welcome-btn"
                       Width="110" Height="32" Click="OnPickImageClick"/>
             </Grid>
           </StackPanel>
@@ -85,7 +86,7 @@
                   BorderBrush="{DynamicResource AppBorderSoft}"
                   BorderThickness="1" CornerRadius="4"
                   Padding="12,10">
-            <TextBlock Text="Содержимое тома редактируется в отдельном окне. Двойной клик по карточке открывает редактор."
+            <TextBlock Text="Содержание тома редактируется в редакторе тома. Дважды щёлкните по карточке, чтобы открыть его."
                        FontSize="13" Foreground="{DynamicResource AppTextDim}"
                        TextWrapping="Wrap"/>
           </Border>

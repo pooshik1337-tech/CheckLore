@@ -57,6 +57,7 @@ public static class Loc
         ["toast_saved"]="Сохранено", ["toast_save_error"]="Ошибка сохранения",
         ["cal_today"]="Сегодня", ["cal_week"]="Неделя", ["cal_month"]="Месяц", ["cal_empty"]="Откройте доску, чтобы увидеть календарь",
         ["open_board_first"]="Сначала откройте доску.",
+        ["m_add_card"]="+ Карточка", ["add_card"]="+ Карточка",
     };
 
     private static readonly Dictionary<string, string> En = new(StringComparer.OrdinalIgnoreCase)
@@ -104,6 +105,7 @@ public static class Loc
         ["toast_saved"]="Saved", ["toast_save_error"]="Save error",
         ["cal_today"]="Today", ["cal_week"]="Week", ["cal_month"]="Month", ["cal_empty"]="Open a board to see the calendar",
         ["open_board_first"]="Open a board first.",
+        ["m_add_card"]="+ Card", ["add_card"]="+ Card",
     };
 
     public static string T(string key)

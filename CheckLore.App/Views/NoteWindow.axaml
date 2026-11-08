@@ -1,11 +1,12 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.NoteWindow"
-        Title="Заметка"
+        Title=""
         Width="560" Height="620"
         MinWidth="420" MinHeight="360"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
+        WindowDecorations="BorderOnly"
         Background="{DynamicResource AppBg}">
   <Border Background="{DynamicResource AppPanel}"
           BorderBrush="{DynamicResource AppBorderSoft}"
@@ -21,10 +22,10 @@
           </StackPanel>
           <StackPanel Spacing="5">
             <TextBlock Text="Тег" Classes="field-label"/>
-            <TextBox x:Name="TagBox" Classes="field-input"/>
+            <TextBox x:Name="TagBox" Classes="field-input" PlaceholderText="введите тег заметки"/>
           </StackPanel>
           <StackPanel Spacing="5">
-            <TextBlock Text="Содержимое" Classes="field-label"/>
+            <TextBlock Text="Содержание" Classes="field-label"/>
             <TextBox x:Name="ContentBox" Classes="field-input"
                      AcceptsReturn="True" TextWrapping="Wrap"
                      MinHeight="180" VerticalContentAlignment="Top"/>
@@ -43,8 +44,10 @@
               <TextBox x:Name="AuthorBox" Classes="field-input"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="5">
-              <TextBlock Text="Дедлайн" Classes="field-label"/>
-              <TextBox x:Name="DeadlineBox" Classes="field-input" PlaceholderText="2026-12-31"/>
+              <CheckBox x:Name="DeadlineCheck" Content="Дедлайн" Classes="field-label"
+                        Foreground="{DynamicResource AppText}" Margin="0,0,0,2"/>
+              <CalendarDatePicker x:Name="DeadlinePicker" IsEnabled="False"
+                                  HorizontalAlignment="Stretch"/>
             </StackPanel>
           </Grid>
         </StackPanel>

@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CheckLore.App.Services;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Models;
@@ -19,6 +22,18 @@ public partial class CalendarView : UserControl
     private MainWindowViewModel? _vm;
     private DateTime _anchor = DateTime.Today;
     private bool _weekMode;
+
+    // drag card between days
+    private bool _dragging;
+    private CardItem? _dragItem;
+    private Border? _dragSourceChip;
+    private Border? _dragGhost;
+    private Border? _dragHoverCell;
+    private Point _dragGrabOffset;
+    private Point _dragPressPos;
+    private Point _dragLastPos;
+    private readonly DispatcherTimer _swayTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private double _swayAngle, _swayTarget;
 
     public CalendarView()
     {
@@ -185,33 +200,20 @@ public partial class CalendarView : UserControl
 
         if (byDate.TryGetValue(day.Date, out var items))
         {
-            foreach (var item in items.Take(6))
+            foreach (var item in items.Take(8))
             {
-                stack.Children.Add(new Border
-                {
-                    Background = GetBrush("AppPanel3"),
-                    BorderBrush = GetBrush("AppBorderSoft"),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(2),
-                    Padding = new Thickness(6, 3),
-                    Child = new TextBlock
-                    {
-                        Text = string.IsNullOrWhiteSpace(item.Title) ? "Заметка" : item.Title,
-                        FontSize = 11,
-                        Foreground = GetBrush("AppText"),
-                        TextTrimming = TextTrimming.CharacterEllipsis,
-                    }
-                });
+                stack.Children.Add(BuildItemChip(item));
             }
-            if (items.Count > 6)
-                stack.Children.Add(new TextBlock { Text = $"… ещё {items.Count - 6}", FontSize = 10, Foreground = GetBrush("AppTextFaint") });
+            if (items.Count > 8)
+                stack.Children.Add(new TextBlock { Text = $"+ ещё {items.Count - 8}", FontSize = 10, Foreground = GetBrush("AppTextFaint") });
         }
 
         var cell = new Border
         {
+            Tag = day.Date,
             BorderBrush = GetBrush("AppBorderSoft"),
             BorderThickness = new Thickness(1),
-            Background = day.Date == DateTime.Today ? new SolidColorBrush(Color.FromArgb(0x18, 0x4c, 0x8d, 0xff)) : (GetBrush("AppPanel2")),
+            Background = day.Date == DateTime.Today ? new SolidColorBrush(Color.FromArgb(0x18, 0x4c, 0x8d, 0xff)) : GetBrush("AppPanel2"),
             MinHeight = 60,
             Child = stack,
             Opacity = inMonth ? 1.0 : 0.55,
@@ -220,6 +222,192 @@ public partial class CalendarView : UserControl
         Grid.SetColumn(cell, col);
         Grid.SetRow(cell, row);
         return cell;
+    }
+
+    private Control BuildItemChip(CardItem item)
+    {
+        var chip = new Border
+        {
+            Tag = item,
+            Background = GetBrush("AppPanel3"),
+            BorderBrush = GetBrush("AppBorderSoft"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(2),
+            Padding = new Thickness(6, 3),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Child = new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(item.Title) ? "Заметка" : item.Title,
+                FontSize = 11,
+                Foreground = GetBrush("AppText"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            }
+        };
+        chip.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (e is not PointerPressedEventArgs pe) return;
+            if (!pe.GetCurrentPoint(chip).Properties.IsLeftButtonPressed) return;
+            if (pe.ClickCount >= 2)
+            {
+                pe.Handled = true;
+                _ = OpenItemAsync(item);
+                return;
+            }
+            StartDrag(chip, item, pe);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        chip.AddHandler(InputElement.PointerMovedEvent, (_, e) => { if (e is PointerEventArgs pe) MoveDrag(pe); }, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        chip.AddHandler(InputElement.PointerReleasedEvent, (_, e) => { if (e is PointerReleasedEventArgs pe) _ = EndDragAsync(pe); }, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        return chip;
+    }
+
+    private Task OpenItemAsync(CardItem item)
+    {
+        if (TopLevel.GetTopLevel(this) is MainWindow mw)
+            return mw.OpenBoardItemAsync(item);
+        return Task.CompletedTask;
+    }
+
+    private void StartDrag(Border chip, CardItem item, PointerPressedEventArgs e)
+    {
+        var overlay = this.FindControl<Canvas>("DragOverlay");
+        if (overlay == null) return;
+        var chipPos = chip.TranslatePoint(new Point(0, 0), overlay) ?? new Point(0, 0);
+        var pointerPos = e.GetPosition(overlay);
+        _dragPressPos = pointerPos;
+        _dragLastPos = pointerPos;
+        _dragGrabOffset = pointerPos - chipPos;
+        _dragItem = item;
+        _dragSourceChip = chip;
+        e.Pointer.Capture(chip);
+    }
+
+    private void MoveDrag(PointerEventArgs e)
+    {
+        if (_dragItem == null || _dragSourceChip == null) return;
+        var overlay = this.FindControl<Canvas>("DragOverlay");
+        var host = this.FindControl<Grid>("CalendarHost");
+        if (overlay == null || host == null) return;
+        var pos = e.GetPosition(overlay);
+
+        if (!_dragging)
+        {
+            if (Math.Abs(pos.X - _dragPressPos.X) + Math.Abs(pos.Y - _dragPressPos.Y) < 5) return;
+            _dragging = true;
+            _dragSourceChip.Opacity = 0.25;
+            _dragGhost = new Border
+            {
+                Width = Math.Max(80, _dragSourceChip.Bounds.Width),
+                Background = GetBrush("AppPanel3"),
+                BorderBrush = GetBrush("AppAccent"),
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(8, 4),
+                Opacity = 0.92,
+                IsHitTestVisible = false,
+                BoxShadow = new BoxShadows(new BoxShadow { Blur = 12, OffsetY = 4, Color = Color.FromArgb(80, 0, 0, 0) }),
+                RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                Child = new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(_dragItem.Title) ? "Заметка" : _dragItem.Title,
+                    FontSize = 12, Foreground = GetBrush("AppText"), TextTrimming = TextTrimming.CharacterEllipsis
+                }
+            };
+            overlay.Children.Add(_dragGhost);
+            overlay.IsHitTestVisible = false;
+            _swayTarget = 0; _swayAngle = 0;
+            _swayTimer.Tick -= OnSwayTick;
+            _swayTimer.Tick += OnSwayTick;
+            _swayTimer.Start();
+        }
+
+        var left = pos.X - _dragGrabOffset.X;
+        var top = pos.Y - _dragGrabOffset.Y;
+        Canvas.SetLeft(_dragGhost!, left);
+        Canvas.SetTop(_dragGhost!, top);
+
+        var dx = pos.X - _dragLastPos.X;
+        _swayTarget = Math.Clamp(dx * 1.2, -8, 8);
+        _dragLastPos = pos;
+
+        var target = FindDayCellAt(host, e.GetPosition(host));
+        if (!ReferenceEquals(target, _dragHoverCell))
+        {
+            SetCellHighlight(_dragHoverCell, false);
+            _dragHoverCell = target;
+            SetCellHighlight(_dragHoverCell, true);
+        }
+        e.Handled = true;
+    }
+
+    private async Task EndDragAsync(PointerReleasedEventArgs e)
+    {
+        if (_dragItem == null) return;
+        try { e.Pointer.Capture(null); } catch { }
+        _swayTimer.Stop();
+        _swayTimer.Tick -= OnSwayTick;
+
+        if (_dragging && _dragHoverCell?.Tag is DateTime day)
+        {
+            var newDeadline = day.ToString("yyyy-MM-dd");
+            if (!string.Equals(_dragItem.Deadline, newDeadline, StringComparison.Ordinal))
+            {
+                _dragItem.Deadline = newDeadline;
+                _dragItem.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                _vm?.MarkDirty();
+                if (_vm != null) _vm?.SaveCurrentBoard();
+                Render();
+            }
+        }
+
+        if (_dragSourceChip != null) _dragSourceChip.Opacity = 1.0;
+        if (_dragGhost != null) this.FindControl<Canvas>("DragOverlay")?.Children.Remove(_dragGhost);
+        SetCellHighlight(_dragHoverCell, false);
+        _dragging = false;
+        _dragItem = null;
+        _dragSourceChip = null;
+        _dragGhost = null;
+        _dragHoverCell = null;
+    }
+
+    private void OnSwayTick(object? sender, EventArgs e)
+    {
+        if (_dragGhost == null) return;
+        _swayAngle += (_swayTarget - _swayAngle) * 0.18;
+        _swayTarget *= 0.85;
+        _dragGhost.RenderTransform = new RotateTransform(_swayAngle);
+    }
+
+    private static Border? FindDayCellAt(Grid host, Point pos)
+    {
+        foreach (var child in host.Children)
+        {
+            if (child is not Border b || b.Tag is not DateTime) continue;
+            var tl = b.TranslatePoint(new Point(0, 0), host);
+            if (tl == null) continue;
+            var bounds = new Rect(tl.Value, b.Bounds.Size);
+            if (bounds.Contains(pos)) return b;
+        }
+        return null;
+    }
+
+    private void SetCellHighlight(Border? cell, bool on)
+    {
+        if (cell == null) return;
+        if (on)
+        {
+            cell.BorderBrush = GetBrush("AppAccent");
+            cell.BorderThickness = new Thickness(2);
+        }
+        else
+        {
+            cell.BorderBrush = GetBrush("AppBorderSoft");
+            cell.BorderThickness = new Thickness(1);
+            // restore today background
+            if (cell.Tag is DateTime d && d.Date == DateTime.Today)
+                cell.Background = new SolidColorBrush(Color.FromArgb(0x18, 0x4c, 0x8d, 0xff));
+            else
+                cell.Background = GetBrush("AppPanel2");
+        }
     }
 
     private static Dictionary<DateTime, List<CardItem>> GroupByDeadline(Board board)

@@ -22,6 +22,7 @@
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
       <Grid Name="CalendarHost" Margin="12"/>
     </ScrollViewer>
+    <Canvas Grid.Row="1" Name="DragOverlay" IsHitTestVisible="False" ZIndex="100"/>
     <TextBlock Grid.Row="1" Name="EmptyText" Text="Откройте доску, чтобы увидеть календарь"
                IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
                FontSize="15" Foreground="{DynamicResource AppTextDim}"/>

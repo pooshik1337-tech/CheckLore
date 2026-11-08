@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.InfoDialog"
-        Title="CheckLore"
+        Title=""
         Width="560" Height="480"
         MinWidth="420" MinHeight="300"
         WindowStartupLocation="CenterOwner"

@@ -63,7 +63,7 @@ public partial class MainWindow : Window
 
     private static readonly StatusDefinition[] BaseStatuses =
     {
-        new() { Id = "todo",        Label = "TODO",      Title = "К выполнению", Color = "#6b7280" },
+        new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению", Color = "#6b7280" },
         new() { Id = "in_progress", Label = "В работе",  Title = "В работе",     Color = "#3b82f6" },
         new() { Id = "done",        Label = "Готово",    Title = "Готово",       Color = "#16a34a" },
         new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",     Color = "#b91c1c" },
@@ -154,7 +154,13 @@ public partial class MainWindow : Window
 
     private MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
 
-    private BoardCanvas? FindCanvas() => BoardHost?.Canvas;
+    internal BoardCanvas? FindCanvas() => BoardHost?.Canvas;
+
+    internal Task OpenBoardItemAsync(CardItem item)
+        => FindCanvas()?.OpenItemByIdAsync(item.Id) ?? Task.CompletedTask;
+
+    internal Task EditBoardItemAsync(CardItem item)
+        => FindCanvas()?.EditItemByIdAsync(item.Id) ?? Task.CompletedTask;
 
     private void RestoreWindowState()
     {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -19,7 +20,7 @@ public partial class KanbanView : UserControl
 {
     private static readonly StatusDefinition[] BaseStatuses =
     {
-        new() { Id = "todo",        Label = "TODO",      Title = "К выполнению", Color = "#6b7280" },
+        new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению", Color = "#6b7280" },
         new() { Id = "in_progress", Label = "В работе",  Title = "В работе",     Color = "#3b82f6" },
         new() { Id = "done",        Label = "Готово",    Title = "Готово",       Color = "#16a34a" },
         new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",     Color = "#b91c1c" },
@@ -63,6 +64,15 @@ public partial class KanbanView : UserControl
                 outer.AddHandler(InputElement.PointerWheelChangedEvent, OnOuterWheel, RoutingStrategies.Tunnel);
             }
         };
+    }
+
+
+
+    private Task OpenItemAsync(CardItem item)
+    {
+        if (TopLevel.GetTopLevel(this) is MainWindow mw)
+            return mw.OpenBoardItemAsync(item);
+        return Task.CompletedTask;
     }
 
     private void OnOuterWheel(object? sender, PointerWheelEventArgs e)
@@ -320,7 +330,18 @@ public partial class KanbanView : UserControl
         };
 
         var statusId = item.Status ?? "todo";
-        card.AddHandler(InputElement.PointerPressedEvent, (_, e) => { if (e is PointerPressedEventArgs pe && pe.GetCurrentPoint(card).Properties.IsLeftButtonPressed) StartCardDrag(card, item, statusId, pe); }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        card.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (e is not PointerPressedEventArgs pe) return;
+            if (!pe.GetCurrentPoint(card).Properties.IsLeftButtonPressed) return;
+            if (pe.ClickCount >= 2)
+            {
+                pe.Handled = true;
+                _ = OpenItemAsync(item);
+                return;
+            }
+            StartCardDrag(card, item, statusId, pe);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
         card.AddHandler(InputElement.PointerMovedEvent, (_, e) => { if (e is PointerEventArgs pe) MoveCardDrag(pe); }, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         card.AddHandler(InputElement.PointerReleasedEvent, (_, e) => { if (e is PointerReleasedEventArgs re) EndCardDrag(re); }, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         card.AddHandler(InputElement.PointerCaptureLostEvent, (_, _) => { if (_dragCardId == item.Id) CancelCardDrag(); }, RoutingStrategies.Bubble, handledEventsToo: true);
