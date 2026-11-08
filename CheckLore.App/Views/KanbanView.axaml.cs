@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CheckLore.App.Services;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Models;
@@ -25,6 +26,19 @@ public partial class KanbanView : UserControl
     };
 
     private MainWindowViewModel? _vm;
+
+    // custom drag (как в чек-листе): призрак + подсветка колонки
+    private bool _dragging;
+    private string? _dragCardId;
+    private string? _dragFromStatus;
+    private Border? _dragSourceCard;
+    private Border? _dragGhost;
+    private Point _dragGrabOffset;
+    private Point _dragPressPos;
+    private Point _dragLastPos;
+    private Border? _dragHoverColumn;
+    private readonly DispatcherTimer _swayTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private double _swayAngle, _swayTarget;
 
     public KanbanView()
     {
@@ -53,8 +67,20 @@ public partial class KanbanView : UserControl
 
     private void OnOuterWheel(object? sender, PointerWheelEventArgs e)
     {
-        // Вертикальное колесо — прокручиваем колонку под курсором (внешний скролл только горизонтальный)
-        if (Math.Abs(e.Delta.Y) <= Math.Abs(e.Delta.X)) return;
+        var outer = this.FindControl<ScrollViewer>("OuterScroll");
+        if (outer == null) return;
+
+        // Shift+колесо или горизонтальный жест — прокрутка канбана по горизонтали
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) || Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y))
+        {
+            var dx = Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y) ? e.Delta.X : e.Delta.Y;
+            outer.Offset = new Vector(outer.Offset.X - dx * 50, outer.Offset.Y);
+            e.Handled = true;
+            return;
+        }
+
+        // Вертикальное колесо — прокручиваем колонку под курсором
+        if (Math.Abs(e.Delta.Y) < 0.01) return;
         var host = this.FindControl<StackPanel>("ColumnsHost");
         if (host == null) return;
         var pos = e.GetPosition(host);
@@ -71,8 +97,12 @@ public partial class KanbanView : UserControl
                 sv.Offset = new Vector(sv.Offset.X, sv.Offset.Y - e.Delta.Y * 40);
                 e.Handled = true;
             }
-            break;
+            return;
         }
+
+        // Курсор вне колонок — горизонтальная прокрутка вертикальным колесом
+        outer.Offset = new Vector(outer.Offset.X - e.Delta.Y * 50, outer.Offset.Y);
+        e.Handled = true;
     }
 
     private static ScrollViewer? FindDescendantScrollViewer(Control root)
@@ -211,10 +241,6 @@ public partial class KanbanView : UserControl
             },
             Tag = st.Id
         };
-        DragDrop.SetAllowDrop(dropTarget, true);
-        dropTarget.AddHandler(DragDrop.DragOverEvent, OnColumnDragOver);
-        dropTarget.AddHandler(DragDrop.DropEvent, OnColumnDrop);
-        dropTarget.AddHandler(DragDrop.DragLeaveEvent, OnColumnDragLeave);
 
         return new Border
         {
@@ -227,6 +253,7 @@ public partial class KanbanView : UserControl
             VerticalAlignment = VerticalAlignment.Top,
             MaxHeight = 2000,
             Tag = st.Id,
+            Name = "KanbanCol",
             Child = new Grid
             {
                 RowDefinitions = RowDefinitions.Parse("Auto,*"),
@@ -234,8 +261,6 @@ public partial class KanbanView : UserControl
             }
         };
     }
-
-    private const string CardDragFormat = "checklore-kanban-card";
 
     private Control BuildCard(Board board, CardItem item)
     {
@@ -247,8 +272,9 @@ public partial class KanbanView : UserControl
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(3),
             Padding = new Thickness(10, 8),
-            Cursor = new Cursor(StandardCursorType.Hand),
+            Cursor = new Cursor(StandardCursorType.SizeAll),
             Tag = item.Id,
+            RenderTransform = new TranslateTransform(),
             Child = new StackPanel
             {
                 Spacing = 4,
@@ -289,32 +315,15 @@ public partial class KanbanView : UserControl
         card.ContextRequested += (_, e) =>
         {
             e.Handled = true;
+            if (_dragging) return;
             ShowCardMenu(card, board, item);
         };
 
-        Point? pressPos = null;
-        PointerPressedEventArgs? pressArgs = null;
-        card.PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(card).Properties.IsLeftButtonPressed)
-            {
-                pressPos = e.GetPosition(card);
-                pressArgs = e;
-            }
-        };
-        card.PointerMoved += async (_, e) =>
-        {
-            if (pressPos == null || pressArgs == null) return;
-            if (!e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) { pressPos = null; pressArgs = null; return; }
-            var pos = e.GetPosition(card);
-            if (Math.Abs(pos.X - pressPos.Value.X) < 4 && Math.Abs(pos.Y - pressPos.Value.Y) < 4) return;
-            var trigger = pressArgs;
-            pressPos = null; pressArgs = null;
-            var dt = new DataTransfer();
-            dt.Add(DataTransferItem.CreateText(CardDragFormat + ":" + item.Id));
-            try { await DragDrop.DoDragDropAsync(trigger, dt, DragDropEffects.Move); } catch { }
-        };
-        card.PointerReleased += (_, _) => { pressPos = null; pressArgs = null; };
+        var statusId = item.Status ?? "todo";
+        card.PointerPressed += (_, e) => { if (e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) StartCardDrag(card, item, statusId, e); };
+        card.PointerMoved += (_, e) => MoveCardDrag(e);
+        card.PointerReleased += (_, e) => EndCardDrag(e);
+        card.PointerCaptureLost += (_, _) => CancelCardDrag();
 
         return card;
     }
@@ -354,50 +363,159 @@ public partial class KanbanView : UserControl
         menu.Open(anchor);
     }
 
-    private string? GetDraggedCardId(DragEventArgs e)
+    private Canvas? Overlay => this.FindControl<Canvas>("DragOverlay");
+
+    private void StartCardDrag(Border card, CardItem item, string fromStatus, PointerPressedEventArgs e)
     {
-        try
+        if (_dragging) CancelCardDrag();
+        var overlay = Overlay;
+        if (overlay == null) return;
+
+        _dragCardId = item.Id;
+        _dragFromStatus = item.Status ?? "todo";
+        _dragSourceCard = card;
+        _dragging = false;
+        try { e.Pointer.Capture(card); } catch { }
+
+        var cursor = e.GetPosition(overlay);
+        _dragPressPos = cursor;
+        _dragLastPos = cursor;
+
+        // призрак (компактный, с якорем захвата — как в чек-листе)
+        var ghostW = Math.Min(Math.Max(180, card.Bounds.Width > 0 ? card.Bounds.Width : 240), 300);
+        var grabInCard = e.GetPosition(card);
+        _dragGrabOffset = new Point(
+            Math.Clamp(grabInCard.X, 0, Math.Max(ghostW - 1, 1)),
+            Math.Clamp(grabInCard.Y, 0, Math.Max(card.Bounds.Height - 1, 1)));
+
+        var title = string.IsNullOrWhiteSpace(item.Title) ? Loc.T("type_note") : item.Title!;
+        _dragGhost = new Border
         {
-            var text = e.DataTransfer.TryGetText();
-            if (text != null && text.StartsWith(CardDragFormat + ":", StringComparison.Ordinal))
-                return text[(CardDragFormat.Length + 1)..];
+            Width = ghostW,
+            Padding = new Thickness(10, 8),
+            CornerRadius = new CornerRadius(4),
+            BorderThickness = new Thickness(1),
+            Background = GetBrush("AppPanel2"),
+            BorderBrush = GetBrush("AppAccent"),
+            Opacity = 0.96,
+            IsHitTestVisible = false,
+            BoxShadow = new BoxShadows(new BoxShadow { Blur = 18, OffsetY = 8, Color = Color.FromArgb(0x77, 0, 0, 0) }),
+            RenderTransform = new TransformGroup { Children = { new RotateTransform(), new ScaleTransform(1, 1) } },
+            Child = new TextBlock { Text = title, Foreground = GetBrush("AppText"), FontSize = 13, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }
+        };
+        Canvas.SetLeft(_dragGhost, cursor.X - _dragGrabOffset.X);
+        Canvas.SetTop(_dragGhost, cursor.Y - _dragGrabOffset.Y);
+        overlay.Children.Add(_dragGhost);
+
+        _swayAngle = 0; _swayTarget = 0;
+        _swayTimer.Tick -= OnSwayTick;
+        _swayTimer.Tick += OnSwayTick;
+    }
+
+    private void MoveCardDrag(PointerEventArgs e)
+    {
+        if (_dragCardId == null || _dragGhost == null) return;
+        var overlay = Overlay;
+        if (overlay == null) return;
+        var pos = e.GetPosition(overlay);
+
+        if (!_dragging)
+        {
+            if (Math.Abs(pos.X - _dragPressPos.X) < 5 && Math.Abs(pos.Y - _dragPressPos.Y) < 5) return;
+            _dragging = true;
+            if (_dragSourceCard != null) _dragSourceCard.Opacity = 0.25;
+            if (!_swayTimer.IsEnabled) _swayTimer.Start();
         }
-        catch { }
+
+        Canvas.SetLeft(_dragGhost, pos.X - _dragGrabOffset.X);
+        Canvas.SetTop(_dragGhost, pos.Y - _dragGrabOffset.Y);
+
+        var vx = pos.X - _dragLastPos.X;
+        _dragLastPos = pos;
+        _swayTarget = Math.Clamp(_swayTarget + vx * 0.35, -8, 8);
+
+        HighlightColumn(FindColumnAt(pos)?.Tag as string);
+        e.Handled = true;
+    }
+
+    private void EndCardDrag(PointerReleasedEventArgs e)
+    {
+        if (_dragCardId == null) return;
+        try { e.Pointer.Capture(null); } catch { }
+
+        var overlay = Overlay;
+        var pos = overlay != null ? e.GetPosition(overlay) : default;
+        var targetStatus = _dragging ? FindColumnAt(pos)?.Tag as string : null;
+        var cardId = _dragCardId;
+        var wasDragging = _dragging;
+
+        CancelCardDragVisuals();
+
+        if (wasDragging && !string.IsNullOrEmpty(targetStatus))
+        {
+            var board = _vm?.CurrentBoard;
+            var item = board?.Items.FirstOrDefault(i => i.Id == cardId);
+            if (item != null && (item.Status ?? "todo") != targetStatus)
+            {
+                item.Status = targetStatus;
+                item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                _vm?.MarkDirty();
+                _vm?.SaveCurrentBoard(showStatus: false);
+                Render();
+            }
+        }
+        e.Handled = wasDragging;
+    }
+
+    private void CancelCardDrag()
+    {
+        CancelCardDragVisuals();
+    }
+
+    private void CancelCardDragVisuals()
+    {
+        _swayTimer.Stop();
+        _swayTimer.Tick -= OnSwayTick;
+        if (_dragGhost != null) { Overlay?.Children.Remove(_dragGhost); _dragGhost = null; }
+        if (_dragSourceCard != null) _dragSourceCard.Opacity = 1;
+        HighlightColumn(null);
+        _dragging = false; _dragCardId = null; _dragFromStatus = null; _dragSourceCard = null; _dragHoverColumn = null;
+    }
+
+    private void OnSwayTick(object? sender, EventArgs e)
+    {
+        _swayAngle += (_swayTarget - _swayAngle) * 0.18;
+        _swayTarget *= 0.86;
+        if (_dragGhost?.RenderTransform is TransformGroup tg && tg.Children.Count > 0 && tg.Children[0] is RotateTransform rt)
+            rt.Angle = _swayAngle;
+    }
+
+    private Border? FindColumnAt(Point posInOverlay)
+    {
+        var host = this.FindControl<StackPanel>("ColumnsHost");
+        var overlay = Overlay;
+        if (host == null || overlay == null) return null;
+        foreach (var child in host.Children.OfType<Border>())
+        {
+            var tl = child.TranslatePoint(new Point(0, 0), overlay);
+            if (tl == null) continue;
+            var rect = new Rect(tl.Value, child.Bounds.Size);
+            if (rect.Contains(posInOverlay)) return child;
+        }
         return null;
     }
 
-    private void OnColumnDragOver(object? sender, DragEventArgs e)
+    private void HighlightColumn(string? statusId)
     {
-        if (GetDraggedCardId(e) == null) { e.DragEffects = DragDropEffects.None; return; }
-        e.DragEffects = DragDropEffects.Move;
-        if (sender is Border b)
-            b.BorderBrush = new SolidColorBrush(Color.Parse("#4c8dff"));
-        e.Handled = true;
-    }
-
-    private void OnColumnDragLeave(object? sender, DragEventArgs e)
-    {
-        if (sender is Border b)
-            b.BorderBrush = Brushes.Transparent;
-    }
-
-    private void OnColumnDrop(object? sender, DragEventArgs e)
-    {
-        if (sender is Border b) b.BorderBrush = Brushes.Transparent;
-        var cardId = GetDraggedCardId(e);
-        var statusId = (sender as Control)?.Tag as string;
-        if (string.IsNullOrEmpty(cardId) || string.IsNullOrEmpty(statusId)) return;
-        var board = _vm?.CurrentBoard;
-        if (board == null) return;
-        var item = board.Items.FirstOrDefault(i => i.Id == cardId);
-        if (item == null) return;
-        if ((item.Status ?? "todo") == statusId) return;
-        item.Status = statusId;
-        item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        _vm?.MarkDirty();
-        _vm?.SaveCurrentBoard(showStatus: false);
-        Render();
-        e.Handled = true;
+        var host = this.FindControl<StackPanel>("ColumnsHost");
+        if (host == null) return;
+        foreach (var child in host.Children.OfType<Border>())
+        {
+            var isTarget = statusId != null && child.Tag as string == statusId;
+            child.BorderBrush = isTarget ? GetBrush("AppAccent") : GetBrush("AppBorderSoft");
+            child.Background = isTarget ? new SolidColorBrush(Color.FromArgb(0x18, 0x4c, 0x8d, 0xff)) : GetBrush("AppPanel2");
+        }
+        _dragHoverColumn = statusId != null ? host.Children.OfType<Border>().FirstOrDefault(b => b.Tag as string == statusId) : null;
     }
 
     private static IBrush GetBrush(string key)

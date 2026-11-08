@@ -52,12 +52,12 @@ public partial class NoteWindow : Window
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) { e.Handled = true; Close(); }
-            else if (e.Key == Key.S && e.KeyModifiers.HasFlag(KeyModifiers.Control)) { e.Handled = true; Save(); }
+            else if (e.Key == Key.S && e.KeyModifiers.HasFlag(KeyModifiers.Control)) { e.Handled = true; Save(); Close(); }
         };
         Closing += (_, _) => Save();
     }
 
-    private void OnSaveClick(object? sender, RoutedEventArgs e) => Save();
+    private void OnSaveClick(object? sender, RoutedEventArgs e) { Save(); Close(); }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
