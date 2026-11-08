@@ -16,7 +16,7 @@
 
       <TextBlock Grid.Row="0" x:Name="HeaderText"
                  Text="Редактировать карточку"
-                 FontSize="15" FontWeight="SemiBold"
+                 FontSize="17" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
 
       <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
@@ -86,7 +86,7 @@
                   BorderThickness="1" CornerRadius="4"
                   Padding="12,10">
             <TextBlock Text="Содержимое тома редактируется в отдельном окне. Двойной клик по карточке открывает редактор."
-                       FontSize="11" Foreground="{DynamicResource AppTextDim}"
+                       FontSize="13" Foreground="{DynamicResource AppTextDim}"
                        TextWrapping="Wrap"/>
           </Border>
 

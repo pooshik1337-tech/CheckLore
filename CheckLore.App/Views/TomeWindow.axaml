@@ -17,17 +17,17 @@
             BorderThickness="0,0,0,1"
             PointerPressed="OnTopbarPointerPressed">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="12,0,0,0">
-        <TextBlock Grid.Column="0" Text="📖" FontSize="16"
+        <TextBlock Grid.Column="0" Text="📖" FontSize="18"
                    VerticalAlignment="Center" Margin="0,0,10,0"/>
         <TextBox Grid.Column="1" x:Name="TitleBox"
                  Background="Transparent" BorderThickness="0"
                  Foreground="{DynamicResource AppText}"
-                 FontSize="14" FontWeight="SemiBold"
+                 FontSize="16" FontWeight="SemiBold"
                  VerticalAlignment="Center" PlaceholderText="Название тома"/>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="4,0">
           <Button Name="SoundPlayBtn" Classes="editor-btn" Content="▶" Width="26" Height="24" Padding="0"
                   ToolTip.Tip="Фоновый звук" Click="OnSoundPlayClick"/>
-          <ComboBox Name="SoundSelect" Width="130" Height="24" MinHeight="24" FontSize="11"
+          <ComboBox Name="SoundSelect" Width="130" Height="24" MinHeight="24" FontSize="13"
                     PlaceholderText="Звук…" ToolTip.Tip="Выбор фонового звука"/>
           <Slider Name="SoundVolume" Width="80" Minimum="0" Maximum="100" Value="15"
                   VerticalAlignment="Center" ToolTip.Tip="Громкость"/>
@@ -40,7 +40,7 @@
           <ComboBoxItem Content="План / структура" Tag="outline"/>
           <ComboBoxItem Content="Чек-лист" Tag="checklist"/>
         </ComboBox>
-        <TextBlock Grid.Column="4" Name="SaveStatus" Text="" FontSize="11"
+        <TextBlock Grid.Column="4" Name="SaveStatus" Text="" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}"
                    VerticalAlignment="Center" Margin="8,0"/>
         <StackPanel Grid.Column="5" Orientation="Horizontal">
@@ -60,14 +60,14 @@
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
                 Padding="14,8">
           <TextBlock Text="Простой редактор — только текст, без разметки и превью."
-                     FontSize="12" Foreground="{DynamicResource AppTextDim}"/>
+                     FontSize="14" Foreground="{DynamicResource AppTextDim}"/>
         </Border>
         <TextBox Grid.Row="1" Name="PlainBox"
                  AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
                  Background="Transparent" BorderThickness="0"
                  Foreground="{DynamicResource AppText}"
                  FontFamily="Georgia, Cambria, Segoe UI, serif"
-                 FontSize="16" LineHeight="28"
+                 FontSize="18" LineHeight="28"
                  Padding="56,36" VerticalContentAlignment="Top"
                  PlaceholderText="Начните писать здесь…"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"/>
@@ -102,21 +102,21 @@
           <Grid Grid.Column="0" RowDefinitions="Auto,*">
             <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
                     BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1" Padding="16,4">
-              <TextBlock Text="MARKDOWN" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
+              <TextBlock Text="MARKDOWN" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
             </Border>
             <TextBox Grid.Row="1" Name="MarkdownBox"
                      AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
                      Background="Transparent" BorderThickness="0"
                      Foreground="{DynamicResource AppText}"
                      FontFamily="Cascadia Code, Consolas, monospace"
-                     FontSize="14" Padding="40,30" VerticalContentAlignment="Top"
+                     FontSize="16" Padding="40,30" VerticalContentAlignment="Top"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"/>
           </Grid>
           <GridSplitter Grid.Column="1" Background="{DynamicResource AppBorder}" ResizeDirection="Columns"/>
           <Grid Grid.Column="2" RowDefinitions="Auto,*">
             <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
                     BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1" Padding="16,4">
-              <TextBlock Text="ПРЕВЬЮ" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
+              <TextBlock Text="ПРЕВЬЮ" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
             </Border>
             <ScrollViewer Grid.Row="1">
               <StackPanel Name="PreviewPanel" Margin="28,24" Spacing="10"/>
@@ -139,7 +139,7 @@
             <Button Classes="editor-btn" Content="Удалить" Click="OnOutlineDelete"/>
             <Border Classes="editor-sep"/>
             <TextBlock Text="Структурный план: пункты, подпункты и порядок."
-                       FontSize="11" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
+                       FontSize="13" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
           </StackPanel>
         </Border>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -160,7 +160,7 @@
                      Width="220" Height="32" MinHeight="32" Margin="8,0,0,0"
                      PlaceholderText="🔍 Поиск задачи…"/>
             <TextBlock Grid.Column="3" Name="ChecklistProgress"
-                       FontSize="13" FontWeight="SemiBold"
+                       FontSize="15" FontWeight="SemiBold"
                        Foreground="{DynamicResource AppAccent}"
                        VerticalAlignment="Center"/>
           </Grid>
@@ -192,11 +192,11 @@
         <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource AppPanel}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="1,0,0,0">
           <Grid RowDefinitions="Auto,*" Margin="12">
-            <TextBlock Grid.Row="0" Text="ЗАДАЧА" FontSize="10" FontWeight="Bold"
+            <TextBlock Grid.Row="0" Text="ЗАДАЧА" FontSize="12" FontWeight="Bold"
                        Foreground="{DynamicResource AppTextDim}" Margin="0,0,0,10"/>
             <StackPanel Grid.Row="1" Name="TaskDetailPanel" Spacing="10">
               <TextBlock Text="Выберите задачу в списке, чтобы изменить её здесь."
-                         FontSize="12" Foreground="{DynamicResource AppTextFaint}" TextWrapping="Wrap"/>
+                         FontSize="14" Foreground="{DynamicResource AppTextFaint}" TextWrapping="Wrap"/>
             </StackPanel>
           </Grid>
         </Border>
@@ -208,9 +208,9 @@
     <Border Grid.Row="2" Background="{DynamicResource AppPanel}"
             BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,1,0,0" Padding="12,0">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Grid.Column="0" Name="StatsText" Text="" FontSize="11"
+        <TextBlock Grid.Column="0" Name="StatsText" Text="" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
-        <TextBlock Grid.Column="1" Text="Ctrl+S — сохранить" FontSize="11"
+        <TextBlock Grid.Column="1" Text="Ctrl+S — сохранить" FontSize="13"
                    Foreground="{DynamicResource AppTextFaint}" VerticalAlignment="Center"/>
       </Grid>
     </Border>

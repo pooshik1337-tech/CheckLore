@@ -7,7 +7,7 @@
     </ScrollViewer>
     <TextBlock Name="EmptyText" Text="Откройте доску, чтобы увидеть канбан"
                IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
-               FontSize="13" Foreground="{DynamicResource AppTextDim}"/>
+               FontSize="15" Foreground="{DynamicResource AppTextDim}"/>
     <Canvas Name="DragOverlay" IsHitTestVisible="False" ZIndex="999"/>
   </Grid>
 </UserControl>

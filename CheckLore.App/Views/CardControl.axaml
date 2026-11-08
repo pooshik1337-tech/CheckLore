@@ -184,10 +184,10 @@
                 <DataTemplate>
                   <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
                     <TextBlock Text="{Binding Done, Converter={x:Static ObjectConverters.IsNull}}" IsVisible="False"/>
-                    <TextBlock Text="☑" FontSize="11" IsVisible="{Binding Done}" Foreground="{DynamicResource AppAccent}" VerticalAlignment="Top"/>
-                    <TextBlock Text="☐" FontSize="11" IsVisible="{Binding NotDone}" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Top"/>
-                    <TextBlock Text="★" FontSize="10" IsVisible="{Binding Star}" Foreground="#f59e0b" VerticalAlignment="Top" Margin="-2,1,0,0"/>
-                    <TextBlock Text="{Binding Text}" FontSize="11" Foreground="{DynamicResource AppTextDim}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                    <TextBlock Text="☑" FontSize="13" IsVisible="{Binding Done}" Foreground="{DynamicResource AppAccent}" VerticalAlignment="Top"/>
+                    <TextBlock Text="☐" FontSize="13" IsVisible="{Binding NotDone}" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Top"/>
+                    <TextBlock Text="★" FontSize="12" IsVisible="{Binding Star}" Foreground="#f59e0b" VerticalAlignment="Top" Margin="-2,1,0,0"/>
+                    <TextBlock Text="{Binding Text}" FontSize="13" Foreground="{DynamicResource AppTextDim}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="1"/>
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -220,10 +220,10 @@
           <StackPanel IsVisible="{Binding IsBlankImage}"
                       HorizontalAlignment="Center" VerticalAlignment="Center"
                       Spacing="8" Opacity="0.7">
-            <TextBlock Text="🖼" FontSize="34" HorizontalAlignment="Center"
+            <TextBlock Text="🖼" FontSize="36" HorizontalAlignment="Center"
                        Foreground="{DynamicResource AppTextDim}"/>
             <TextBlock Text="Двойной клик — выбрать изображение"
-                       FontSize="11" Foreground="{DynamicResource AppTextDim}"
+                       FontSize="13" Foreground="{DynamicResource AppTextDim}"
                        TextWrapping="Wrap" TextAlignment="Center"/>
           </StackPanel>
 
@@ -234,7 +234,7 @@
           </Border>
 
           <TextBlock Text="{Binding Title}" IsVisible="{Binding HasTitle}"
-                     FontSize="14" FontWeight="SemiBold"
+                     FontSize="16" FontWeight="SemiBold"
                      Foreground="{DynamicResource AppText}"
                      HorizontalAlignment="Center" VerticalAlignment="Bottom"
                      TextTrimming="CharacterEllipsis" Margin="0,0,0,2"/>
@@ -245,7 +245,7 @@
       <!-- ============ СТАТУС ============ -->
       <Border Classes="item-status" IsVisible="{Binding ShowStatusBadge}"
               Background="{Binding StatusBrush}">
-        <TextBlock Text="{Binding StatusLabel}" FontSize="9" FontWeight="Bold"
+        <TextBlock Text="{Binding StatusLabel}" FontSize="11" FontWeight="Bold"
                    LetterSpacing="0.5" Foreground="White"/>
       </Border>
 
@@ -255,23 +255,23 @@
                   Margin="4,4,0,0" IsVisible="{Binding HasLabels}">
         <Border Classes="item-label" Background="#dc2626"
                 IsVisible="{Binding HasLabelImportant}">
-          <TextBlock Text="!" FontSize="10" FontWeight="Bold" Foreground="White"
+          <TextBlock Text="!" FontSize="12" FontWeight="Bold" Foreground="White"
                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <Border Classes="item-label" Background="#d97706"
                 IsVisible="{Binding HasLabelQuestion}">
-          <TextBlock Text="?" FontSize="10" FontWeight="Bold" Foreground="White"
+          <TextBlock Text="?" FontSize="12" FontWeight="Bold" Foreground="White"
                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <Border Classes="item-label" Background="#16a34a"
                 IsVisible="{Binding HasLabelDone}">
-          <TextBlock Text="✓" FontSize="10" FontWeight="Bold" Foreground="White"
+          <TextBlock Text="✓" FontSize="12" FontWeight="Bold" Foreground="White"
                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
       </StackPanel>
 
       <!-- ============ ЗАМОК ============ -->
-      <TextBlock Text="🔒" FontSize="11" IsVisible="{Binding IsLocked}"
+      <TextBlock Text="🔒" FontSize="13" IsVisible="{Binding IsLocked}"
                  Foreground="{DynamicResource AppTextDim}"
                  HorizontalAlignment="Right" VerticalAlignment="Bottom"
                  Margin="0,0,18,4" IsHitTestVisible="False"/>
@@ -281,7 +281,7 @@
               Background="#AA000000" CornerRadius="2" Padding="4,1"
               HorizontalAlignment="Right" VerticalAlignment="Bottom"
               Margin="0,0,4,4">
-        <TextBlock Text="{Binding AttachmentText}" FontSize="9"
+        <TextBlock Text="{Binding AttachmentText}" FontSize="11"
                    Foreground="White"/>
       </Border>
 

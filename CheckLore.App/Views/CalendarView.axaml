@@ -11,7 +11,7 @@
           <Button Name="NextBtn" Classes="tb-btn" Content="→" Click="OnNext"/>
         </StackPanel>
         <TextBlock Grid.Column="1" Name="PeriodText" Margin="14,0,0,0"
-                   FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppText}"
+                   FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppText}"
                    VerticalAlignment="Center"/>
         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
           <Button Name="WeekBtn" Classes="tb-btn" Content="Неделя" Click="OnWeek"/>
@@ -24,6 +24,6 @@
     </ScrollViewer>
     <TextBlock Grid.Row="1" Name="EmptyText" Text="Откройте доску, чтобы увидеть календарь"
                IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
-               FontSize="13" Foreground="{DynamicResource AppTextDim}"/>
+               FontSize="15" Foreground="{DynamicResource AppTextDim}"/>
   </Grid>
 </UserControl>

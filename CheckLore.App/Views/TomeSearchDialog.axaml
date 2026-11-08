@@ -14,7 +14,7 @@
           BorderThickness="1">
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="18">
       <TextBlock Grid.Row="0" Text="Поиск по томам"
-                 FontSize="16" FontWeight="SemiBold"
+                 FontSize="18" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
 
       <TextBox Grid.Row="1" Name="QueryBox" Classes="field-input"

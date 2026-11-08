@@ -15,7 +15,7 @@
     <Grid RowDefinitions="Auto,*,Auto" Margin="20">
 
       <TextBlock Grid.Row="0" Text="Обзор досок"
-                 FontSize="15" FontWeight="SemiBold"
+                 FontSize="17" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"
                  Margin="0,0,0,14"/>
 
@@ -38,10 +38,10 @@
                   <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0">
                       <TextBlock Text="{Binding Name}"
-                                 FontSize="13" FontWeight="SemiBold"
+                                 FontSize="15" FontWeight="SemiBold"
                                  Foreground="{DynamicResource AppText}"/>
                       <TextBlock Text="{Binding Meta}"
-                                 FontSize="11"
+                                 FontSize="13"
                                  Foreground="{DynamicResource AppTextDim}"
                                  Margin="0,2,0,0"/>
                     </StackPanel>

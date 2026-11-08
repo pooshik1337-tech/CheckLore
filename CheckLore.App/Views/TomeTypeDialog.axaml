@@ -13,10 +13,10 @@
           BorderThickness="1">
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="18">
       <TextBlock Text="Тип редактора для тома"
-                 FontSize="16" FontWeight="SemiBold"
+                 FontSize="18" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
       <TextBlock Grid.Row="1" Margin="0,6,0,12" TextWrapping="Wrap"
-                 FontSize="12" Foreground="{DynamicResource AppTextDim}"
+                 FontSize="14" Foreground="{DynamicResource AppTextDim}"
                  Text="Выберите режим под вашу задачу. Его можно поменять позже в редакторе тома."/>
 
       <ComboBox Grid.Row="2" Name="TypeBox" Classes="field-input"

@@ -12,7 +12,7 @@
           BorderThickness="1">
     <StackPanel Margin="20" Spacing="12">
       <TextBlock Text="Новое название"
-                 FontSize="11"
+                 FontSize="13"
                  Foreground="{DynamicResource AppTextDim}"/>
       <TextBox x:Name="NameBox"
                Background="{DynamicResource AppPanel3}"

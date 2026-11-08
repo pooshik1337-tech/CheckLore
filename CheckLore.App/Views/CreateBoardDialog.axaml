@@ -14,11 +14,11 @@
     <StackPanel Margin="24" Spacing="14">
 
       <TextBlock Text="Новая доска"
-                 FontSize="15" FontWeight="SemiBold"
+                 FontSize="17" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
 
       <StackPanel Spacing="6">
-        <TextBlock Text="Название" FontSize="11"
+        <TextBlock Text="Название" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}"/>
         <TextBox x:Name="NameBox"
                  Text="Новая доска"
@@ -31,7 +31,7 @@
       </StackPanel>
 
       <StackPanel Spacing="6">
-        <TextBlock Text="Шаблон" FontSize="11"
+        <TextBlock Text="Шаблон" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}"/>
         <ComboBox x:Name="TemplateBox"
                   HorizontalAlignment="Stretch"

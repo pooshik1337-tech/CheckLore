@@ -58,7 +58,7 @@
                     Click="OnCollapseClick"/>
             <TextBlock Grid.Column="1" Name="FrameTitle"
                        Text="{Binding Title}"
-                       FontSize="12" FontWeight="SemiBold"
+                       FontSize="14" FontWeight="SemiBold"
                        Foreground="{DynamicResource AppText}"
                        VerticalAlignment="Center"
                        Margin="4,0"
