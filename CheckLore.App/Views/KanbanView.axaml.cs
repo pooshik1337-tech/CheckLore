@@ -445,24 +445,38 @@ public partial class KanbanView : UserControl
 
         var overlay = Overlay;
         var pos = overlay != null ? e.GetPosition(overlay) : default;
-        var targetStatus = _dragging ? (FindColumnAt(pos)?.Tag as string ?? _dragHoverColumn?.Tag as string) : null;
+        var col = _dragging ? (FindColumnAt(pos) ?? _dragHoverColumn) : null;
+        var targetStatus = col?.Tag as string;
         var cardId = _dragCardId;
         var wasDragging = _dragging;
+        var fromStatus = _dragFromStatus;
 
         CancelCardDragVisuals();
 
-        if (wasDragging && !string.IsNullOrEmpty(targetStatus))
+        if (wasDragging)
         {
-            var board = _vm?.CurrentBoard;
-            var item = board?.Items.FirstOrDefault(i => i.Id == cardId);
-            if (item != null && (item.Status ?? "todo") != targetStatus)
+            if (!string.IsNullOrEmpty(targetStatus))
             {
-                item.Status = targetStatus;
-                item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                _vm?.MarkDirty();
-                _vm?.SaveCurrentBoard(showStatus: false);
-                Render();
+                var board = _vm?.CurrentBoard;
+                var item = board?.Items.FirstOrDefault(i => i.Id == cardId);
+                if (item != null && (item.Status ?? "todo") != targetStatus)
+                {
+                    item.Status = targetStatus;
+                    item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    _vm?.MarkDirty();
+                    _vm?.SaveCurrentBoard(showStatus: false);
+                    if (_vm != null) _vm.StatusText = Loc.T("toast_saved");
+                }
+                else if (item != null && _vm != null)
+                {
+                    _vm.StatusText = ""; // та же колонка
+                }
+                else if (_vm != null)
+                {
+                    _vm.StatusText = "";
+                }
             }
+            Render();
         }
         e.Handled = wasDragging;
     }
@@ -495,24 +509,37 @@ public partial class KanbanView : UserControl
         var host = this.FindControl<StackPanel>("ColumnsHost");
         var overlay = Overlay;
         if (host == null || overlay == null) return null;
+
+        var posInThis = overlay.TranslatePoint(posInOverlay, this) ?? posInOverlay;
         foreach (var child in host.Children.OfType<Border>())
         {
-            // Проверка в локальных координатах колонки (учитывает скролл)
+            var local = this.TranslatePoint(posInThis, child);
+            if (local == null) continue;
+            if (new Rect(child.Bounds.Size).Contains(local.Value)) return child;
+        }
+
+        foreach (var child in host.Children.OfType<Border>())
+        {
             var local = overlay.TranslatePoint(posInOverlay, child);
             if (local == null) continue;
-            var rect = new Rect(child.Bounds.Size);
-            if (rect.Contains(local.Value)) return child;
+            if (new Rect(child.Bounds.Size).Contains(local.Value)) return child;
         }
-        // запасной вариант: по позиции в хосте
-        var posInHost = overlay.TranslatePoint(posInOverlay, host);
+
+        // надёжный fallback: по горизонтальной позиции в хосте колонок
+        var posInHost = overlay.TranslatePoint(posInOverlay, host) ?? this.TranslatePoint(posInThis, host);
         if (posInHost != null)
         {
+            Border? best = null;
+            var bestDist = double.MaxValue;
             foreach (var child in host.Children.OfType<Border>())
             {
                 var tl = child.TranslatePoint(new Point(0, 0), host);
                 if (tl == null) continue;
-                if (new Rect(tl.Value, child.Bounds.Size).Contains(posInHost.Value)) return child;
+                var cx = tl.Value.X + child.Bounds.Width / 2;
+                var dx = Math.Abs(posInHost.Value.X - cx);
+                if (dx < bestDist) { bestDist = dx; best = child; }
             }
+            if (best != null && bestDist < best.Bounds.Width * 1.5) return best;
         }
         return null;
     }
