@@ -43,7 +43,7 @@ public sealed class TomeService
         catch { return null; }
     }
 
-    public bool Write(string filePath, string title, string content)
+    public bool Write(string filePath, string title, string content, string? tomeType = null)
     {
         if (!IsInside(_ws.TomesDir, filePath)) throw new UnauthorizedAccessException("forbidden path");
         try
@@ -53,6 +53,8 @@ public sealed class TomeService
             catch { prev = new(); }
             prev.Title = title;
             prev.Content = content;
+            if (!string.IsNullOrWhiteSpace(tomeType))
+                prev.TomeType = tomeType;
 
             AtomicFile.WriteAllText(filePath, JsonSerializer.Serialize(prev, JsonOpts));
             return true;

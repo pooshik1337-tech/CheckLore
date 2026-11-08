@@ -3,7 +3,7 @@
         x:Class="CheckLore.App.Views.TomeWindow"
         Title="CheckLore — Том"
         Width="1180" Height="780"
-        MinWidth="700" MinHeight="450"
+        MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterOwner"
         WindowDecorations="None"
         Background="{DynamicResource AppBg}">
@@ -16,7 +16,7 @@
             BorderBrush="{DynamicResource AppBorder}"
             BorderThickness="0,0,0,1"
             PointerPressed="OnTopbarPointerPressed">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="12,0,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="12,0,0,0">
         <TextBlock Grid.Column="0" Text="📖" FontSize="16"
                    VerticalAlignment="Center" Margin="0,0,10,0"/>
         <TextBox Grid.Column="1" Name="TitleBox"
@@ -25,14 +25,22 @@
                  Foreground="{DynamicResource AppText}"
                  FontSize="14" FontWeight="SemiBold"
                  VerticalAlignment="Center"
-                 Watermark="Название тома"/>
-        <TextBlock Grid.Column="2" Name="SaveStatus"
+                 PlaceholderText="Название тома"/>
+        <ComboBox Grid.Column="2" Name="ModeBox" Classes="field-input"
+                  Width="170" Height="26" MinHeight="26" Margin="8,0"
+                  VerticalAlignment="Center" ToolTip.Tip="Режим редактора">
+          <ComboBoxItem Content="Простой текст" Tag="plain"/>
+          <ComboBoxItem Content="Markdown" Tag="markdown"/>
+          <ComboBoxItem Content="План / структура" Tag="outline"/>
+          <ComboBoxItem Content="Чек-лист" Tag="checklist"/>
+        </ComboBox>
+        <TextBlock Grid.Column="3" Name="SaveStatus"
                    Text=""
                    FontSize="11"
                    Foreground="{DynamicResource AppTextDim}"
                    VerticalAlignment="Center"
-                   Margin="12,0"/>
-        <StackPanel Grid.Column="3" Orientation="Horizontal">
+                   Margin="8,0"/>
+        <StackPanel Grid.Column="4" Orientation="Horizontal">
           <Button Classes="wc-btn" Content="–" Click="OnMinimizeClick"/>
           <Button Classes="wc-btn" Content="□" Click="OnMaximizeClick"/>
           <Button Classes="wc-btn close" Content="✕" Click="OnCloseClick"/>
@@ -40,40 +48,68 @@
       </Grid>
     </Border>
 
-    <!-- ПАНЕЛЬ ФОРМАТИРОВАНИЯ -->
+    <!-- ПАНЕЛЬ ИНСТРУМЕНТОВ -->
     <Border Grid.Row="1"
             Background="{DynamicResource AppPanel2}"
             BorderBrush="{DynamicResource AppBorder}"
             BorderThickness="0,0,0,1"
             Padding="10,5">
       <WrapPanel Orientation="Horizontal">
-        <Button Classes="editor-btn" Content="H1" Click="OnH1Click" ToolTip.Tip="Заголовок 1"/>
-        <Button Classes="editor-btn" Content="H2" Click="OnH2Click" ToolTip.Tip="Заголовок 2"/>
-        <Button Classes="editor-btn" Content="H3" Click="OnH3Click" ToolTip.Tip="Заголовок 3"/>
-        <Border Classes="editor-sep"/>
-        <Button Classes="editor-btn" Content="B" FontWeight="Bold" Click="OnBoldClick" ToolTip.Tip="Жирный (Ctrl+B)"/>
-        <Button Classes="editor-btn" Content="I" FontStyle="Italic" Click="OnItalicClick" ToolTip.Tip="Курсив (Ctrl+I)"/>
-        <Button Classes="editor-btn" Content="S" Click="OnStrikeClick" ToolTip.Tip="Зачёркнутый"/>
-        <Button Classes="editor-btn" Content="`" FontFamily="Consolas" Click="OnCodeClick" ToolTip.Tip="Код"/>
-        <Border Classes="editor-sep"/>
-        <Button Classes="editor-btn" Content="• Список" Click="OnBulletClick"/>
-        <Button Classes="editor-btn" Content="1. Список" Click="OnNumberClick"/>
-        <Button Classes="editor-btn" Content="❝" Click="OnQuoteClick" ToolTip.Tip="Цитата"/>
-        <Border Classes="editor-sep"/>
-        <Button Classes="editor-btn" Content="🔗" Click="OnLinkClick" ToolTip.Tip="Ссылка"/>
-        <Button Classes="editor-btn" Content="—" Click="OnHrClick" ToolTip.Tip="Разделитель"/>
+        <StackPanel Name="MarkdownTools" Orientation="Horizontal">
+          <Button Classes="editor-btn" Content="H1" Click="OnH1Click" ToolTip.Tip="Заголовок 1"/>
+          <Button Classes="editor-btn" Content="H2" Click="OnH2Click" ToolTip.Tip="Заголовок 2"/>
+          <Button Classes="editor-btn" Content="H3" Click="OnH3Click" ToolTip.Tip="Заголовок 3"/>
+          <Border Classes="editor-sep"/>
+          <Button Classes="editor-btn" Content="B" FontWeight="Bold" Click="OnBoldClick" ToolTip.Tip="Жирный (Ctrl+B)"/>
+          <Button Classes="editor-btn" Content="I" FontStyle="Italic" Click="OnItalicClick" ToolTip.Tip="Курсив (Ctrl+I)"/>
+          <Button Classes="editor-btn" Content="S" Click="OnStrikeClick" ToolTip.Tip="Зачёркнутый"/>
+          <Button Classes="editor-btn" Content="`" FontFamily="Consolas" Click="OnCodeClick" ToolTip.Tip="Код"/>
+          <Border Classes="editor-sep"/>
+          <Button Classes="editor-btn" Content="• Список" Click="OnBulletClick"/>
+          <Button Classes="editor-btn" Content="1. Список" Click="OnNumberClick"/>
+          <Button Classes="editor-btn" Content="❝" Click="OnQuoteClick" ToolTip.Tip="Цитата"/>
+          <Border Classes="editor-sep"/>
+          <Button Classes="editor-btn" Content="🔗" Click="OnLinkClick" ToolTip.Tip="Ссылка"/>
+          <Button Classes="editor-btn" Content="—" Click="OnHrClick" ToolTip.Tip="Разделитель"/>
+        </StackPanel>
+
+        <StackPanel Name="OutlineTools" Orientation="Horizontal" IsVisible="False">
+          <Button Classes="editor-btn" Content="+ Пункт" Click="OnAddOutlineItem" ToolTip.Tip="Добавить пункт"/>
+          <Button Classes="editor-btn" Content="→ Вложить" Click="OnIndent" ToolTip.Tip="Увеличить вложенность"/>
+          <Button Classes="editor-btn" Content="← Поднять" Click="OnOutdent" ToolTip.Tip="Уменьшить вложенность"/>
+          <Border Classes="editor-sep"/>
+          <TextBlock Text="Каждая строка — пункт плана. Отступы создают вложенность."
+                     FontSize="11" Foreground="{DynamicResource AppTextDim}"
+                     VerticalAlignment="Center" Margin="4,0"/>
+        </StackPanel>
+
+        <StackPanel Name="ChecklistTools" Orientation="Horizontal" IsVisible="False">
+          <Button Classes="editor-btn" Content="+ Задача" Click="OnAddChecklistItem" ToolTip.Tip="Добавить задачу"/>
+          <Button Classes="editor-btn" Content="☑ Отметить" Click="OnToggleChecklist" ToolTip.Tip="Отметить/снять текущую строку"/>
+          <Border Classes="editor-sep"/>
+          <TextBlock Text="Справа можно отмечать задачи галочками."
+                     FontSize="11" Foreground="{DynamicResource AppTextDim}"
+                     VerticalAlignment="Center" Margin="4,0"/>
+        </StackPanel>
+
+        <StackPanel Name="PlainTools" Orientation="Horizontal" IsVisible="False">
+          <TextBlock Text="Простой текст — без разметки."
+                     FontSize="11" Foreground="{DynamicResource AppTextDim}"
+                     VerticalAlignment="Center" Margin="4,0"/>
+        </StackPanel>
+
         <Border Classes="editor-sep"/>
         <Button Classes="editor-btn" Content="💾 Сохранить" Click="OnSaveClick"/>
       </WrapPanel>
     </Border>
 
-    <!-- РЕДАКТОР + ПРЕВЬЮ -->
+    <!-- РЕДАКТОР + ПРАВАЯ ПАНЕЛЬ -->
     <Grid Grid.Row="2" ColumnDefinitions="*,6,*">
       <Grid Grid.Column="0" RowDefinitions="Auto,*">
         <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
                 Padding="16,4">
-          <TextBlock Text="MARKDOWN" FontSize="10" FontWeight="Bold"
+          <TextBlock Name="EditorPaneLabel" Text="ТЕКСТ" FontSize="10" FontWeight="Bold"
                      Foreground="{DynamicResource AppTextDim}"/>
         </Border>
         <TextBox Grid.Row="1" Name="EditorBox"
@@ -97,7 +133,7 @@
         <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
                 Padding="16,4">
-          <TextBlock Text="ПРЕВЬЮ" FontSize="10" FontWeight="Bold"
+          <TextBlock Name="PreviewPaneLabel" Text="ПРЕВЬЮ" FontSize="10" FontWeight="Bold"
                      Foreground="{DynamicResource AppTextDim}"/>
         </Border>
         <ScrollViewer Grid.Row="1">

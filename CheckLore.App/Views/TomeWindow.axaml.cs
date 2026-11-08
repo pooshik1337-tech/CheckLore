@@ -1,11 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CheckLore.App.Services;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Models;
 
@@ -29,7 +33,9 @@ public partial class TomeWindow : Window
 
     private bool _dirty;
     private bool _closing;
+    private bool _loading;
     private DateTime _lastBackup = DateTime.MinValue;
+    private string _tomeType = "markdown";
 
     public event EventHandler<TomeSavedEventArgs>? Saved;
 
@@ -43,16 +49,20 @@ public partial class TomeWindow : Window
 
         InitializeComponent();
 
+        _loading = true;
         var data = appVm?.TomeService.Read(filePath);
         var title = data?.Title ?? "Без названия";
         var content = data?.Content ?? "";
+        _tomeType = NormalizeTomeType(data?.TomeType);
 
         var titleBox = this.FindControl<TextBox>("TitleBox")!;
         var editorBox = this.FindControl<TextBox>("EditorBox")!;
+        var modeBox = this.FindControl<ComboBox>("ModeBox")!;
 
         titleBox.Text = title;
         editorBox.Text = content;
         Title = "CheckLore — " + title;
+        SelectMode(_tomeType);
 
         _autosaveTimer = new DispatcherTimer
         {
@@ -87,10 +97,21 @@ public partial class TomeWindow : Window
             _previewTimer.Start();
         };
 
+        modeBox.SelectionChanged += (_, _) =>
+        {
+            if (_loading) return;
+            _tomeType = GetSelectedMode();
+            ApplyModeUi();
+            UpdatePreview();
+            MarkDirty();
+        };
+
         Opened += OnOpened;
         Closing += OnClosing;
         KeyDown += OnKeyDown;
 
+        ApplyModeUi();
+        _loading = false;
         UpdatePreview();
         UpdateStats();
     }
@@ -159,6 +180,72 @@ public partial class TomeWindow : Window
         stats.Text = $"{text.Length} символов · {words} слов · {lines} строк";
     }
 
+    private static string NormalizeTomeType(string? type) => (type ?? "markdown").Trim().ToLowerInvariant() switch
+    {
+        "plain" or "text" => "plain",
+        "outline" or "plan" or "structure" => "outline",
+        "checklist" or "todo" or "tasks" => "checklist",
+        _ => "markdown",
+    };
+
+    private string GetSelectedMode()
+    {
+        var box = this.FindControl<ComboBox>("ModeBox");
+        if (box?.SelectedItem is ComboBoxItem item) return NormalizeTomeType(item.Tag as string);
+        return _tomeType;
+    }
+
+    private void SelectMode(string type)
+    {
+        var box = this.FindControl<ComboBox>("ModeBox");
+        if (box == null) return;
+        var idx = 1; // markdown
+        for (var i = 0; i < box.Items.Count; i++)
+        {
+            if (box.Items[i] is ComboBoxItem it && string.Equals(it.Tag as string, type, StringComparison.OrdinalIgnoreCase))
+            { idx = i; break; }
+        }
+        box.SelectedIndex = idx;
+    }
+
+    private void ApplyModeUi()
+    {
+        var md = this.FindControl<StackPanel>("MarkdownTools");
+        var outline = this.FindControl<StackPanel>("OutlineTools");
+        var checklist = this.FindControl<StackPanel>("ChecklistTools");
+        var plain = this.FindControl<StackPanel>("PlainTools");
+        var editorLabel = this.FindControl<TextBlock>("EditorPaneLabel");
+        var previewLabel = this.FindControl<TextBlock>("PreviewPaneLabel");
+        var editor = this.FindControl<TextBox>("EditorBox");
+
+        if (md != null) md.IsVisible = _tomeType == "markdown";
+        if (outline != null) outline.IsVisible = _tomeType == "outline";
+        if (checklist != null) checklist.IsVisible = _tomeType == "checklist";
+        if (plain != null) plain.IsVisible = _tomeType == "plain";
+
+        if (editorLabel != null)
+            editorLabel.Text = _tomeType switch
+            {
+                "plain" => "ТЕКСТ",
+                "outline" => "ПЛАН",
+                "checklist" => "СПИСОК ЗАДАЧ",
+                _ => "MARKDOWN",
+            };
+        if (previewLabel != null)
+            previewLabel.Text = _tomeType switch
+            {
+                "plain" => "ПРОСМОТР",
+                "outline" => "СТРУКТУРА",
+                "checklist" => "ЗАДАЧИ",
+                _ => "ПРЕВЬЮ",
+            };
+
+        if (editor != null)
+            editor.FontFamily = _tomeType == "plain"
+                ? new FontFamily("Segoe UI, Arial, sans-serif")
+                : new FontFamily("Cascadia Code, Consolas, monospace");
+    }
+
     private void UpdatePreview()
     {
         var editor = this.FindControl<TextBox>("EditorBox");
@@ -166,8 +253,158 @@ public partial class TomeWindow : Window
         if (editor == null || panel == null) return;
 
         panel.Children.Clear();
-        panel.Children.Add(MarkdownPreview.Render(editor.Text ?? ""));
+        var text = editor.Text ?? "";
+
+        Control view = _tomeType switch
+        {
+            "plain" => RenderPlain(text),
+            "outline" => RenderOutline(text),
+            "checklist" => RenderChecklist(text),
+            _ => MarkdownPreview.Render(text),
+        };
+        panel.Children.Add(view);
     }
+
+    private static IBrush Brush(string key, string fallback)
+    {
+        if (Application.Current?.Resources.TryGetValue(key, out var v) == true && v is IBrush b) return b;
+        return new SolidColorBrush(Color.Parse(fallback));
+    }
+
+    private static Control RenderPlain(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return Hint("Пустой текст. Начните печатать слева.");
+        return new TextBlock
+        {
+            Text = text,
+            FontSize = 14,
+            LineHeight = 22,
+            Foreground = Brush("AppText", "#d6d6d6"),
+            TextWrapping = TextWrapping.Wrap,
+            FontFamily = new FontFamily("Segoe UI, Arial, sans-serif"),
+        };
+    }
+
+    private static Control RenderOutline(string text)
+    {
+        var panel = new StackPanel { Spacing = 4 };
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            panel.Children.Add(Hint("Пустой план. Добавляйте пункты по одной строке. Отступы (Tab/пробелы) делают вложенность."));
+            return panel;
+        }
+
+        var lines = text.Replace("\r\n", "\n").Split('\n');
+        var hasAny = false;
+        foreach (var raw in lines)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            hasAny = true;
+            var line = raw.TrimEnd();
+            var indent = 0;
+            foreach (var ch in line)
+            {
+                if (ch == ' ') indent++;
+                else if (ch == '\t') indent += 2;
+                else break;
+            }
+            var clean = line.TrimStart().TrimStart('-', '*', '•').Trim();
+            var level = Math.Min(indent / 2, 6);
+            panel.Children.Add(new TextBlock
+            {
+                Text = (level > 0 ? "• " : "▸ ") + (string.IsNullOrWhiteSpace(clean) ? "…" : clean),
+                FontSize = level == 0 ? 14 : 13,
+                FontWeight = level == 0 ? FontWeight.SemiBold : FontWeight.Normal,
+                Foreground = Brush(level == 0 ? "AppText" : "AppTextDim", "#d6d6d6"),
+                Margin = new Thickness(level * 18, 1, 0, 1),
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
+        if (!hasAny) panel.Children.Add(Hint("Пустой план. Добавляйте пункты по одной строке."));
+        return panel;
+    }
+
+    private Control RenderChecklist(string text)
+    {
+        var panel = new StackPanel { Spacing = 6 };
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            panel.Children.Add(Hint("Пустой список. Нажмите «+ Задача» или напишите: - [ ] задача"));
+            return panel;
+        }
+
+        var lines = text.Replace("\r\n", "\n").Split('\n').ToList();
+        var any = false;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            any = true;
+            var done = line.TrimStart().StartsWith("- [x]", StringComparison.OrdinalIgnoreCase)
+                       || line.TrimStart().StartsWith("- [X]", StringComparison.OrdinalIgnoreCase)
+                       || line.TrimStart().StartsWith("* [x]", StringComparison.OrdinalIgnoreCase);
+            var isTask = line.TrimStart().StartsWith("- [", StringComparison.Ordinal)
+                         || line.TrimStart().StartsWith("* [", StringComparison.Ordinal);
+            var label = line.TrimStart();
+            if (isTask && label.Length > 5) label = label[5..].Trim();
+            else label = label.TrimStart('-', '*', ' ').Trim();
+
+            var idx = i;
+            var cb = new CheckBox
+            {
+                IsChecked = done,
+                Content = new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(label) ? "…" : label,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = Brush(done ? "AppTextDim" : "AppText", "#d6d6d6"),
+                    TextDecorations = done ? TextDecorations.Strikethrough : null,
+                },
+                Foreground = Brush("AppText", "#d6d6d6"),
+            };
+            cb.IsCheckedChanged += (_, _) => ToggleChecklistLine(idx, cb.IsChecked == true);
+            panel.Children.Add(cb);
+        }
+        if (!any) panel.Children.Add(Hint("Пустой список. Нажмите «+ Задача»."));
+        return panel;
+    }
+
+    private void ToggleChecklistLine(int lineIndex, bool done)
+    {
+        if (_loading) return;
+        var editor = this.FindControl<TextBox>("EditorBox");
+        if (editor == null) return;
+        var lines = (editor.Text ?? "").Replace("\r\n", "\n").Split('\n').ToList();
+        if (lineIndex < 0 || lineIndex >= lines.Count) return;
+
+        var line = lines[lineIndex];
+        var trimmed = line.TrimStart();
+        var indent = line[..(line.Length - trimmed.Length)];
+        if (trimmed.StartsWith("- [", StringComparison.Ordinal) || trimmed.StartsWith("* [", StringComparison.Ordinal))
+        {
+            var rest = trimmed.Length > 5 ? trimmed[5..].TrimStart() : "";
+            lines[lineIndex] = indent + (done ? "- [x] " : "- [ ] ") + rest;
+        }
+        else if (!string.IsNullOrWhiteSpace(trimmed))
+        {
+            lines[lineIndex] = indent + (done ? "- [x] " : "- [ ] ") + trimmed.TrimStart('-', '*', ' ').Trim();
+        }
+
+        _loading = true;
+        try { editor.Text = string.Join("\n", lines); }
+        finally { _loading = false; }
+        MarkDirty();
+        UpdatePreview();
+    }
+
+    private static Control Hint(string text) => new TextBlock
+    {
+        Text = text,
+        FontSize = 13,
+        Foreground = Brush("AppTextFaint", "#5c5c5c"),
+        TextWrapping = TextWrapping.Wrap,
+    };
 
     private bool Save()
     {
@@ -178,7 +415,7 @@ public partial class TomeWindow : Window
         var title = string.IsNullOrWhiteSpace(titleBox.Text) ? "Без названия" : titleBox.Text.Trim();
         var content = editor.Text ?? "";
 
-        var ok = _appVm?.TomeService.Write(_filePath, title, content) ?? false;
+        var ok = _appVm?.TomeService.Write(_filePath, title, content, _tomeType) ?? false;
         var status = this.FindControl<TextBlock>("SaveStatus");
 
         if (ok)
@@ -334,5 +571,83 @@ public partial class TomeWindow : Window
         editor.SelectionEnd = lineStart + replaced.Length;
         editor.Focus();
         MarkDirty();
+    }
+
+    // ---------- режимы: план / чек-лист ----------
+
+    private void OnAddOutlineItem(object? sender, RoutedEventArgs e)
+    {
+        var editor = this.FindControl<TextBox>("EditorBox");
+        if (editor == null) return;
+        var text = editor.Text ?? "";
+        var pos = Math.Clamp(editor.CaretIndex, 0, text.Length);
+        var insert = (pos > 0 && text[pos - 1] != '\n' ? "\n" : "") + "- Новый пункт\n";
+        editor.Text = text.Insert(pos, insert);
+        editor.CaretIndex = Math.Min(pos + insert.Length, editor.Text.Length);
+        editor.Focus();
+        MarkDirty();
+    }
+
+    private void OnIndent(object? sender, RoutedEventArgs e) => PrefixLines("  ");
+    private void OnOutdent(object? sender, RoutedEventArgs e) => UnindentLines();
+
+    private void UnindentLines()
+    {
+        var editor = this.FindControl<TextBox>("EditorBox");
+        if (editor == null) return;
+        var text = editor.Text ?? "";
+        var start = Math.Min(editor.SelectionStart, editor.SelectionEnd);
+        var end = Math.Max(editor.SelectionStart, editor.SelectionEnd);
+        if (start < 0) start = 0;
+        if (end > text.Length) end = text.Length;
+
+        var lineStart = text.LastIndexOf('\n', Math.Max(0, start - 1)) + 1;
+        var lineEnd = text.IndexOf('\n', end);
+        if (lineEnd < 0) lineEnd = text.Length;
+
+        var block = text[lineStart..lineEnd];
+        var lines = block.Split('\n');
+        var replaced = string.Join("\n", lines.Select(l =>
+        {
+            if (l.StartsWith("  ")) return l[2..];
+            if (l.StartsWith("\t")) return l[1..];
+            if (l.StartsWith(" ")) return l[1..];
+            return l;
+        }));
+
+        editor.Text = text[..lineStart] + replaced + text[lineEnd..];
+        editor.SelectionStart = lineStart;
+        editor.SelectionEnd = lineStart + replaced.Length;
+        editor.Focus();
+        MarkDirty();
+    }
+
+    private void OnAddChecklistItem(object? sender, RoutedEventArgs e)
+    {
+        var editor = this.FindControl<TextBox>("EditorBox");
+        if (editor == null) return;
+        var text = editor.Text ?? "";
+        var pos = Math.Clamp(editor.CaretIndex, 0, text.Length);
+        var insert = (pos > 0 && text[pos - 1] != '\n' ? "\n" : "") + "- [ ] Новая задача\n";
+        editor.Text = text.Insert(pos, insert);
+        editor.CaretIndex = Math.Min(pos + insert.Length, editor.Text.Length);
+        editor.Focus();
+        MarkDirty();
+    }
+
+    private void OnToggleChecklist(object? sender, RoutedEventArgs e)
+    {
+        var editor = this.FindControl<TextBox>("EditorBox");
+        if (editor == null) return;
+        var text = editor.Text ?? "";
+        var caret = Math.Clamp(editor.CaretIndex, 0, text.Length);
+        var lineStart = text.LastIndexOf('\n', Math.Max(0, caret - 1)) + 1;
+        var lineIndex = text[..lineStart].Count(c => c == '\n');
+        var lines = text.Replace("\r\n", "\n").Split('\n').ToList();
+        if (lineIndex < 0 || lineIndex >= lines.Count) return;
+        var line = lines[lineIndex];
+        var done = line.TrimStart().StartsWith("- [x]", StringComparison.OrdinalIgnoreCase)
+                   || line.TrimStart().StartsWith("- [X]", StringComparison.OrdinalIgnoreCase);
+        ToggleChecklistLine(lineIndex, !done);
     }
 }

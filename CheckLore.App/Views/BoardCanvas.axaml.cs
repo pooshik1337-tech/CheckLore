@@ -1171,9 +1171,22 @@ public partial class BoardCanvas : UserControl
     {
         if (_board == null || _appVm == null) return;
 
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        var tomeType = "markdown";
+        var settings = _appVm.SettingsService.Load();
+        if (owner != null)
+        {
+            var picker = new TomeTypeDialog(settings.TomeType ?? "markdown");
+            var chosen = await picker.ShowDialog<string?>(owner);
+            if (chosen == null) return; // отмена
+            tomeType = chosen;
+            settings.TomeType = tomeType;
+            _appVm.SettingsService.Save(settings);
+        }
+
         var id = "t" + Guid.NewGuid().ToString("N")[..8];
         var title = "Новый том";
-        var filePath = _appVm.TomeService.Create(id, title, "", "markdown");
+        var filePath = _appVm.TomeService.Create(id, title, "", tomeType);
 
         var item = new CardItem
         {
@@ -1186,7 +1199,7 @@ public partial class BoardCanvas : UserControl
             Title = title,
             Preview = "Пустой том — откройте редактор",
             FilePath = filePath,
-            TomeType = "markdown",
+            TomeType = tomeType,
             Tag = "",
             CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             AutoSize = false,
