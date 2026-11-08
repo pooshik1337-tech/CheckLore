@@ -105,9 +105,9 @@ public static class ThemeService
 
 
         new ThemePalette("liquid-glass", "Жидкое стекло", false,
-            "#B8EAF2FA", "#CCF7FAFD", "#C0ECF2F8", "#99B8CCE0", "#88A8C0D8", "#99C8D8E8",
+            "#E8F2FA", "#CCF7FAFD", "#C0ECF2F8", "#99B8CCE0", "#88A8C0D8", "#99C8D8E8",
             "#1A2533", "#3A4A5A", "#5A7088", "#007AFF", "#0055CC",
-            "#A8DEECF8", "#99D0E0F0",
+            "#DDECF6", "#C8DBEA",
             "#CCFFF8E6", "#CCE8D48A", "#CCE8F2FF", "#CC8AB8E8", "#CCF0E8FF", "#CCC4A8E8",
             "#CCE6F8FA", "#CC8AC8D0", "#B8F0F4F8"),
         new ThemePalette("catppuccin", "Кофе с молоком", false,
@@ -259,8 +259,10 @@ public static class ThemeService
                 {
                     if (enabled)
                     {
-                        w.TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent, WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None };
-                        w.Background = Brushes.Transparent;
+                        // Не используем Transparent — иначе рабочая область/дно окна просвечивает до рабочего стола.
+                        // Стекло даётся пер-контрольными AcrylicSurface; "пол" (доска/канбан) остаётся непрозрачным.
+                        w.TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None };
+                        w.Background = new SolidColorBrush(Color.Parse(palette.Bg));
                     }
                     else
                     {

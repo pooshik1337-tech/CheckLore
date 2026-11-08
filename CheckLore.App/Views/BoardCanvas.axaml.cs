@@ -74,7 +74,7 @@ public partial class BoardCanvas : UserControl
     private bool _restoring;
 
     private BoardTool _tool = BoardTool.Select;
-    private BoardSnapMode _snapMode = BoardSnapMode.Magnet;
+    private BoardSnapMode _snapMode = BoardSnapMode.Off;
     private const double GridStep = 50;
 
     private string _searchQuery = "";
