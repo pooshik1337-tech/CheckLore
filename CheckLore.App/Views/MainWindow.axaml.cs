@@ -521,21 +521,8 @@ public partial class MainWindow : Window
     private void OnTomeManagerClick(object? sender, RoutedEventArgs e)
     {
         if (Vm is not { } vm) return;
-
-        var tomes = vm.TomeService.ListAll(vm.BoardService);
-        if (tomes.Count == 0)
-        {
-            _ = new InfoDialog("Менеджер томов",
-                "Томов пока нет.\n\nСоздайте том на доске через меню «Карточка» или кнопку «+ Карточка».")
-                .ShowDialog(this);
-            return;
-        }
-
-        var text = string.Join("\n", tomes.Take(30).Select(t =>
-            $"• {t.Title}  ({Math.Max(1, t.Chars)} симв.)"));
-        if (tomes.Count > 30) text += $"\n… и ещё {tomes.Count - 30}";
-
-        _ = new InfoDialog("Менеджер томов", text).ShowDialog(this);
+        var win = new TomeManagerWindow(vm);
+        win.Show(this);
     }
 
     private void OnExportBoardClick(object? sender, RoutedEventArgs e) => _ = ExportBoardAsync();

@@ -1,0 +1,71 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CheckLore.App.Views.TomeManagerWindow"
+        Title="Менеджер томов"
+        Width="860" Height="560"
+        MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        WindowDecorations="BorderOnly"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource AppPanel}"
+          BorderBrush="{DynamicResource AppBorder}"
+          BorderThickness="1">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="18">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+        <TextBlock Text="Менеджер томов"
+                   FontSize="16" FontWeight="SemiBold"
+                   Foreground="{DynamicResource AppText}"/>
+        <TextBlock Grid.Column="1" Name="CountText"
+                   FontSize="12" Foreground="{DynamicResource AppTextDim}"
+                   VerticalAlignment="Center"/>
+      </Grid>
+
+      <TextBox Grid.Row="1" Name="SearchBox" Classes="field-input"
+               PlaceholderText="Поиск по названию…" Margin="0,12,0,10"/>
+
+      <Border Grid.Row="2" Background="{DynamicResource AppPanel2}"
+              BorderBrush="{DynamicResource AppBorderSoft}" BorderThickness="1">
+        <ListBox Name="TomesList" Background="Transparent" BorderThickness="0">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Border Padding="10,8" BorderBrush="{DynamicResource AppBorderSoft}"
+                      BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppText}"/>
+                    <TextBlock Text="{Binding Meta}" FontSize="11"
+                               Foreground="{DynamicResource AppTextDim}" TextWrapping="Wrap"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                              VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button Content="Открыть" Classes="tb-btn" Tag="{Binding FilePath}"
+                            Click="OnOpenItem" Height="24" Padding="8,0"/>
+                    <Button Content="Переименовать" Classes="tb-btn" Tag="{Binding FilePath}"
+                            Click="OnRenameItem" Height="24" Padding="8,0"/>
+                    <Button Content="Экспорт" Classes="tb-btn" Tag="{Binding FilePath}"
+                            Click="OnExportItem" Height="24" Padding="8,0"/>
+                    <Button Content="Удалить" Classes="tb-btn" Tag="{Binding FilePath}"
+                            Click="OnDeleteItem" Height="24" Padding="8,0"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+
+      <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
+        <Button Content="Очистить пустые без связей" Classes="welcome-btn"
+                Height="32" Padding="12,0" Click="OnCleanOrphans"/>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <Button Content="Обновить" Classes="welcome-btn" Width="110" Height="32"
+                  Click="OnRefresh"/>
+          <Button Content="Закрыть" Classes="welcome-btn primary" Width="110" Height="32"
+                  Click="OnClose"/>
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>
