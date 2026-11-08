@@ -1,0 +1,1140 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
+using CheckLore.App.ViewModels;
+using CheckLore.Core.Models;
+
+namespace CheckLore.App.Views;
+
+public partial class BoardCanvas : UserControl
+{
+    private Board? _board;
+    private MainWindowViewModel? _appVm;
+
+    private double _zoom = 1.0;
+    private Point _offset = new(0, 0);
+
+    private readonly List<CardItemVm> _vms = new();
+    private readonly Dictionary<string, Control> _controlsById = new();
+    private readonly HashSet<string> _selected = new();
+    private readonly List<CardItem> _clipboard = new();
+
+    private bool _isPanning;
+    private Point _panStart;
+    private Point _panStartOffset;
+
+    private bool _isMarquee;
+    private Point _marqueeStart;
+
+    private Point? _lastContextBoardPoint;
+
+    private Canvas _canvasRoot = null!;
+    private Canvas _framesLayer = null!;
+    private Canvas _cardsLayer = null!;
+    private LinksLayer _linksLayer = null!;
+    private Border _marqueeRect = null!;
+    private Border _boardSurface = null!;
+    private TextBlock _zoomLabel = null!;
+
+    public double ZoomLevel => _zoom;
+
+    public event EventHandler? BoardChanged;
+    public event EventHandler? SelectionChanged;
+    public event EventHandler? SaveRequested;
+
+    public BoardCanvas()
+    {
+        InitializeComponent();
+
+        _canvasRoot   = this.FindControl<Canvas>("CanvasRoot")!;
+        _framesLayer  = this.FindControl<Canvas>("FramesLayer")!;
+        _cardsLayer   = this.FindControl<Canvas>("CardsLayer")!;
+        _linksLayer   = this.FindControl<LinksLayer>("LinksLayerEl")!;
+        _marqueeRect  = this.FindControl<Border>("MarqueeRect")!;
+        _boardSurface = this.FindControl<Border>("BoardSurface")!;
+        _zoomLabel    = this.FindControl<TextBlock>("ZoomLabel")!;
+
+        Focusable = true;
+
+        PointerPressed      += OnPointerPressed;
+        PointerMoved        += OnPointerMoved;
+        PointerReleased     += OnPointerReleased;
+        PointerCaptureLost  += OnPointerCaptureLost;
+        PointerWheelChanged += OnPointerWheel;
+        KeyDown             += OnKeyDown;
+
+        _canvasRoot.ContextRequested += OnContextRequested;
+    }
+
+    public void SetBoard(Board? board, MainWindowViewModel? appVm = null)
+    {
+        _board = board;
+        _appVm = appVm;
+
+        _selected.Clear();
+        _vms.Clear();
+        _controlsById.Clear();
+
+        var width  = board?.Width  ?? 2500;
+        var height = board?.Height ?? 2500;
+
+        _boardSurface.Width = width;
+        _boardSurface.Height = height;
+        _canvasRoot.Width = width;
+        _canvasRoot.Height = height;
+
+        RebuildCards();
+        UpdateLinks();
+
+        _zoom = 1.0;
+        _offset = new Point(0, 0);
+        ApplyTransform();
+        NotifySelectionChanged();
+    }
+
+    public void CreateItemAtViewportCenter(string type)
+    {
+        var boardPoint = ScreenToBoard(new Point(Bounds.Width / 2, Bounds.Height / 2));
+        if (type == "tome") _ = CreateTomeAsync(boardPoint);
+        else if (type == "image") _ = AddImageAsync(boardPoint);
+        else CreateCard(type, boardPoint);
+    }
+
+    public CardItem? SelectedItem =>
+        _selected.Count > 0 ? _board?.Items.FirstOrDefault(i => i.Id == _selected.First()) : null;
+
+    public IReadOnlyCollection<string> SelectedIds => _selected;
+
+    public void MarkChanged() => BoardChanged?.Invoke(this, EventArgs.Empty);
+
+    public void OnItemGeometryChanged() => UpdateLinks();
+
+    private void ApplyTransform()
+    {
+        var m = Matrix.CreateScale(_zoom, _zoom) * Matrix.CreateTranslation(_offset.X, _offset.Y);
+        _boardSurface.RenderTransform = new MatrixTransform(m);
+        _zoomLabel.Text = $"{Math.Round(_zoom * 100)}%";
+    }
+
+    private Point ScreenToBoard(Point screen)
+        => new((screen.X - _offset.X) / _zoom, (screen.Y - _offset.Y) / _zoom);
+
+    private void ZoomAt(Point screen, double factor)
+    {
+        var before = ScreenToBoard(screen);
+        _zoom = Math.Max(0.15, Math.Min(4, _zoom * factor));
+        _offset = new Point(screen.X - before.X * _zoom, screen.Y - before.Y * _zoom);
+        ApplyTransform();
+    }
+
+    public void ZoomIn() => ZoomAt(new Point(Bounds.Width / 2, Bounds.Height / 2), 1.15);
+    public void ZoomOut() => ZoomAt(new Point(Bounds.Width / 2, Bounds.Height / 2), 1 / 1.15);
+
+    public void ZoomReset()
+    {
+        _zoom = 1.0;
+        _offset = new Point(0, 0);
+        ApplyTransform();
+    }
+
+    private void OnPointerWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            e.Handled = true;
+            ZoomAt(e.GetPosition(this), e.Delta.Y > 0 ? 1.12 : 1 / 1.12);
+            return;
+        }
+
+        e.Handled = true;
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            _offset = new Point(_offset.X + e.Delta.Y * 60, _offset.Y);
+        else
+            _offset = new Point(_offset.X, _offset.Y + e.Delta.Y * 60);
+        ApplyTransform();
+    }
+
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        Focus();
+        var props = e.GetCurrentPoint(this).Properties;
+
+        if (props.IsMiddleButtonPressed)
+        {
+            _isPanning = true;
+            _panStart = e.GetPosition(this);
+            _panStartOffset = _offset;
+            e.Pointer.Capture(this);
+            e.Handled = true;
+            return;
+        }
+
+        if (props.IsRightButtonPressed)
+        {
+            _lastContextBoardPoint = ScreenToBoard(e.GetPosition(this));
+            return;
+        }
+
+        if (!props.IsLeftButtonPressed) return;
+
+        var src = e.Source as Control;
+        var onCard = src?.FindAncestorOfType<CardControl>() != null;
+        var onFrame = src?.FindAncestorOfType<FrameControl>() != null;
+        if (onCard || onFrame) return;
+
+        _isMarquee = true;
+        _marqueeStart = e.GetPosition(this);
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            _selected.Clear();
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+        }
+
+        _marqueeRect.Margin = new Thickness(_marqueeStart.X, _marqueeStart.Y, 0, 0);
+        _marqueeRect.Width = 0;
+        _marqueeRect.Height = 0;
+        _marqueeRect.IsVisible = true;
+
+        e.Pointer.Capture(this);
+        e.Handled = true;
+    }
+
+    private void OnPointerMoved(object? sender, PointerEventArgs e)
+    {
+        var pos = e.GetPosition(this);
+
+        if (_isPanning)
+        {
+            _offset = _panStartOffset + (pos - _panStart);
+            ApplyTransform();
+            return;
+        }
+
+        if (_isMarquee)
+        {
+            var x = Math.Min(pos.X, _marqueeStart.X);
+            var y = Math.Min(pos.Y, _marqueeStart.Y);
+            var w = Math.Abs(pos.X - _marqueeStart.X);
+            var h = Math.Abs(pos.Y - _marqueeStart.Y);
+
+            _marqueeRect.Margin = new Thickness(x, y, 0, 0);
+            _marqueeRect.Width = w;
+            _marqueeRect.Height = h;
+        }
+    }
+
+    private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_isPanning)
+        {
+            _isPanning = false;
+            e.Pointer.Capture(null);
+            return;
+        }
+
+        if (_isMarquee)
+        {
+            _isMarquee = false;
+            e.Pointer.Capture(null);
+
+            var rect = new Rect(
+                _marqueeRect.Margin.Left,
+                _marqueeRect.Margin.Top,
+                _marqueeRect.Width,
+                _marqueeRect.Height);
+
+            if (rect.Width > 4 || rect.Height > 4)
+            {
+                var b1 = ScreenToBoard(rect.TopLeft);
+                var b2 = ScreenToBoard(rect.BottomRight);
+                var bRect = new Rect(b1, b2).Normalize();
+
+                foreach (var vm in _vms)
+                {
+                    var itemRect = new Rect(vm.Model.X, vm.Model.Y, vm.Model.W, vm.Model.H);
+                    if (bRect.Intersects(itemRect))
+                        _selected.Add(vm.Id);
+                }
+            }
+
+            _marqueeRect.IsVisible = false;
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+        }
+    }
+
+    private void OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        _isPanning = false;
+        if (_isMarquee)
+        {
+            _isMarquee = false;
+            _marqueeRect.IsVisible = false;
+        }
+    }
+
+    private void RebuildCards()
+    {
+        _framesLayer.Children.Clear();
+        _cardsLayer.Children.Clear();
+        _vms.Clear();
+        _controlsById.Clear();
+
+        if (_board == null) return;
+
+        var frames = _board.Items.Where(i => i.Type == "frame").ToList();
+        var cards = _board.Items.Where(i => i.Type != "frame").ToList();
+
+        foreach (var item in frames) AddFrame(item);
+        foreach (var item in cards) AddCard(item);
+
+        UpdateSelectionVisual();
+    }
+
+    private CardItemVm CreateVm(CardItem item) =>
+        new(item, _board?.Statuses, _appVm?.ImageService);
+
+    private void AddFrame(CardItem model)
+    {
+        var vm = CreateVm(model);
+        vm.SyncSize();
+        _vms.Add(vm);
+
+        var control = new FrameControl { DataContext = vm };
+        Canvas.SetLeft(control, model.X);
+        Canvas.SetTop(control, model.Y);
+        AttachFrameDrag(control, vm);
+        AttachFrameContextMenu(control, vm);
+        _framesLayer.Children.Add(control);
+        _controlsById[model.Id] = control;
+    }
+
+    private void AddCard(CardItem model)
+    {
+        var vm = CreateVm(model);
+        vm.SyncSize();
+        _vms.Add(vm);
+
+        var control = new CardControl { DataContext = vm };
+        Canvas.SetLeft(control, model.X);
+        Canvas.SetTop(control, model.Y);
+        AttachCardDrag(control, vm);
+        AttachCardContextMenu(control, vm);
+        _cardsLayer.Children.Add(control);
+        _controlsById[model.Id] = control;
+    }
+
+    private void AttachCardDrag(Control control, CardItemVm cardVm)
+    {
+        control.PointerPressed += (_, e) =>
+        {
+            if (!e.GetCurrentPoint(control).Properties.IsLeftButtonPressed) return;
+
+            var src = e.Source as Control;
+            if (IsResizeHandle(src)) return;
+            if (src?.FindAncestorOfType<Button>() != null) return;
+
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            {
+                if (!_selected.Add(cardVm.Id)) _selected.Remove(cardVm.Id);
+            }
+            else if (!_selected.Contains(cardVm.Id))
+            {
+                _selected.Clear();
+                _selected.Add(cardVm.Id);
+            }
+
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+
+            var startScreen = e.GetPosition(this);
+            var moving = _selected
+                .Select(id => _vms.FirstOrDefault(v => v.Id == id))
+                .Where(v => v != null && v.Model.Type != "frame")
+                .Select(v => (Vm: v!, StartX: v!.Model.X, StartY: v!.Model.Y))
+                .ToList();
+
+            var moved = false;
+            e.Pointer.Capture(control);
+
+            EventHandler<PointerEventArgs>? onMove = null;
+            EventHandler<PointerReleasedEventArgs>? onUp = null;
+
+            onMove = (_, ev) =>
+            {
+                var cur = ev.GetPosition(this);
+                var dx = (cur.X - startScreen.X) / _zoom;
+                var dy = (cur.Y - startScreen.Y) / _zoom;
+                if (Math.Abs(dx) > 2 || Math.Abs(dy) > 2) moved = true;
+                if (!moved) return;
+
+                foreach (var (vm, startX, startY) in moving)
+                {
+                    vm.Model.X = startX + dx;
+                    vm.Model.Y = startY + dy;
+                    if (_controlsById.TryGetValue(vm.Id, out var ctl))
+                    {
+                        Canvas.SetLeft(ctl, vm.Model.X);
+                        Canvas.SetTop(ctl, vm.Model.Y);
+                    }
+                }
+                UpdateLinks();
+            };
+            onUp = (_, _) =>
+            {
+                if (onMove != null) control.RemoveHandler(PointerMovedEvent, onMove);
+                if (onUp != null) control.RemoveHandler(PointerReleasedEvent, onUp);
+                e.Pointer.Capture(null);
+                if (moved) MarkChanged();
+                e.Handled = true;
+            };
+
+            control.AddHandler(PointerMovedEvent, onMove, RoutingStrategies.Tunnel);
+            control.AddHandler(PointerReleasedEvent, onUp, RoutingStrategies.Tunnel);
+            e.Handled = true;
+        };
+    }
+
+    private void AttachFrameDrag(Control control, CardItemVm frameVm)
+    {
+        var header = control.FindControl<Border>("FrameHeader");
+        if (header == null) return;
+
+        header.PointerPressed += (_, e) =>
+        {
+            if (!e.GetCurrentPoint(header).Properties.IsLeftButtonPressed) return;
+            var src = e.Source as Control;
+            if (src?.FindAncestorOfType<Button>() != null) return;
+
+            _selected.Clear();
+            _selected.Add(frameVm.Id);
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+
+            var startScreen = e.GetPosition(this);
+            var startX = frameVm.Model.X;
+            var startY = frameVm.Model.Y;
+
+            var inside = (_board?.Items ?? new List<CardItem>())
+                .Where(i => i.Type != "frame" && ItemCenterInsideFrame(i, frameVm.Model))
+                .Select(i => (Item: i, StartX: i.X, StartY: i.Y))
+                .ToList();
+
+            var moved = false;
+            e.Pointer.Capture(header);
+
+            EventHandler<PointerEventArgs>? onMove = null;
+            EventHandler<PointerReleasedEventArgs>? onUp = null;
+
+            onMove = (_, ev) =>
+            {
+                var cur = ev.GetPosition(this);
+                var dx = (cur.X - startScreen.X) / _zoom;
+                var dy = (cur.Y - startScreen.Y) / _zoom;
+                if (Math.Abs(dx) > 3 || Math.Abs(dy) > 3) moved = true;
+                if (!moved) return;
+
+                frameVm.Model.X = startX + dx;
+                frameVm.Model.Y = startY + dy;
+                if (_controlsById.TryGetValue(frameVm.Id, out var frameCtl))
+                {
+                    Canvas.SetLeft(frameCtl, frameVm.Model.X);
+                    Canvas.SetTop(frameCtl, frameVm.Model.Y);
+                }
+
+                foreach (var (item, ix, iy) in inside)
+                {
+                    item.X = ix + dx;
+                    item.Y = iy + dy;
+                    if (_controlsById.TryGetValue(item.Id, out var ctl))
+                    {
+                        Canvas.SetLeft(ctl, item.X);
+                        Canvas.SetTop(ctl, item.Y);
+                    }
+                }
+                UpdateLinks();
+            };
+            onUp = (_, _) =>
+            {
+                if (onMove != null) header.RemoveHandler(PointerMovedEvent, onMove);
+                if (onUp != null) header.RemoveHandler(PointerReleasedEvent, onUp);
+                e.Pointer.Capture(null);
+                if (moved) MarkChanged();
+                e.Handled = true;
+            };
+
+            header.AddHandler(PointerMovedEvent, onMove, RoutingStrategies.Tunnel);
+            header.AddHandler(PointerReleasedEvent, onUp, RoutingStrategies.Tunnel);
+            e.Handled = true;
+        };
+    }
+
+    private static bool ItemCenterInsideFrame(CardItem item, CardItem frame)
+    {
+        var cx = item.X + item.W / 2;
+        var cy = item.Y + item.H / 2;
+        return cx >= frame.X && cx <= frame.X + frame.W
+            && cy >= frame.Y && cy <= frame.Y + frame.H;
+    }
+
+    private static bool IsResizeHandle(Control? src)
+    {
+        var current = src;
+        while (current != null)
+        {
+            if (current.Name == "ResizeHandle" || current.Name == "FrameResize")
+                return true;
+            current = current.Parent as Control;
+        }
+        return false;
+    }
+
+    private void UpdateSelectionVisual()
+    {
+        foreach (var (id, control) in _controlsById)
+        {
+            var selected = _selected.Contains(id);
+            if (control is CardControl card) card.SetSelected(selected);
+            else if (control is FrameControl frame) frame.SetSelected(selected);
+        }
+    }
+
+    private void NotifySelectionChanged() => SelectionChanged?.Invoke(this, EventArgs.Empty);
+
+    private void UpdateLinks()
+    {
+        if (_board == null) return;
+        var color = GetAccentHex();
+        _linksLayer.Update(_board.Items.ToList(), _board.Links.ToList(), color);
+    }
+
+    private string GetAccentHex()
+    {
+        if (Application.Current?.Resources.TryGetValue("AppAccent", out var value) == true &&
+            value is ISolidColorBrush brush)
+            return brush.Color.ToString();
+        return "#4c8dff";
+    }
+
+    private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (_board == null) return;
+        if (_lastContextBoardPoint == null) return;
+        e.Handled = true;
+        ShowCanvasContextMenu(_lastContextBoardPoint.Value);
+    }
+
+    private void ShowCanvasContextMenu(Point boardPoint)
+    {
+        var menu = new ContextMenu();
+        AddMenu(menu, "Создать заметку",   () => CreateCard("note", boardPoint));
+        AddMenu(menu, "Создать абзац",     () => CreateCard("paragraph", boardPoint));
+        AddMenu(menu, "Создать том",       () => _ = CreateTomeAsync(boardPoint));
+        AddMenu(menu, "Создать ссылку",    () => CreateCard("link", boardPoint));
+        AddMenu(menu, "Добавить изображение", () => _ = AddImageAsync(boardPoint));
+        AddMenu(menu, "Пустая картинка",   () => CreateCard("image", boardPoint, blankImage: true));
+        AddMenu(menu, "——", null);
+        AddMenu(menu, "Создать область",   () => CreateCard("frame", boardPoint));
+        AddMenu(menu, "——", null);
+        AddMenu(menu, "Вписать доску",     FitToView);
+        AddMenu(menu, "Масштаб 100%",      ZoomReset);
+        menu.Open(this);
+    }
+
+    private void AttachCardContextMenu(Control control, CardItemVm vm)
+    {
+        control.ContextRequested += (_, e) =>
+        {
+            e.Handled = true;
+            _selected.Clear();
+            _selected.Add(vm.Id);
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+            ShowCardContextMenu(control, vm);
+        };
+    }
+
+    private void AttachFrameContextMenu(Control control, CardItemVm vm)
+    {
+        control.ContextRequested += (_, e) =>
+        {
+            e.Handled = true;
+            _selected.Clear();
+            _selected.Add(vm.Id);
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+
+            var menu = new ContextMenu();
+            AddMenu(menu, vm.IsCollapsed ? "Развернуть область" : "Свернуть область", () =>
+            {
+                vm.Model.Collapsed = !vm.IsCollapsed;
+                vm.Refresh();
+                if (control is FrameControl fc) fc.SetSelected(true);
+                MarkChanged();
+            });
+            AddMenu(menu, "Переименовать", () => _ = RenameFrameAsync(vm.Model));
+            AddMenu(menu, "——", null);
+            AddMenu(menu, "Удалить область", () => DeleteItem(vm.Model));
+            menu.Open(control);
+        };
+    }
+
+    private void ShowCardContextMenu(Control anchor, CardItemVm vm)
+    {
+        var menu = new ContextMenu();
+
+        if (vm.IsTome || vm.IsLink || vm.IsImage)
+            AddMenu(menu, "Открыть", () => _ = OpenItemAsync(vm));
+
+        AddMenu(menu, "Редактировать", () => _ = EditItemAsync(vm));
+        AddMenu(menu, "Дублировать", () => DuplicateItem(vm.Model));
+        AddMenu(menu, "——", null);
+        AddMenu(menu, "Удалить", () => DeleteItem(vm.Model));
+        menu.Open(anchor);
+    }
+
+    private static void AddMenu(ContextMenu menu, string header, Action? action)
+    {
+        if (header == "——")
+        {
+            menu.Items.Add(new Separator());
+            return;
+        }
+
+        var item = new MenuItem { Header = header };
+        if (action != null) item.Click += (_, _) => action();
+        menu.Items.Add(item);
+    }
+
+    public async Task OpenItemAsync(CardItemVm vm)
+    {
+        switch (vm.Model.Type)
+        {
+            case "link":
+                if (!string.IsNullOrWhiteSpace(vm.Model.Url))
+                    OpenExternal(vm.Model.Url);
+                break;
+
+            case "image":
+                if (string.IsNullOrWhiteSpace(vm.Model.Src))
+                    await PickImageForItemAsync(vm);
+                else
+                    OpenExternal(vm.Model.Src!);
+                break;
+
+            case "tome":
+                await OpenTomeAsync(vm);
+                break;
+
+            default:
+                await EditItemAsync(vm);
+                break;
+        }
+    }
+
+    private static void OpenExternal(string target)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = target,
+                UseShellExecute = true,
+            });
+        }
+        catch { }
+    }
+
+    private async Task EditItemAsync(CardItemVm vm)
+    {
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner == null || _board == null) return;
+
+        var dlg = new CardEditDialog(vm.Model, _board.Statuses, PickImageForDialogAsync);
+        var ok = await dlg.ShowDialog<bool?>(owner);
+        if (ok != true) return;
+
+        vm.Refresh();
+        if (_controlsById.TryGetValue(vm.Id, out var ctl) && ctl is CardControl card)
+            card.ApplyState();
+
+        UpdateLinks();
+        MarkChanged();
+    }
+
+    private async Task<string?> PickImageForDialogAsync()
+    {
+        var path = await PickImageFileAsync();
+        return path is null ? null : _appVm?.ImageService.Import(path);
+    }
+
+    private async Task PickImageForItemAsync(CardItemVm vm)
+    {
+        var source = await PickImageFileAsync();
+        if (source is null) return;
+        var imported = _appVm?.ImageService.Import(source);
+        if (imported is null) return;
+
+        vm.Model.Src = imported;
+        vm.Model.Title = string.IsNullOrWhiteSpace(vm.Model.Title)
+            ? System.IO.Path.GetFileName(source)
+            : vm.Model.Title;
+        vm.Refresh();
+        if (_controlsById.TryGetValue(vm.Id, out var ctl) && ctl is CardControl card)
+            card.ApplyState();
+        MarkChanged();
+    }
+
+    private async Task<string?> PickImageFileAsync()
+    {
+        var top = TopLevel.GetTopLevel(this);
+        if (top?.StorageProvider is null) return null;
+
+        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Выберите изображение",
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("Изображения")
+                {
+                    Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.webp", "*.svg" },
+                },
+            },
+        });
+
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    private void CreateCard(string type, Point at, bool blankImage = false)
+    {
+        if (_board == null) return;
+
+        var (w, h) = type switch
+        {
+            "note" => (240.0, 160.0),
+            "paragraph" => (320.0, 200.0),
+            "tome" => (260.0, 150.0),
+            "link" => (220.0, 100.0),
+            "image" => (220.0, 180.0),
+            "frame" => (400.0, 300.0),
+            _ => (240.0, 160.0),
+        };
+
+        var item = new CardItem
+        {
+            Id = "i" + Guid.NewGuid().ToString("N")[..8],
+            Type = type,
+            X = at.X - w / 2,
+            Y = at.Y - h / 2,
+            W = w,
+            H = h,
+            Title = type switch
+            {
+                "note" => "Новая заметка",
+                "paragraph" => "Новый абзац",
+                "tome" => "Новый том",
+                "link" => "Новая ссылка",
+                "image" => blankImage ? "" : "Изображение",
+                "frame" => "Область",
+                _ => "Карточка",
+            },
+            Content = type == "note" ? "Текст заметки…" : null,
+            Status = type == "note" ? "todo" : null,
+            Url = type == "link" ? "https://example.com" : null,
+            Tag = type switch
+            {
+                "note" => "тег",
+                "paragraph" => "абзац",
+                "link" => "ссылка",
+                _ => null,
+            },
+            CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            AutoSize = false,
+            Labels = new(),
+        };
+
+        if (type == "frame")
+            item.SetFrameColor(new FrameColor { Background = "#1A4C8DFF", Border = "#4c8dff" });
+
+        _board.Items.Add(item);
+        if (type == "frame") AddFrame(item);
+        else AddCard(item);
+
+        _selected.Clear();
+        _selected.Add(item.Id);
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+        UpdateLinks();
+        MarkChanged();
+
+        // Сразу открываем форму редактирования для текстовых карточек.
+        var vm = _vms.FirstOrDefault(v => v.Id == item.Id);
+        if (vm != null && type is "note" or "paragraph" or "link")
+            _ = EditItemAsync(vm);
+    }
+
+    private async Task AddImageAsync(Point at)
+    {
+        var source = await PickImageFileAsync();
+        if (source is null) return;
+        var imported = _appVm?.ImageService.Import(source);
+        if (imported is null) return;
+
+        if (_board == null) return;
+
+        var item = new CardItem
+        {
+            Id = "i" + Guid.NewGuid().ToString("N")[..8],
+            Type = "image",
+            X = at.X - 110,
+            Y = at.Y - 90,
+            W = 220,
+            H = 180,
+            Src = imported,
+            Title = System.IO.Path.GetFileName(source),
+            Tag = "",
+            CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            AutoSize = false,
+            Labels = new(),
+        };
+
+        _board.Items.Add(item);
+        AddCard(item);
+        _selected.Clear();
+        _selected.Add(item.Id);
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+        MarkChanged();
+    }
+
+    private async Task CreateTomeAsync(Point at)
+    {
+        if (_board == null || _appVm == null) return;
+
+        var id = "t" + Guid.NewGuid().ToString("N")[..8];
+        var title = "Новый том";
+        var filePath = _appVm.TomeService.Create(id, title, "", "markdown");
+
+        var item = new CardItem
+        {
+            Id = id,
+            Type = "tome",
+            X = at.X - 130,
+            Y = at.Y - 75,
+            W = 260,
+            H = 150,
+            Title = title,
+            Preview = "Пустой том — откройте редактор",
+            FilePath = filePath,
+            TomeType = "markdown",
+            Tag = "",
+            CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            AutoSize = false,
+            Labels = new(),
+        };
+
+        _board.Items.Add(item);
+        AddCard(item);
+        _selected.Clear();
+        _selected.Add(item.Id);
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+        MarkChanged();
+
+        var vm = _vms.FirstOrDefault(v => v.Id == item.Id);
+        if (vm != null) await OpenTomeAsync(vm);
+    }
+
+    private async Task OpenTomeAsync(CardItemVm vm)
+    {
+        if (_appVm == null) return;
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner == null) return;
+
+        if (string.IsNullOrWhiteSpace(vm.Model.FilePath))
+        {
+            var id = string.IsNullOrWhiteSpace(vm.Model.Id)
+                ? "t" + Guid.NewGuid().ToString("N")[..8]
+                : vm.Model.Id;
+            vm.Model.FilePath = _appVm.TomeService.Create(
+                id, vm.Model.Title ?? "Новый том", vm.Model.Content ?? "", vm.Model.TomeType ?? "markdown");
+            vm.Model.TomeType ??= "markdown";
+            MarkChanged();
+        }
+
+        var win = new TomeWindow(_appVm, vm.Model.FilePath!);
+        win.Saved += (_, e) =>
+        {
+            vm.Model.Title = e.Title;
+            vm.Model.Preview = Core.Services.TomeService.PlainText(e.Content, 220);
+            vm.Refresh();
+            if (_controlsById.TryGetValue(vm.Id, out var ctl) && ctl is CardControl card)
+                card.ApplyState();
+            MarkChanged();
+        };
+
+        await win.ShowDialog(owner);
+    }
+
+    public async Task RenameFrameAsync(CardItem frame)
+    {
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner == null) return;
+
+        var dlg = new RenamePromptDialog(frame.Title ?? "Область");
+        if (await dlg.ShowDialog<bool?>(owner) == true && !string.IsNullOrWhiteSpace(dlg.NewName))
+        {
+            frame.Title = dlg.NewName;
+            var vm = _vms.FirstOrDefault(v => v.Id == frame.Id);
+            vm?.Refresh();
+            MarkChanged();
+        }
+    }
+
+    public void DeleteItem(CardItem model)
+    {
+        if (_board == null) return;
+
+        if (model.Type == "frame")
+        {
+            var owner = TopLevel.GetTopLevel(this) as Window;
+            if (owner != null)
+            {
+                var dlg = new ConfirmDialog(
+                    "Удалить область?",
+                    "Содержимое области останется на доске, но сама область будет удалена.",
+                    "Удалить");
+                _ = ConfirmAndDeleteAsync(owner, dlg, model);
+                return;
+            }
+        }
+
+        DeleteItemSilent(model);
+    }
+
+    private async Task ConfirmAndDeleteAsync(Window owner, ConfirmDialog dlg, CardItem model)
+    {
+        if (await dlg.ShowDialog<bool?>(owner) == true)
+            DeleteItemSilent(model);
+    }
+
+    private void DeleteItemSilent(CardItem model)
+    {
+        if (_board == null) return;
+
+        _board.Items.Remove(model);
+        _board.Links.RemoveAll(l => l.From == model.Id || l.To == model.Id);
+        _selected.Remove(model.Id);
+
+        if (_controlsById.TryGetValue(model.Id, out var ctl))
+        {
+            _controlsById.Remove(model.Id);
+            (_cardsLayer.Children.Contains(ctl) ? _cardsLayer.Children : _framesLayer.Children).Remove(ctl);
+        }
+
+        var vm = _vms.FirstOrDefault(v => v.Id == model.Id);
+        if (vm != null) _vms.Remove(vm);
+
+        UpdateLinks();
+        NotifySelectionChanged();
+        MarkChanged();
+    }
+
+    public void DuplicateItem(CardItem model)
+    {
+        if (_board == null) return;
+
+        var clone = JsonSerializer.Deserialize<CardItem>(JsonSerializer.Serialize(model))!;
+        clone.Id = "i" + Guid.NewGuid().ToString("N")[..8];
+        clone.X += 24;
+        clone.Y += 24;
+        _board.Items.Add(clone);
+
+        if (clone.Type == "frame") AddFrame(clone);
+        else AddCard(clone);
+
+        _selected.Clear();
+        _selected.Add(clone.Id);
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+        UpdateLinks();
+        MarkChanged();
+    }
+
+    public void SelectAll()
+    {
+        if (_board == null) return;
+        _selected.Clear();
+        foreach (var item in _board.Items) _selected.Add(item.Id);
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+    }
+
+    public void ClearSelection()
+    {
+        _selected.Clear();
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+    }
+
+    public void DeleteSelection()
+    {
+        if (_board == null || _selected.Count == 0) return;
+        var ids = _selected.ToHashSet();
+        var items = _board.Items.Where(i => ids.Contains(i.Id)).ToList();
+        foreach (var item in items) DeleteItemSilent(item);
+        _selected.Clear();
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+    }
+
+    public void CopySelection()
+    {
+        if (_board == null) return;
+        _clipboard.Clear();
+        foreach (var item in _board.Items.Where(i => _selected.Contains(i.Id)))
+            _clipboard.Add(JsonSerializer.Deserialize<CardItem>(JsonSerializer.Serialize(item))!);
+    }
+
+    public void PasteClipboard()
+    {
+        if (_board == null || _clipboard.Count == 0) return;
+
+        _selected.Clear();
+        foreach (var source in _clipboard)
+        {
+            var clone = JsonSerializer.Deserialize<CardItem>(JsonSerializer.Serialize(source))!;
+            clone.Id = "i" + Guid.NewGuid().ToString("N")[..8];
+            clone.X += 30;
+            clone.Y += 30;
+            _board.Items.Add(clone);
+            if (clone.Type == "frame") AddFrame(clone);
+            else AddCard(clone);
+            _selected.Add(clone.Id);
+        }
+
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+        UpdateLinks();
+        MarkChanged();
+    }
+
+    public void DuplicateSelection()
+    {
+        CopySelection();
+        PasteClipboard();
+    }
+
+    public void FitToView()
+    {
+        if (_board == null) return;
+
+        var bounds = Bounds;
+        if (bounds.Width < 100 || bounds.Height < 100)
+            bounds = new Rect(0, 0, 1200, 700);
+
+        var items = _board.Items.Where(i => i.Type != "frame").ToList();
+        if (items.Count == 0)
+        {
+            _zoom = 1.0;
+            _offset = new Point(40, 40);
+            ApplyTransform();
+            return;
+        }
+
+        var minX = items.Min(i => i.X);
+        var minY = items.Min(i => i.Y);
+        var maxX = items.Max(i => i.X + i.W);
+        var maxY = items.Max(i => i.Y + i.H);
+        var bw = Math.Max(200, maxX - minX);
+        var bh = Math.Max(200, maxY - minY);
+
+        var sx = (bounds.Width - 100) / bw;
+        var sy = (bounds.Height - 100) / bh;
+        _zoom = Math.Max(0.15, Math.Min(1, Math.Min(sx, sy)));
+
+        var cx = (bounds.Width - bw * _zoom) / 2 - minX * _zoom;
+        var cy = (bounds.Height - bh * _zoom) / 2 - minY * _zoom;
+        _offset = new Point(cx, cy);
+
+        ApplyTransform();
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+
+        if (ctrl && e.Key == Key.S)
+        {
+            e.Handled = true;
+            SaveRequested?.Invoke(this, EventArgs.Empty);
+        }
+        else if (ctrl && e.Key == Key.A)
+        {
+            e.Handled = true;
+            SelectAll();
+        }
+        else if (ctrl && e.Key == Key.C)
+        {
+            e.Handled = true;
+            CopySelection();
+        }
+        else if (ctrl && e.Key == Key.V)
+        {
+            e.Handled = true;
+            PasteClipboard();
+        }
+        else if (ctrl && e.Key == Key.D)
+        {
+            e.Handled = true;
+            DuplicateSelection();
+        }
+        else if (ctrl && e.Key == Key.D0)
+        {
+            e.Handled = true;
+            ZoomReset();
+        }
+        else if (ctrl && e.Key == Key.D1)
+        {
+            e.Handled = true;
+            FitToView();
+        }
+        else if (ctrl && (e.Key == Key.OemPlus || e.Key == Key.Add))
+        {
+            e.Handled = true;
+            ZoomIn();
+        }
+        else if (ctrl && (e.Key == Key.OemMinus || e.Key == Key.Subtract))
+        {
+            e.Handled = true;
+            ZoomOut();
+        }
+        else if (e.Key == Key.Delete)
+        {
+            e.Handled = true;
+            DeleteSelection();
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            ClearSelection();
+        }
+        else if (!ctrl && !shift && e.Key == Key.F)
+        {
+            e.Handled = true;
+            FitToView();
+        }
+    }
+}

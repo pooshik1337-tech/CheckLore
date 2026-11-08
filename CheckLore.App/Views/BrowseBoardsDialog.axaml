@@ -1,0 +1,80 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CheckLore.App.ViewModels"
+        x:Class="CheckLore.App.Views.BrowseBoardsDialog"
+        Title="Обзор досок"
+        Width="620" Height="520"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True"
+        WindowDecorations="BorderOnly"
+        Background="{DynamicResource AppBg}">
+
+  <Border Background="{DynamicResource AppPanel}"
+          BorderBrush="{DynamicResource AppBorderSoft}"
+          BorderThickness="1">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="20">
+
+      <TextBlock Grid.Row="0" Text="Обзор досок"
+                 FontSize="15" FontWeight="SemiBold"
+                 Foreground="{DynamicResource AppText}"
+                 Margin="0,0,0,14"/>
+
+      <Border Grid.Row="1"
+              Background="{DynamicResource AppPanel2}"
+              BorderBrush="{DynamicResource AppBorderSoft}"
+              BorderThickness="1"
+              CornerRadius="4">
+        <ScrollViewer>
+          <ListBox x:Name="BoardsList"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   SelectionMode="Single">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:BoardRowVm">
+                <Border Padding="10,8"
+                        Background="Transparent"
+                        BorderBrush="{DynamicResource AppBorderSoft}"
+                        BorderThickness="0,0,0,1">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0">
+                      <TextBlock Text="{Binding Name}"
+                                 FontSize="13" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource AppText}"/>
+                      <TextBlock Text="{Binding Meta}"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource AppTextDim}"
+                                 Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                Spacing="6" VerticalAlignment="Center">
+                      <Button Content="Переименовать"
+                              Classes="menu-label" Padding="10,4"
+                              Tag="{Binding Id}"
+                              Click="OnRenameClick"/>
+                      <Button Content="Удалить"
+                              Classes="menu-label" Padding="10,4"
+                              Foreground="#ff6b6b"
+                              Tag="{Binding Id}"
+                              Click="OnDeleteClick"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </ScrollViewer>
+      </Border>
+
+      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8"
+                  HorizontalAlignment="Right" Margin="0,14,0,0">
+        <Button Content="+ Создать" Classes="welcome-btn"
+                Width="130" Height="32" Click="OnCreateClick"/>
+        <Button Content="Открыть" Classes="welcome-btn accent"
+                Width="130" Height="32" Click="OnOpenClick"/>
+        <Button Content="Закрыть" Classes="welcome-btn"
+                Width="100" Height="32" Click="OnCancel"/>
+      </StackPanel>
+
+    </Grid>
+  </Border>
+</Window>

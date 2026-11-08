@@ -1,0 +1,89 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CheckLore.App.ViewModels"
+        xmlns:views="using:CheckLore.App.Views"
+        x:Class="CheckLore.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="CheckLore"
+        Width="1400" Height="900"
+        MinWidth="800" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        WindowDecorations="None"
+        CanResize="True"
+        Background="{DynamicResource AppBg}">
+
+  <Grid RowDefinitions="32,26,*">
+
+    <Border Grid.Row="0" Classes="topbar"
+            PointerPressed="OnTopbarPointerPressed">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal"
+                    VerticalAlignment="Center" Margin="8,0,16,0"
+                    Spacing="6">
+          <TextBlock Text="◇" FontSize="16" Foreground="{DynamicResource AppAccent}"
+                     VerticalAlignment="Center"/>
+          <TextBlock Text="CheckLore" FontSize="12" FontWeight="SemiBold"
+                     Foreground="{DynamicResource AppText}"
+                     VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <TextBlock Grid.Column="1" Text="{Binding BoardInfo}"
+                   FontSize="12" Foreground="{DynamicResource AppTextDim}"
+                   VerticalAlignment="Center" Margin="8,0,0,0"/>
+
+        <Border Grid.Column="2"/>
+
+        <StackPanel Grid.Column="3" Orientation="Horizontal"
+                    VerticalAlignment="Stretch">
+          <Button Classes="wc-btn" Content="⚙" Click="OnSettingsClick" ToolTip.Tip="Настройки"/>
+          <Button Classes="wc-btn" Content="–" Click="OnMinimizeClick"/>
+          <Button Classes="wc-btn" Content="□" Click="OnMaximizeClick" Name="MaxButton"/>
+          <Button Classes="wc-btn close" Content="✕" Click="OnCloseClick"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Classes="menubar">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
+        <Button Classes="menu-label" Content="Карточка" Click="OnCardMenuClick"/>
+        <Button Classes="menu-label" Content="Файл" Click="OnFileMenuClick"/>
+        <Button Classes="menu-label" Content="Правка" Click="OnEditMenuClick"/>
+        <Button Classes="menu-label" Content="Вид" Click="OnViewMenuClick"/>
+        <Button Classes="menu-label" Content="Окно" Click="OnWindowMenuClick"/>
+        <Button Classes="menu-label" Content="Справка" Click="OnHelpMenuClick"/>
+      </StackPanel>
+    </Border>
+
+    <Grid Grid.Row="2">
+
+      <views:BoardView IsVisible="{Binding HasBoard}"/>
+
+      <Border Classes="welcome-overlay"
+              IsVisible="{Binding IsWelcomeVisible}">
+        <Border Classes="welcome-box">
+          <StackPanel Spacing="0">
+            <TextBlock Classes="welcome-mark" Text="◇"/>
+            <TextBlock Classes="welcome-title" Text="CheckLore"/>
+            <TextBlock Classes="welcome-sub" Text="Визуальная доска"/>
+
+            <StackPanel Spacing="8">
+              <Button Classes="welcome-btn accent" Content="Создать доску"
+                      Click="OnCreateBoardClick"/>
+              <Button Classes="welcome-btn" Content="Обзор досок"
+                      Click="OnBrowseBoardsClick"/>
+              <Button Classes="welcome-btn" Content="Продолжить с последней"
+                      Click="OnResumeLastClick"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Center" Margin="0,20,0,0">
+              <Button Classes="lang-btn" Content="RU" Click="OnRussianClick"/>
+              <Button Classes="lang-btn" Content="EN" Click="OnEnglishClick"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Border>
+
+    </Grid>
+  </Grid>
+</Window>

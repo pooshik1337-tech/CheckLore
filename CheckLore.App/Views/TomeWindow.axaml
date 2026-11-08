@@ -1,0 +1,124 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CheckLore.App.Views.TomeWindow"
+        Title="CheckLore — Том"
+        Width="1180" Height="780"
+        MinWidth="700" MinHeight="450"
+        WindowStartupLocation="CenterOwner"
+        WindowDecorations="None"
+        Background="{DynamicResource AppBg}">
+
+  <Grid RowDefinitions="40,Auto,*,26">
+
+    <!-- ШАПКА -->
+    <Border Grid.Row="0" Name="Topbar"
+            Background="{DynamicResource AppPanel}"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="0,0,0,1"
+            PointerPressed="OnTopbarPointerPressed">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="12,0,0,0">
+        <TextBlock Grid.Column="0" Text="📖" FontSize="16"
+                   VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <TextBox Grid.Column="1" Name="TitleBox"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Foreground="{DynamicResource AppText}"
+                 FontSize="14" FontWeight="SemiBold"
+                 VerticalAlignment="Center"
+                 Watermark="Название тома"/>
+        <TextBlock Grid.Column="2" Name="SaveStatus"
+                   Text=""
+                   FontSize="11"
+                   Foreground="{DynamicResource AppTextDim}"
+                   VerticalAlignment="Center"
+                   Margin="12,0"/>
+        <StackPanel Grid.Column="3" Orientation="Horizontal">
+          <Button Classes="wc-btn" Content="–" Click="OnMinimizeClick"/>
+          <Button Classes="wc-btn" Content="□" Click="OnMaximizeClick"/>
+          <Button Classes="wc-btn close" Content="✕" Click="OnCloseClick"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ПАНЕЛЬ ФОРМАТИРОВАНИЯ -->
+    <Border Grid.Row="1"
+            Background="{DynamicResource AppPanel2}"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="0,0,0,1"
+            Padding="10,5">
+      <WrapPanel Orientation="Horizontal">
+        <Button Classes="editor-btn" Content="H1" Click="OnH1Click" ToolTip.Tip="Заголовок 1"/>
+        <Button Classes="editor-btn" Content="H2" Click="OnH2Click" ToolTip.Tip="Заголовок 2"/>
+        <Button Classes="editor-btn" Content="H3" Click="OnH3Click" ToolTip.Tip="Заголовок 3"/>
+        <Border Classes="editor-sep"/>
+        <Button Classes="editor-btn" Content="B" FontWeight="Bold" Click="OnBoldClick" ToolTip.Tip="Жирный (Ctrl+B)"/>
+        <Button Classes="editor-btn" Content="I" FontStyle="Italic" Click="OnItalicClick" ToolTip.Tip="Курсив (Ctrl+I)"/>
+        <Button Classes="editor-btn" Content="S" Click="OnStrikeClick" ToolTip.Tip="Зачёркнутый"/>
+        <Button Classes="editor-btn" Content="`" FontFamily="Consolas" Click="OnCodeClick" ToolTip.Tip="Код"/>
+        <Border Classes="editor-sep"/>
+        <Button Classes="editor-btn" Content="• Список" Click="OnBulletClick"/>
+        <Button Classes="editor-btn" Content="1. Список" Click="OnNumberClick"/>
+        <Button Classes="editor-btn" Content="❝" Click="OnQuoteClick" ToolTip.Tip="Цитата"/>
+        <Border Classes="editor-sep"/>
+        <Button Classes="editor-btn" Content="🔗" Click="OnLinkClick" ToolTip.Tip="Ссылка"/>
+        <Button Classes="editor-btn" Content="—" Click="OnHrClick" ToolTip.Tip="Разделитель"/>
+        <Border Classes="editor-sep"/>
+        <Button Classes="editor-btn" Content="💾 Сохранить" Click="OnSaveClick"/>
+      </WrapPanel>
+    </Border>
+
+    <!-- РЕДАКТОР + ПРЕВЬЮ -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,6,*">
+      <Grid Grid.Column="0" RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
+                BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
+                Padding="16,4">
+          <TextBlock Text="MARKDOWN" FontSize="10" FontWeight="Bold"
+                     Foreground="{DynamicResource AppTextDim}"/>
+        </Border>
+        <TextBox Grid.Row="1" Name="EditorBox"
+                 AcceptsReturn="True"
+                 AcceptsTab="True"
+                 TextWrapping="Wrap"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Foreground="{DynamicResource AppText}"
+                 FontFamily="Cascadia Code, Consolas, monospace"
+                 FontSize="14"
+                 Padding="40,30"
+                 VerticalContentAlignment="Top"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+      </Grid>
+
+      <GridSplitter Grid.Column="1" Background="{DynamicResource AppBorder}"
+                    ResizeDirection="Columns"/>
+
+      <Grid Grid.Column="2" RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
+                BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
+                Padding="16,4">
+          <TextBlock Text="ПРЕВЬЮ" FontSize="10" FontWeight="Bold"
+                     Foreground="{DynamicResource AppTextDim}"/>
+        </Border>
+        <ScrollViewer Grid.Row="1">
+          <StackPanel Name="PreviewPanel" Margin="28,24" Spacing="10"/>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <!-- СТАТУС -->
+    <Border Grid.Row="3" Background="{DynamicResource AppPanel}"
+            BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,1,0,0"
+            Padding="12,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0" Name="StatsText" Text=""
+                   FontSize="11" Foreground="{DynamicResource AppTextDim}"
+                   VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" Text="Ctrl+S — сохранить"
+                   FontSize="11" Foreground="{DynamicResource AppTextFaint}"
+                   VerticalAlignment="Center"/>
+      </Grid>
+    </Border>
+
+  </Grid>
+</Window>

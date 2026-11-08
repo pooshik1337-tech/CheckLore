@@ -1,0 +1,46 @@
+﻿<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:CheckLore.App.Converters"
+             x:Class="CheckLore.App.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.Resources>
+    <!-- Базовые цвета темы (значения по умолчанию — тёмная тема).
+         ThemeService перезаписывает их при запуске и при смене темы. -->
+    <SolidColorBrush x:Key="AppBg">#323232</SolidColorBrush>
+    <SolidColorBrush x:Key="AppPanel">#2b2b2b</SolidColorBrush>
+    <SolidColorBrush x:Key="AppPanel2">#252525</SolidColorBrush>
+    <SolidColorBrush x:Key="AppPanel3">#1e1e1e</SolidColorBrush>
+    <SolidColorBrush x:Key="AppBorder">#1a1a1a</SolidColorBrush>
+    <SolidColorBrush x:Key="AppBorderSoft">#3a3a3a</SolidColorBrush>
+    <SolidColorBrush x:Key="AppText">#d6d6d6</SolidColorBrush>
+    <SolidColorBrush x:Key="AppTextDim">#8a8a8a</SolidColorBrush>
+    <SolidColorBrush x:Key="AppTextFaint">#5c5c5c</SolidColorBrush>
+    <SolidColorBrush x:Key="AppAccent">#4c8dff</SolidColorBrush>
+    <SolidColorBrush x:Key="AppAccentDim">#2a4d8f</SolidColorBrush>
+    <SolidColorBrush x:Key="AppBoardBg">#404040</SolidColorBrush>
+    <SolidColorBrush x:Key="AppBoardGrid">#484848</SolidColorBrush>
+    <SolidColorBrush x:Key="AppNoteBg">#4a4433</SolidColorBrush>
+    <SolidColorBrush x:Key="AppNoteBd">#6a6148</SolidColorBrush>
+    <SolidColorBrush x:Key="AppParBg">#354450</SolidColorBrush>
+    <SolidColorBrush x:Key="AppParBd">#4a5f70</SolidColorBrush>
+    <SolidColorBrush x:Key="AppTomeBg">#403652</SolidColorBrush>
+    <SolidColorBrush x:Key="AppTomeBd">#5a4b75</SolidColorBrush>
+    <SolidColorBrush x:Key="AppLinkBg">#2d4348</SolidColorBrush>
+    <SolidColorBrush x:Key="AppLinkBd">#405b62</SolidColorBrush>
+    <SolidColorBrush x:Key="AppImgBg">#363636</SolidColorBrush>
+    <SolidColorBrush x:Key="AppDanger">#ff6b6b</SolidColorBrush>
+    <SolidColorBrush x:Key="AppSuccess">#51cf66</SolidColorBrush>
+    <SolidColorBrush x:Key="AppWarning">#ffd43b</SolidColorBrush>
+
+    <conv:TypeEqualsConverter x:Key="TypeEq"/>
+    <conv:StatusToColorConverter x:Key="StatusColor"/>
+    <conv:StatusToLabelConverter x:Key="StatusLabel"/>
+    <conv:StringNotEmptyConverter x:Key="NotEmpty"/>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://CheckLore.App/Styles/AppStyles.axaml"/>
+  </Application.Styles>
+</Application>

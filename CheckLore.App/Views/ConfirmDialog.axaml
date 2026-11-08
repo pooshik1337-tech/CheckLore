@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CheckLore.App.Views.ConfirmDialog"
+        Title="Подтверждение"
+        Width="440" Height="210"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        WindowDecorations="BorderOnly"
+        Background="{DynamicResource AppBg}">
+
+  <Border Background="{DynamicResource AppPanel}"
+          BorderBrush="{DynamicResource AppBorderSoft}"
+          BorderThickness="1">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="22">
+
+      <TextBlock Grid.Row="0" x:Name="TitleText"
+                 Text="Подтверждение"
+                 FontSize="15" FontWeight="SemiBold"
+                 Foreground="{DynamicResource AppText}"/>
+
+      <TextBlock Grid.Row="1" x:Name="MessageText"
+                 Text=""
+                 FontSize="12"
+                 Foreground="{DynamicResource AppTextDim}"
+                 TextWrapping="Wrap"
+                 Margin="0,12,0,0"
+                 VerticalAlignment="Top"/>
+
+      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8"
+                  HorizontalAlignment="Right">
+        <Button Content="Отмена" Classes="welcome-btn" Width="110" Height="32"
+                Click="OnCancel"/>
+        <Button x:Name="ConfirmButton" Content="OK"
+                Classes="welcome-btn accent" Width="120" Height="32"
+                Click="OnConfirm"/>
+      </StackPanel>
+
+    </Grid>
+  </Border>
+</Window>

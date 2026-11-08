@@ -1,0 +1,24 @@
+# Сборка .NET
+bin/
+obj/
+publish/
+dist/
+
+# Эталон Electron (большой, не часть C#-проекта)
+CheckLoreZERO/
+_reference/
+
+# Инструменты: результаты сборки
+tools/**/bin/
+tools/**/obj/
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Временные файлы
+*.tmp
+*.log

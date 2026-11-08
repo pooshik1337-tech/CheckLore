@@ -1,0 +1,56 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CheckLore.App.ViewModels"
+             xmlns:views="using:CheckLore.App.Views"
+             x:Class="CheckLore.App.Views.BoardView"
+             x:DataType="vm:MainWindowViewModel">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <Border Grid.Row="0"
+            Background="{DynamicResource AppPanel}"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="0,0,0,1"
+            Padding="12,6">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12"
+                    VerticalAlignment="Center">
+          <TextBlock Text="{Binding CurrentBoard.Name}"
+                     FontSize="14" FontWeight="SemiBold"
+                     Foreground="{DynamicResource AppText}"/>
+          <TextBlock Text="{Binding CurrentBoard.Items.Count, StringFormat='{}{0} карточек'}"
+                     FontSize="11"
+                     Foreground="{DynamicResource AppTextDim}"
+                     VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding StatusText}"
+                     FontSize="11"
+                     Foreground="{DynamicResource AppAccent}"
+                     VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <Button Content="💾 Сохранить" Classes="menu-label" Click="OnSaveClick"/>
+          <Button Content="Сменить доску" Classes="menu-label" Click="OnSwitchBoardClick"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <views:BoardCanvas Grid.Row="1" Name="CanvasCtl"/>
+
+    <Border Grid.Row="2"
+            Background="{DynamicResource AppPanel}"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="0,1,0,0"
+            Padding="12,4">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding CurrentBoardId, StringFormat='ID: {0}'}"
+                   FontSize="11"
+                   Foreground="{DynamicResource AppTextDim}"/>
+        <TextBlock Grid.Column="1"
+                   Text="Ctrl+S — сохранить · Ctrl+колесо — масштаб · ПКМ — меню"
+                   FontSize="11"
+                   Foreground="{DynamicResource AppTextFaint}"/>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

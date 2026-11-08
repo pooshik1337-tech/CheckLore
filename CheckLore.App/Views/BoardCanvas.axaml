@@ -1,0 +1,47 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:CheckLore.App.Views"
+             x:Class="CheckLore.App.Views.BoardCanvas">
+
+  <Grid Name="Root"
+        Background="{DynamicResource AppBg}"
+        ClipToBounds="True">
+
+    <Border Name="BoardSurface"
+            Background="{DynamicResource AppBoardBg}"
+            BorderBrush="{DynamicResource AppBorderSoft}"
+            BorderThickness="1"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            RenderTransformOrigin="0,0">
+      <Grid>
+        <views:BoardGrid Name="GridLayer"
+                         GridBrush="{DynamicResource AppBoardGrid}"
+                         IsHitTestVisible="False"/>
+        <Canvas Name="CanvasRoot" Background="Transparent">
+          <Canvas Name="FramesLayer"/>
+          <views:LinksLayer Name="LinksLayerEl" IsHitTestVisible="False"/>
+          <Canvas Name="CardsLayer"/>
+        </Canvas>
+      </Grid>
+    </Border>
+
+    <Canvas Name="OverlayCanvas" Background="Transparent" IsHitTestVisible="False">
+      <Border Name="MarqueeRect"
+              Background="#204c8dff"
+              BorderBrush="{DynamicResource AppAccent}"
+              BorderThickness="1"
+              IsVisible="False"/>
+    </Canvas>
+
+    <Border Background="#aa000000" CornerRadius="3"
+            Padding="8,4"
+            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            Margin="0,0,12,12"
+            IsHitTestVisible="False">
+      <TextBlock Name="ZoomLabel" Text="100%"
+                 FontSize="11" Foreground="White"/>
+    </Border>
+
+  </Grid>
+</UserControl>

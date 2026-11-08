@@ -1,0 +1,210 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CheckLore.App.ViewModels"
+             x:Class="CheckLore.App.Views.CardControl"
+             x:DataType="vm:CardItemVm">
+
+  <UserControl.Styles>
+    <Style Selector="Border#CardRoot">
+      <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="ClipToBounds" Value="True"/>
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="UserControl.type-note Border#CardRoot">
+      <Setter Property="Background" Value="{DynamicResource AppNoteBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppNoteBd}"/>
+    </Style>
+    <Style Selector="UserControl.type-paragraph Border#CardRoot">
+      <Setter Property="Background" Value="{DynamicResource AppParBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppParBd}"/>
+    </Style>
+    <Style Selector="UserControl.type-tome Border#CardRoot">
+      <Setter Property="Background" Value="{DynamicResource AppTomeBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppTomeBd}"/>
+    </Style>
+    <Style Selector="UserControl.type-link Border#CardRoot">
+      <Setter Property="Background" Value="{DynamicResource AppLinkBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppLinkBd}"/>
+    </Style>
+    <Style Selector="UserControl.type-image Border#CardRoot">
+      <Setter Property="Background" Value="{DynamicResource AppImgBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
+    </Style>
+    <Style Selector="UserControl.selected Border#CardRoot">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="BoxShadow" Value="0 0 0 2 #554c8dff, 0 4 14 0 #55000000"/>
+    </Style>
+
+    <Style Selector="TextBlock.card-head">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+      <Setter Property="TextAlignment" Value="Center"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="Margin" Value="0,2,0,6"/>
+      <Setter Property="Padding" Value="0,0,0,5"/>
+    </Style>
+    <Style Selector="TextBlock.card-body">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+      <Setter Property="Opacity" Value="0.92"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="LineHeight" Value="17"/>
+      <Setter Property="MaxLines" Value="6"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style Selector="TextBlock.card-meta">
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppTextFaint}"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style Selector="Border.card-tag">
+      <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Padding" Value="5,1"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="Margin" Value="0,0,0,5"/>
+    </Style>
+    <Style Selector="Border.card-tag TextBlock">
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Padding" Value="5,2"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Border Name="CardRoot"
+          Width="{Binding W}"
+          Height="{Binding H}"
+          Padding="9,7"
+          HorizontalAlignment="Left"
+          VerticalAlignment="Top"
+          Opacity="{Binding CardOpacity}">
+    <Grid>
+
+      <!-- ЗАМЕТКА -->
+      <Grid IsVisible="{Binding IsNote}" RowDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Grid.Row="0" Classes="card-head" Text="{Binding Title}"
+                   IsVisible="{Binding HasTitle}"/>
+        <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}">
+          <TextBlock Text="{Binding Tag}"/>
+        </Border>
+        <TextBlock Grid.Row="2" Classes="card-body" Text="{Binding Content}"
+                   IsVisible="{Binding HasContent}"/>
+        <TextBlock Grid.Row="3" Classes="card-meta" Text="{Binding MetaText}"
+                   IsVisible="{Binding HasMeta}"/>
+      </Grid>
+
+      <!-- АБЗАЦ -->
+      <Grid IsVisible="{Binding IsParagraph}" RowDefinitions="Auto,Auto,*">
+        <TextBlock Grid.Row="0" Classes="card-head" Text="{Binding Title}"
+                   FontSize="14" IsVisible="{Binding HasTitle}"/>
+        <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}">
+          <TextBlock Text="{Binding Tag}"/>
+        </Border>
+        <TextBlock Grid.Row="2" Classes="card-body" Text="{Binding Content}"
+                   IsVisible="{Binding HasContent}"/>
+      </Grid>
+
+      <!-- ТОМ -->
+      <Grid IsVisible="{Binding IsTome}" RowDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Grid.Row="0" Classes="card-head" Text="{Binding Title}"
+                   IsVisible="{Binding HasTitle}"/>
+        <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}">
+          <TextBlock Text="{Binding Tag}"/>
+        </Border>
+        <TextBlock Grid.Row="2" Classes="card-body" Text="{Binding Preview}"
+                   IsVisible="{Binding HasPreview}"/>
+        <TextBlock Grid.Row="3" Classes="card-meta" Text="Двойной клик — открыть редактор"/>
+      </Grid>
+
+      <!-- ССЫЛКА -->
+      <Grid IsVisible="{Binding IsLink}" RowDefinitions="Auto,Auto,*">
+        <TextBlock Grid.Row="0" Classes="card-head" Text="{Binding Title}"
+                   IsVisible="{Binding HasTitle}"/>
+        <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}">
+          <TextBlock Text="{Binding Tag}"/>
+        </Border>
+        <TextBlock Grid.Row="2" Classes="card-body" Text="{Binding Url}"
+                   Foreground="{DynamicResource AppAccent}" IsVisible="{Binding HasUrl}"/>
+      </Grid>
+
+      <!-- ИЗОБРАЖЕНИЕ -->
+      <Grid IsVisible="{Binding IsImage}">
+        <Image Source="{Binding ImageSource}" Stretch="Uniform"
+               Margin="0,0,0,16" IsVisible="{Binding HasImage}"/>
+
+        <StackPanel IsVisible="{Binding IsBlankImage}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Spacing="8" Opacity="0.7">
+          <TextBlock Text="🖼" FontSize="34" HorizontalAlignment="Center"
+                     Foreground="{DynamicResource AppTextDim}"/>
+          <TextBlock Text="Двойной клик — выбрать изображение"
+                     FontSize="11" Foreground="{DynamicResource AppTextDim}"
+                     TextWrapping="Wrap" TextAlignment="Center"/>
+        </StackPanel>
+
+        <Border Classes="card-tag" IsVisible="{Binding HasTag}"
+                HorizontalAlignment="Left" VerticalAlignment="Top">
+          <TextBlock Text="{Binding Tag}"/>
+        </Border>
+
+        <TextBlock Text="{Binding Title}" IsVisible="{Binding HasTitle}"
+                   FontSize="12" FontWeight="SemiBold"
+                   Foreground="{DynamicResource AppText}"
+                   HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                   TextTrimming="CharacterEllipsis" Margin="0,0,0,2"/>
+      </Grid>
+
+      <!-- СТАТУС -->
+      <Border Classes="badge" IsVisible="{Binding HasStatus}"
+              Background="{Binding StatusBrush}"
+              HorizontalAlignment="Right" VerticalAlignment="Top"
+              Margin="0,-7,-9,0">
+        <TextBlock Text="{Binding StatusLabel}" FontSize="9" FontWeight="Bold"
+                   Foreground="White"/>
+      </Border>
+
+      <!-- МЕТКИ -->
+      <Border IsVisible="{Binding HasLabels}"
+              Background="#CC000000" CornerRadius="2" Padding="4,1"
+              HorizontalAlignment="Left" VerticalAlignment="Top"
+              Margin="-9,-7,0,0">
+        <TextBlock Text="{Binding LabelsText}" FontSize="9" FontWeight="Bold"
+                   Foreground="White"/>
+      </Border>
+
+      <!-- ВЛОЖЕНИЯ -->
+      <Border IsVisible="{Binding HasAttachments}"
+              Background="#AA000000" CornerRadius="2" Padding="4,1"
+              HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Margin="0,0,0,0">
+        <TextBlock Text="{Binding AttachmentText}" FontSize="9"
+                   Foreground="White"/>
+      </Border>
+
+      <!-- РЕСАЙЗ -->
+      <Border Name="ResizeHandle"
+              Width="12" Height="12"
+              HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Background="Transparent" Cursor="BottomRightCorner"
+              Margin="0,0,-9,-7">
+        <Path Data="M 0,12 L 12,12 L 12,0 Z"
+              Fill="{DynamicResource AppTextDim}" Opacity="0.7"
+              HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+      </Border>
+
+    </Grid>
+  </Border>
+</UserControl>
