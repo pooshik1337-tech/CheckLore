@@ -478,6 +478,7 @@ public partial class TomeWindow : Window
             var content = new Grid
             {
                 ColumnDefinitions = ColumnDefinitions.Parse("Auto,Auto,*,Auto,Auto,Auto"),
+                Background = Brushes.Transparent,
                 Children = { grip, cb, textStack, descBtn, starBtn, del }
             };
             Grid.SetColumn(grip, 0); Grid.SetColumn(cb, 1); Grid.SetColumn(textStack, 2);
