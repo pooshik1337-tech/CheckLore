@@ -160,18 +160,22 @@
 
         <Border Grid.Row="1" Grid.ColumnSpan="3" Padding="12,6" Background="{DynamicResource AppPanel}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1">
-          <StackPanel Orientation="Horizontal" Spacing="14">
-            <ProgressBar Name="ChecklistBar" Minimum="0" Maximum="100" Value="0" Height="6" Width="180"
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ProgressBar Name="ChecklistBar" Minimum="0" Maximum="100" Value="0" Height="6" Width="160"
                          Foreground="{DynamicResource AppAccent}" Background="{DynamicResource AppPanel3}"
-                         VerticalAlignment="Center"/>
-            <CheckBox Name="FilterDoneOnly" Content="Только отмеченные" FontSize="12"/>
-            <CheckBox Name="FilterUndoneOnly" Content="Только не отмеченные" FontSize="12"/>
-            <CheckBox Name="FilterStarOnly" Content="Только со звёздочкой" FontSize="12"/>
-            <CheckBox Name="FilterNoStarOnly" Content="Только без звёздочки" FontSize="12"/>
+                         VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <Button Name="FilterDoneOnlyBtn" Classes="tb-btn" Content="✓" MinWidth="28" Height="26" Padding="0"
+                    ToolTip.Tip="Только выполненные"/>
+            <Button Name="FilterUndoneOnlyBtn" Classes="tb-btn" Content="○" MinWidth="28" Height="26" Padding="0"
+                    ToolTip.Tip="Только невыполненные"/>
+            <Button Name="FilterStarOnlyBtn" Classes="tb-btn" Content="★" MinWidth="28" Height="26" Padding="0"
+                    ToolTip.Tip="Только важные"/>
+            <Button Name="FilterNoStarOnlyBtn" Classes="tb-btn" Content="☆" MinWidth="28" Height="26" Padding="0"
+                    ToolTip.Tip="Только неважные"/>
           </StackPanel>
         </Border>
 
-        <ScrollViewer Grid.Row="2" Grid.Column="0" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Name="ChecklistScroll" Grid.Row="2" Grid.Column="0" VerticalScrollBarVisibility="Auto">
           <StackPanel Name="ChecklistList" Margin="16,12" Spacing="6"/>
         </ScrollViewer>
 
@@ -202,6 +206,9 @@
                    Foreground="{DynamicResource AppTextFaint}" VerticalAlignment="Center"/>
       </Grid>
     </Border>
+
+    <!-- Оверлей для перетаскивания задач по всему окну -->
+    <Canvas Name="DragOverlay" Grid.RowSpan="3" IsHitTestVisible="False" ZIndex="999"/>
 
   </Grid>
 </Window>

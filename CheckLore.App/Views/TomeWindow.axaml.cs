@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -67,10 +68,11 @@ public partial class TomeWindow : Window
         _previewTimer.Tick += (_, _) => { _previewTimer.Stop(); UpdateMarkdownPreview(); };
         _taskSwayTimer.Tick += (_, _) =>
         {
-            _taskSwayAngle += (_taskSwayTarget - _taskSwayAngle) * 0.18;
-            _taskSwayTarget *= 0.82;
-            if (_taskDragRotate != null) _taskDragRotate.Angle = _taskSwayAngle;
-            if (Math.Abs(_taskSwayAngle) < 0.05 && Math.Abs(_taskSwayTarget) < 0.05 && !_taskDragging)
+            _taskSwayAngle += (_taskSwayTarget - _taskSwayAngle) * 0.2;
+            _taskSwayTarget *= 0.84;
+            if (_taskDragGhost?.RenderTransform is TransformGroup tg)
+                foreach (var t in tg.Children.OfType<RotateTransform>()) t.Angle = _taskSwayAngle;
+            if (Math.Abs(_taskSwayAngle) < 0.04 && Math.Abs(_taskSwayTarget) < 0.04 && !_taskDragging)
                 _taskSwayTimer.Stop();
         };
 
@@ -95,20 +97,24 @@ public partial class TomeWindow : Window
         };
         if (TaskSearchBox != null)
             TaskSearchBox.TextChanged += (_, _) => { if (!_loading && _tomeType == "checklist") { _loading = true; try { RenderChecklistUi(); } finally { _loading = false; } } };
-        void WireFilter(CheckBox? box, CheckBox? opposite)
+
+        void WireFilterBtn(Button? btn, Func<bool> get, Action<bool> set, Func<bool> getOpp, Action<bool> setOpp)
         {
-            if (box == null) return;
-            box.IsCheckedChanged += (_, _) =>
+            if (btn == null) return;
+            btn.Click += (_, _) =>
             {
                 if (_loading) return;
-                if (box.IsChecked == true && opposite != null) { _loading = true; try { opposite.IsChecked = false; } finally { _loading = false; } }
+                set(!get());
+                if (get() && getOpp()) setOpp(false);
+                UpdateFilterBtnStyles();
                 if (_tomeType == "checklist") { _loading = true; try { RenderChecklistUi(); } finally { _loading = false; } }
             };
         }
-        WireFilter(FilterDoneOnly, FilterUndoneOnly);
-        WireFilter(FilterUndoneOnly, FilterDoneOnly);
-        WireFilter(FilterStarOnly, FilterNoStarOnly);
-        WireFilter(FilterNoStarOnly, FilterStarOnly);
+        WireFilterBtn(FilterDoneOnlyBtn, () => _filterDoneOnly, v => _filterDoneOnly = v, () => _filterUndoneOnly, v => _filterUndoneOnly = v);
+        WireFilterBtn(FilterUndoneOnlyBtn, () => _filterUndoneOnly, v => _filterUndoneOnly = v, () => _filterDoneOnly, v => _filterDoneOnly = v);
+        WireFilterBtn(FilterStarOnlyBtn, () => _filterStarOnly, v => _filterStarOnly = v, () => _filterNoStarOnly, v => _filterNoStarOnly = v);
+        WireFilterBtn(FilterNoStarOnlyBtn, () => _filterNoStarOnly, v => _filterNoStarOnly = v, () => _filterStarOnly, v => _filterStarOnly = v);
+        UpdateFilterBtnStyles();
         ModeBox.SelectionChanged += (_, _) =>
         {
             if (_loading) return;
@@ -213,24 +219,31 @@ public partial class TomeWindow : Window
         public bool Done;
         public bool Star;
         public string Text = "";
+        public string Description = "";
     }
 
     private List<ChecklistItem> _checklist = new();
     private int _taskSelected = -1;
+
+    // filter toggles (icon buttons)
+    private bool _filterDoneOnly, _filterUndoneOnly, _filterStarOnly, _filterNoStarOnly;
+
+    // free drag (ghost overlay)
     private Point _taskDragStart;
     private bool _taskDragging;
     private int _taskDragIndex = -1;
     private Border? _taskDragRow;
-    private TranslateTransform? _taskDragTranslate;
-    private RotateTransform? _taskDragRotate;
+    private Border? _taskDragGhost;
     private readonly DispatcherTimer _taskSwayTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private double _taskSwayAngle;
     private double _taskSwayTarget;
     private double _taskDragLastX;
+    private bool _taskDragOverDelete;
 
     private static List<ChecklistItem> ParseChecklist(string text)
     {
         var list = new List<ChecklistItem>();
+        ChecklistItem? current = null;
         foreach (var raw in (text ?? "").Replace("\r\n", "\n").Split('\n'))
         {
             if (string.IsNullOrWhiteSpace(raw)) continue;
@@ -240,21 +253,51 @@ public partial class TomeWindow : Window
             { done = true; isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
             else if (t.StartsWith("- [ ]", StringComparison.Ordinal) || t.StartsWith("* [ ]", StringComparison.Ordinal))
             { done = false; isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
-            else
-                t = t.TrimStart('-', '*', ' ').Trim();
 
-            var star = false;
-            if (t.StartsWith("★") || t.StartsWith("⭐")) { star = true; t = t[1..].TrimStart(); }
-            else if (t.StartsWith("[*]") || t.StartsWith("[!]")) { star = true; t = t[3..].TrimStart(); }
+            if (isTask)
+            {
+                var star = false;
+                if (t.StartsWith("★") || t.StartsWith("⭐")) { star = true; t = t[1..].TrimStart(); }
+                else if (t.StartsWith("[*]") || t.StartsWith("[!]")) { star = true; t = t[3..].TrimStart(); }
+                current = new ChecklistItem { Done = done, Star = star, Text = t };
+                list.Add(current);
+                continue;
+            }
 
-            if (!isTask && string.IsNullOrWhiteSpace(t) && !star) continue;
-            list.Add(new ChecklistItem { Done = done, Star = star, Text = t });
+            // indented non-task line after a task = description
+            if (current != null && raw.Length > 0 && char.IsWhiteSpace(raw[0]))
+            {
+                var desc = raw.Trim();
+                if (desc.StartsWith(">")) desc = desc[1..].TrimStart();
+                if (desc.Length > 0)
+                    current.Description = string.IsNullOrEmpty(current.Description) ? desc : current.Description + "\n" + desc;
+                continue;
+            }
+
+            // plain line fallback (backward compat)
+            t = raw.TrimStart('-', '*', ' ').Trim();
+            if (t.Length == 0) continue;
+            var starFb = false;
+            if (t.StartsWith("★") || t.StartsWith("⭐")) { starFb = true; t = t[1..].TrimStart(); }
+            current = new ChecklistItem { Done = false, Star = starFb, Text = t };
+            list.Add(current);
         }
         return list;
     }
 
     private string BuildChecklistText() =>
-        string.Join("\n", _checklist.Select(i => (i.Done ? "- [x] " : "- [ ] ") + (i.Star ? "★ " : "") + i.Text));
+        string.Join("\n", _checklist.Select(i =>
+        {
+            var line = (i.Done ? "- [x] " : "- [ ] ") + (i.Star ? "★ " : "") + i.Text;
+            if (!string.IsNullOrWhiteSpace(i.Description))
+            {
+                var descLines = i.Description.Replace("\r\n", "\n").Split('\n')
+                    .Where(l => !string.IsNullOrWhiteSpace(l))
+                    .Select(l => "  " + l.Trim());
+                line += "\n" + string.Join("\n", descLines);
+            }
+            return line;
+        }));
 
     private int TaskSortKey(ChecklistItem i, int index)
     {
@@ -263,13 +306,35 @@ public partial class TomeWindow : Window
         return doneRank * 100000 + starRank * 10000 + index;
     }
 
+    private void UpdateFilterBtnStyles()
+    {
+        void Style(Button? btn, bool on)
+        {
+            if (btn == null) return;
+            if (on)
+            {
+                btn.Background = Brush("AppAccent", "#4c8dff");
+                btn.Foreground = Brushes.White;
+            }
+            else
+            {
+                btn.Background = Brushes.Transparent;
+                btn.Foreground = Brush("AppTextDim", "#9a9a9a");
+            }
+        }
+        Style(FilterDoneOnlyBtn, _filterDoneOnly);
+        Style(FilterUndoneOnlyBtn, _filterUndoneOnly);
+        Style(FilterStarOnlyBtn, _filterStarOnly);
+        Style(FilterNoStarOnlyBtn, _filterNoStarOnly);
+    }
+
     private List<int> VisibleTaskIndices()
     {
         var q = (TaskSearchBox?.Text ?? "").Trim().ToLowerInvariant();
-        var doneOnly = FilterDoneOnly?.IsChecked == true;
-        var undoneOnly = FilterUndoneOnly?.IsChecked == true;
-        var starOnly = FilterStarOnly?.IsChecked == true;
-        var noStarOnly = FilterNoStarOnly?.IsChecked == true;
+        var doneOnly = _filterDoneOnly;
+        var undoneOnly = _filterUndoneOnly;
+        var starOnly = _filterStarOnly;
+        var noStarOnly = _filterNoStarOnly;
 
         return Enumerable.Range(0, _checklist.Count)
             .Where(i =>
@@ -306,6 +371,13 @@ public partial class TomeWindow : Window
         }
     }
 
+    private static string OneLine(string? s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return "";
+        var t = s.Replace("\r\n", " ").Replace('\n', ' ').Trim();
+        return t.Length > 90 ? t[..90] + "…" : t;
+    }
+
     private void RenderChecklistUi()
     {
         if (ChecklistList == null) return;
@@ -324,7 +396,7 @@ public partial class TomeWindow : Window
             var item = _checklist[index];
             var selected = index == _taskSelected;
 
-            var cb = new CheckBox { IsChecked = item.Done, VerticalAlignment = VerticalAlignment.Center };
+            var cb = new CheckBox { IsChecked = item.Done, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
             cb.IsCheckedChanged += (_, _) =>
             {
                 if (_loading || index >= _checklist.Count) return;
@@ -339,9 +411,9 @@ public partial class TomeWindow : Window
                 Classes = { "tb-btn" },
                 MinWidth = 28, Height = 26, Padding = new Thickness(0),
                 Foreground = item.Star ? new SolidColorBrush(Color.Parse("#f59e0b")) : Brush("AppTextDim", "#8a8a8a"),
-                VerticalAlignment = VerticalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Top,
             };
-            ToolTip.SetTip(starBtn, "Важная задача (вверху списка)");
+            ToolTip.SetTip(starBtn, "Важно");
             starBtn.Click += (_, _) =>
             {
                 if (_loading || index >= _checklist.Count) return;
@@ -350,7 +422,8 @@ public partial class TomeWindow : Window
                 UpdateTaskDetails(); MarkDirty(); UpdateStats();
             };
 
-            var tb = new TextBlock
+            var textStack = new StackPanel { Spacing = 2, Margin = new Thickness(4, 0), IsHitTestVisible = false };
+            textStack.Children.Add(new TextBlock
             {
                 Text = string.IsNullOrWhiteSpace(item.Text) ? "…" : item.Text,
                 FontSize = 14,
@@ -358,16 +431,33 @@ public partial class TomeWindow : Window
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextDecorations = item.Done ? TextDecorations.Strikethrough : null,
-                Margin = new Thickness(4, 0),
+            });
+            if (!string.IsNullOrWhiteSpace(item.Description))
+                textStack.Children.Add(new TextBlock
+                {
+                    Text = OneLine(item.Description),
+                    FontSize = 11,
+                    Foreground = Brush("AppTextFaint", "#6a6a6a"),
+                    TextWrapping = TextWrapping.NoWrap,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                });
+
+            var descBtn = new Button
+            {
+                Content = "≡", Classes = { "tb-btn" },
+                MinWidth = 28, Height = 26, Padding = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Top,
             };
+            ToolTip.SetTip(descBtn, "Описание");
+            descBtn.Click += async (_, _) => await EditTaskDescriptionAsync(index);
 
             var del = new Button
             {
                 Content = "✕", Classes = { "tb-btn" },
                 MinWidth = 28, Height = 26, Padding = new Thickness(0),
-                VerticalAlignment = VerticalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Top,
             };
-            ToolTip.SetTip(del, "Удалить задачу");
+            ToolTip.SetTip(del, "Удалить");
             del.Click += (_, _) =>
             {
                 if (index >= _checklist.Count) return;
@@ -381,17 +471,17 @@ public partial class TomeWindow : Window
             var grip = new TextBlock
             {
                 Text = "⋮⋮", Foreground = Brush("AppTextFaint", "#5c5c5c"),
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0),
-                Cursor = new Cursor(StandardCursorType.SizeAll),
+                VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 6, 0),
+                IsHitTestVisible = false,
             };
 
             var content = new Grid
             {
-                ColumnDefinitions = ColumnDefinitions.Parse("Auto,Auto,*,Auto,Auto"),
-                Children = { grip, cb, tb, starBtn, del }
+                ColumnDefinitions = ColumnDefinitions.Parse("Auto,Auto,*,Auto,Auto,Auto"),
+                Children = { grip, cb, textStack, descBtn, starBtn, del }
             };
-            Grid.SetColumn(grip, 0); Grid.SetColumn(cb, 1); Grid.SetColumn(tb, 2);
-            Grid.SetColumn(starBtn, 3); Grid.SetColumn(del, 4);
+            Grid.SetColumn(grip, 0); Grid.SetColumn(cb, 1); Grid.SetColumn(textStack, 2);
+            Grid.SetColumn(descBtn, 3); Grid.SetColumn(starBtn, 4); Grid.SetColumn(del, 5);
 
             var row = new Border
             {
@@ -403,7 +493,6 @@ public partial class TomeWindow : Window
                 Tag = index,
                 Cursor = new Cursor(StandardCursorType.SizeAll),
                 Child = content,
-                RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
             };
 
             row.PointerPressed += (s, e) =>
@@ -417,6 +506,7 @@ public partial class TomeWindow : Window
             };
             row.PointerMoved += (s, e) => ContinueTaskDrag(row, index, e);
             row.PointerReleased += (s, e) => FinishTaskDrag(row, index, e);
+            row.PointerCaptureLost += (s, e) => { if (_taskDragging && _taskDragIndex == index) CancelTaskDragVisual(); };
 
             ChecklistList.Children.Add(row);
         }
@@ -428,19 +518,57 @@ public partial class TomeWindow : Window
         ChecklistBar.Value = doneCount;
     }
 
-    private void BeginTaskDrag(Border row, int index, PointerPressedEventArgs e)
+    private Control? TaskScrollHost => ChecklistScroll as Control ?? ChecklistList?.Parent as Control ?? ChecklistList;
+
+    private bool IsOverTaskList(PointerEventArgs e)
     {
-        _taskDragStart = e.GetPosition(ChecklistList);
+        var host = TaskScrollHost;
+        if (host == null) return true;
+        var p = e.GetPosition(host);
+        return new Rect(host.Bounds.Size).Contains(p);
+    }
+
+    private void BeginTaskDrag(Border row, int index, PointerEventArgs e)
+    {
+        _taskDragStart = e.GetPosition(DragOverlay);
         _taskDragLastX = _taskDragStart.X;
         _taskDragIndex = index;
         _taskDragging = false;
         _taskDragRow = row;
+        _taskDragOverDelete = false;
         _taskSwayAngle = 0; _taskSwayTarget = 0;
-        _taskDragTranslate = new TranslateTransform();
-        _taskDragRotate = new RotateTransform { Angle = 0 };
-        row.RenderTransform = new TransformGroup { Children = { _taskDragTranslate, _taskDragRotate } };
-        row.ZIndex = 50;
-        row.BoxShadow = new BoxShadows(new BoxShadow { Blur = 16, Spread = 0, OffsetX = 0, OffsetY = 6, Color = Color.FromArgb(0x55, 0, 0, 0) });
+
+        // ghost in overlay (moves freely across window)
+        var ghostText = index < _checklist.Count ? _checklist[index].Text : "";
+        var ghostRotate = new RotateTransform();
+        var ghostTranslate = new TranslateTransform();
+        _taskDragGhost = new Border
+        {
+            Background = Brush("AppPanel2", "#2a2a2a"),
+            BorderBrush = Brush("AppAccent", "#4c8dff"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(10, 7),
+            MinWidth = 180,
+            MaxWidth = 420,
+            Opacity = 0.96,
+            BoxShadow = new BoxShadows(new BoxShadow { Blur = 18, OffsetY = 7, Color = Color.FromArgb(0x66, 0, 0, 0) }),
+            IsHitTestVisible = false,
+            RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+            RenderTransform = new TransformGroup { Children = { ghostTranslate, ghostRotate } },
+            Child = new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(ghostText) ? "…" : ghostText,
+                Foreground = Brush("AppText", "#d6d6d6"),
+                TextWrapping = TextWrapping.Wrap,
+            }
+        };
+        DragOverlay.Children.Add(_taskDragGhost);
+        var gp = e.GetPosition(DragOverlay);
+        Canvas.SetLeft(_taskDragGhost, gp.X + 12);
+        Canvas.SetTop(_taskDragGhost, gp.Y - 8);
+
+        row.Opacity = 0.35;
         e.Pointer.Capture(row);
     }
 
@@ -448,60 +576,88 @@ public partial class TomeWindow : Window
     {
         if (_taskDragIndex != index || _taskDragRow != row) return;
         if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
-        var pos = e.GetPosition(ChecklistList);
+        var pos = e.GetPosition(DragOverlay);
         var dx = pos.X - _taskDragStart.X;
         var dy = pos.Y - _taskDragStart.Y;
         if (!_taskDragging && (Math.Abs(dx) > 4 || Math.Abs(dy) > 4)) _taskDragging = true;
-        if (!_taskDragging) return;
+        if (!_taskDragging || _taskDragGhost == null) return;
 
-        if (_taskDragTranslate != null)
-        {
-            _taskDragTranslate.X = dx * 0.08; // лёгкое "прилипание" с небольшим смещением
-            _taskDragTranslate.Y = dy;
-        }
+        Canvas.SetLeft(_taskDragGhost, pos.X + 12);
+        Canvas.SetTop(_taskDragGhost, pos.Y - 8);
+
         var vx = pos.X - _taskDragLastX;
         _taskDragLastX = pos.X;
-        _taskSwayTarget = Math.Clamp(_taskSwayTarget + vx * 0.35, -7, 7);
+        _taskSwayTarget = Math.Clamp(_taskSwayTarget + vx * 0.28, -6, 6);
         if (!_taskSwayTimer.IsEnabled) _taskSwayTimer.Start();
+
+        var overDelete = !IsOverTaskList(e);
+        if (overDelete != _taskDragOverDelete)
+        {
+            _taskDragOverDelete = overDelete;
+            _taskDragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : Brush("AppPanel2", "#2a2a2a");
+            _taskDragGhost.BorderBrush = overDelete ? new SolidColorBrush(Color.Parse("#ef4444")) : Brush("AppAccent", "#4c8dff");
+            if (_taskDragGhost.Child is TextBlock tb)
+                tb.Text = overDelete ? "✕  Удалить задачу" : (index < _checklist.Count ? _checklist[index].Text : "…");
+        }
         e.Handled = true;
     }
 
-    private void FinishTaskDrag(Border row, int index, PointerReleasedEventArgs e)
+    private void FinishTaskDrag(Border row, int index, PointerEventArgs e)
     {
         if (_taskDragIndex != index) return;
         var wasDragging = _taskDragging;
+        var overDelete = wasDragging && !IsOverTaskList(e);
         var from = index;
-        e.Pointer.Capture(null);
+        try { e.Pointer.Capture(null); } catch { }
 
         if (wasDragging)
         {
-            var y = e.GetPosition(ChecklistList).Y;
-            var target = index;
-            double best = double.MaxValue;
-            foreach (var child in ChecklistList.Children.OfType<Border>())
+            if (overDelete)
             {
-                if (child.Tag is not int ci) continue;
-                var center = child.Bounds.Y + child.Bounds.Height / 2;
-                var d = Math.Abs(center - y);
-                if (d < best) { best = d; target = ci; }
+                if (from >= 0 && from < _checklist.Count)
+                {
+                    _checklist.RemoveAt(from);
+                    if (_taskSelected == from) _taskSelected = -1;
+                    else if (_taskSelected > from) _taskSelected--;
+                    MarkDirty();
+                }
             }
-            if (target != from && target >= 0 && target < _checklist.Count)
+            else
             {
-                var moved = _checklist[from];
-                _checklist.RemoveAt(from);
-                var ins = target > from ? target - 1 : target;
-                ins = Math.Clamp(ins, 0, _checklist.Count);
-                _checklist.Insert(ins, moved);
-                _taskSelected = ins;
-                MarkDirty();
+                var y = e.GetPosition(ChecklistList).Y;
+                var target = index;
+                double best = double.MaxValue;
+                foreach (var child in ChecklistList.Children.OfType<Border>())
+                {
+                    if (child.Tag is not int ci) continue;
+                    var center = child.Bounds.Y + child.Bounds.Height / 2;
+                    var d = Math.Abs(center - y);
+                    if (d < best) { best = d; target = ci; }
+                }
+                if (target != from && target >= 0 && target < _checklist.Count)
+                {
+                    var moved = _checklist[from];
+                    _checklist.RemoveAt(from);
+                    var ins = target > from ? target - 1 : target;
+                    ins = Math.Clamp(ins, 0, _checklist.Count);
+                    _checklist.Insert(ins, moved);
+                    _taskSelected = ins;
+                    MarkDirty();
+                }
             }
         }
 
         EndTaskDragVisual();
-        _taskDragging = false; _taskDragIndex = -1; _taskDragRow = null;
+        _taskDragging = false; _taskDragIndex = -1; _taskDragRow = null; _taskDragOverDelete = false;
         _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
         UpdateTaskDetails(); UpdateStats();
         e.Handled = wasDragging;
+    }
+
+    private void CancelTaskDragVisual()
+    {
+        EndTaskDragVisual();
+        _taskDragging = false; _taskDragIndex = -1; _taskDragRow = null; _taskDragOverDelete = false;
     }
 
     private void EndTaskDragVisual()
@@ -509,12 +665,12 @@ public partial class TomeWindow : Window
         _taskSwayTimer.Stop();
         _taskSwayAngle = 0; _taskSwayTarget = 0;
         if (_taskDragRow != null)
+            _taskDragRow.Opacity = 1;
+        if (_taskDragGhost != null)
         {
-            _taskDragRow.RenderTransform = null;
-            _taskDragRow.BoxShadow = default;
-            _taskDragRow.ZIndex = 0;
+            DragOverlay.Children.Remove(_taskDragGhost);
+            _taskDragGhost = null;
         }
-        _taskDragTranslate = null; _taskDragRotate = null;
     }
 
     private void UpdateTaskDetails()
@@ -525,18 +681,18 @@ public partial class TomeWindow : Window
         {
             TaskDetailPanel.Children.Add(new TextBlock
             {
-                Text = "Выберите задачу в списке, чтобы изменить её здесь.",
+                Text = "Выберите задачу в списке.",
                 FontSize = 12, Foreground = Brush("AppTextFaint", "#5c5c5c"), TextWrapping = TextWrapping.Wrap,
             });
             return;
         }
         var it = _checklist[_taskSelected];
 
-        TaskDetailPanel.Children.Add(new TextBlock { Text = "Текст задачи", FontSize = 11, Foreground = Brush("AppTextDim", "#8a8a8a") });
+        TaskDetailPanel.Children.Add(new TextBlock { Text = "Задача", FontSize = 11, Foreground = Brush("AppTextDim", "#8a8a8a") });
         var textBox = new TextBox
         {
             Classes = { "field-input" }, Text = it.Text, AcceptsReturn = true,
-            TextWrapping = TextWrapping.Wrap, MinHeight = 90,
+            TextWrapping = TextWrapping.Wrap, MinHeight = 70,
         };
         textBox.TextChanged += (_, _) =>
         {
@@ -547,17 +703,11 @@ public partial class TomeWindow : Window
         };
         TaskDetailPanel.Children.Add(textBox);
 
-        var doneCb = new CheckBox { Content = "Отмечено (выполнено)", IsChecked = it.Done };
-        doneCb.IsCheckedChanged += (_, _) =>
-        {
-            if (_loading || _taskSelected < 0) return;
-            _checklist[_taskSelected].Done = doneCb.IsChecked == true;
-            _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
-            UpdateTaskDetails(); MarkDirty(); UpdateStats();
-        };
-        TaskDetailPanel.Children.Add(doneCb);
+        var descBtn = new Button { Content = "Описание…", Classes = { "welcome-btn" }, Height = 30, HorizontalAlignment = HorizontalAlignment.Stretch };
+        descBtn.Click += async (_, _) => await EditTaskDescriptionAsync(_taskSelected);
+        TaskDetailPanel.Children.Add(descBtn);
 
-        var starCb = new CheckBox { Content = "Важная (★ вверху списка)", IsChecked = it.Star };
+        var starCb = new CheckBox { Content = "Важно", IsChecked = it.Star };
         starCb.IsCheckedChanged += (_, _) =>
         {
             if (_loading || _taskSelected < 0) return;
@@ -567,7 +717,7 @@ public partial class TomeWindow : Window
         };
         TaskDetailPanel.Children.Add(starCb);
 
-        var del = new Button { Content = "Удалить задачу", Classes = { "welcome-btn" }, Height = 32, HorizontalAlignment = HorizontalAlignment.Left };
+        var del = new Button { Content = "Удалить", Classes = { "welcome-btn" }, Height = 30, HorizontalAlignment = HorizontalAlignment.Left };
         del.Click += (_, _) =>
         {
             if (_taskSelected < 0 || _taskSelected >= _checklist.Count) return;
@@ -576,6 +726,78 @@ public partial class TomeWindow : Window
             UpdateTaskDetails(); MarkDirty(); UpdateStats();
         };
         TaskDetailPanel.Children.Add(del);
+    }
+
+    private async Task EditTaskDescriptionAsync(int index)
+    {
+        if (index < 0 || index >= _checklist.Count) return;
+        var item = _checklist[index];
+
+        var box = new TextBox
+        {
+            Text = item.Description ?? "",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 140,
+            Margin = new Thickness(0, 8, 0, 0),
+            Watermark = "Описание задачи",
+        };
+        var ok = false;
+        var dlg = new Window
+        {
+            Title = "Описание",
+            Width = 420,
+            Height = 260,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false,
+        };
+
+        var cancelBtn = MakeDlgBtn("Отмена", false);
+        var saveBtn = MakeDlgBtn("Сохранить", true);
+        cancelBtn.Click += (_, _) => { ok = false; dlg.Close(); };
+        saveBtn.Click += (_, _) => { ok = true; dlg.Close(); };
+
+        var btnPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 8,
+            HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0),
+            Children = { cancelBtn, saveBtn }
+        };
+        var grid = new Grid
+        {
+            RowDefinitions = RowDefinitions.Parse("Auto,*,Auto"),
+            Children =
+            {
+                new TextBlock { Text = "Описание (под названием)", FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brush("AppText", "#ddd") },
+                box,
+                btnPanel
+            }
+        };
+        Grid.SetRow(box, 1);
+        Grid.SetRow(btnPanel, 2);
+        dlg.Content = new Border { Padding = new Thickness(14), Background = Brush("AppPanel", "#1e1e1e"), Child = grid };
+
+        await dlg.ShowDialog(this);
+        if (!ok) return;
+        if (index < 0 || index >= _checklist.Count) return;
+        _checklist[index].Description = (box.Text ?? "").Trim();
+        _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
+        UpdateTaskDetails(); MarkDirty();
+    }
+
+    private static Button MakeDlgBtn(string text, bool primary)
+    {
+        return new Button
+        {
+            Content = text,
+            Height = 30,
+            MinWidth = 90,
+            Padding = new Thickness(12, 0),
+            Background = primary ? Brush("AppAccent", "#4c8dff") : Brush("AppPanel2", "#2a2a2a"),
+            Foreground = Brushes.White,
+            BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(4),
+        };
     }
 
     private void AddChecklistTask(string text)

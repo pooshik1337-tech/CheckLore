@@ -369,6 +369,9 @@
         </Border>
       </Border>
 
+      <!-- Оверлей для перетаскивания задач чек-листа по всему окну -->
+      <Canvas Name="DragOverlay" Grid.ColumnSpan="3" IsHitTestVisible="False" ZIndex="999"/>
+
     </Grid>
   </Grid>
 </Window>

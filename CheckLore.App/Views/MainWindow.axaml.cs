@@ -1278,6 +1278,7 @@ public partial class MainWindow : Window
         public bool Done;
         public bool Star;
         public string Text = "";
+        public string Description = "";
     }
 
     private void BuildChecklistProps(CardItem item, CheckLore.Core.Models.Tome? tome, BoardCanvas canvas)
@@ -1289,9 +1290,18 @@ public partial class MainWindow : Window
         var searchBox = MakeInput("");
         searchBox.PlaceholderText = "Поиск задачи…";
 
+        string BuildContent() => string.Join("\n", tasks.Select(i =>
+        {
+            var line = (i.Done ? "- [x] " : "- [ ] ") + (i.Star ? "★ " : "") + i.Text;
+            if (!string.IsNullOrWhiteSpace(i.Description))
+                line += "\n" + string.Join("\n", i.Description.Replace("\r\n", "\n").Split('\n')
+                    .Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => "  " + l.Trim()));
+            return line;
+        }));
+
         void SaveTasks()
         {
-            var newContent = string.Join("\n", tasks.Select(i => (i.Done ? "- [x] " : "- [ ] ") + (i.Star ? "★ " : "") + i.Text));
+            var newContent = BuildContent();
             if (!string.IsNullOrWhiteSpace(item.FilePath))
                 Vm.TomeService.Write(item.FilePath!, title, newContent, "checklist");
             item.Preview = Core.Services.TomeService.PlainText(newContent, 220);
@@ -1300,20 +1310,40 @@ public partial class MainWindow : Window
             canvas.MarkChanged();
         }
 
-        // drag state (shared within this props panel build)
+        async Task EditDesc(int index)
+        {
+            if (index < 0 || index >= tasks.Count) return;
+            var box = new TextBox { Text = tasks[index].Description ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 130, Margin = new Thickness(0, 8, 0, 0), Watermark = "Описание задачи" };
+            var ok = false;
+            var dlg = new Window { Title = "Описание", Width = 400, Height = 250, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
+            var cancelBtn = new Button { Content = "Отмена", Height = 30, MinWidth = 80 };
+            var saveBtn = new Button { Content = "Сохранить", Height = 30, MinWidth = 90, Background = ResBrush("AppAccent", Color.Parse("#4c8dff")), Foreground = Brushes.White, BorderThickness = new Thickness(0) };
+            cancelBtn.Click += (_, _) => { ok = false; dlg.Close(); };
+            saveBtn.Click += (_, _) => { ok = true; dlg.Close(); };
+            var bp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0), Children = { cancelBtn, saveBtn } };
+            var grid = new Grid { RowDefinitions = RowDefinitions.Parse("Auto,*,Auto"), Children = { new TextBlock { Text = "Описание (под названием)", FontWeight = FontWeight.SemiBold, Foreground = ResBrush("AppText", Colors.Gainsboro) }, box, bp } };
+            Grid.SetRow(box, 1); Grid.SetRow(bp, 2);
+            dlg.Content = new Border { Padding = new Thickness(14), Background = ResBrush("AppPanel", Color.Parse("#1e1e1e")), Child = grid };
+            await dlg.ShowDialog(this);
+            if (!ok || index < 0 || index >= tasks.Count) return;
+            tasks[index].Description = (box.Text ?? "").Trim();
+            SaveTasks(); Render();
+        }
+
+        // drag state (overlay ghost = free movement across window)
         Border? dragRow = null;
-        TranslateTransform? dragTranslate = null;
-        RotateTransform? dragRotate = null;
+        Border? dragGhost = null;
         var swayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         double swayAngle = 0, swayTarget = 0, dragLastX = 0;
         Point dragStart = default;
-        bool dragging = false;
+        bool dragging = false, dragOverDelete = false;
         int dragIdx = -1;
         swayTimer.Tick += (_, _) =>
         {
             swayAngle += (swayTarget - swayAngle) * 0.2;
             swayTarget *= 0.84;
-            if (dragRotate != null) dragRotate.Angle = swayAngle;
+            if (dragGhost?.RenderTransform is TransformGroup tg)
+                foreach (var t in tg.Children.OfType<RotateTransform>()) t.Angle = swayAngle;
             if (Math.Abs(swayAngle) < 0.04 && Math.Abs(swayTarget) < 0.04 && !dragging)
                 swayTimer.Stop();
         };
@@ -1321,15 +1351,12 @@ public partial class MainWindow : Window
         {
             swayTimer.Stop();
             swayAngle = 0; swayTarget = 0;
-            if (dragRow != null)
-            {
-                dragRow.RenderTransform = null;
-                dragRow.BoxShadow = default;
-                dragRow.ZIndex = 0;
-                dragRow.Opacity = 1;
-            }
-            dragTranslate = null; dragRotate = null; dragRow = null;
+            if (dragRow != null) dragRow.Opacity = 1;
+            if (dragGhost != null) { DragOverlay?.Children.Remove(dragGhost); dragGhost = null; }
+            dragRow = null;
         }
+
+        Control? ScrollHost() => listHost.FindAncestorOfType<ScrollViewer>() as Control ?? listHost;
 
         void Render()
         {
@@ -1357,107 +1384,135 @@ public partial class MainWindow : Window
                     Padding = new Thickness(6, 4),
                     Tag = index,
                     Cursor = new Cursor(StandardCursorType.SizeAll),
-                    RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
                 };
-                var g = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("Auto,*,Auto,Auto") };
-                var cb = new CheckBox { IsChecked = t.Done, VerticalAlignment = VerticalAlignment.Center };
+                var g = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("Auto,*,Auto,Auto,Auto") };
+                var cb = new CheckBox { IsChecked = t.Done, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
                 cb.IsCheckedChanged += (_, _) => { if (_propsBuilding) return; if (index >= tasks.Count) return; tasks[index].Done = cb.IsChecked == true; SaveTasks(); Render(); };
-                var lbl = new TextBlock
+
+                var textStack = new StackPanel { Spacing = 1, Margin = new Thickness(4, 0), IsHitTestVisible = false };
+                textStack.Children.Add(new TextBlock
                 {
                     Text = string.IsNullOrWhiteSpace(t.Text) ? "…" : t.Text,
                     FontSize = 12,
                     Foreground = ResBrush(t.Done ? "AppTextDim" : "AppText", Colors.Gainsboro),
                     TextWrapping = TextWrapping.Wrap,
                     TextDecorations = t.Done ? TextDecorations.Strikethrough : null,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(4, 0),
-                    IsHitTestVisible = false,
-                };
-                var star = new Button
+                });
+                if (!string.IsNullOrWhiteSpace(t.Description))
                 {
-                    Content = t.Star ? "★" : "☆",
-                    MinWidth = 24, Height = 22, Padding = new Thickness(0),
-                    Background = Brushes.Transparent, BorderThickness = new Thickness(0),
-                    Foreground = t.Star ? new SolidColorBrush(Color.Parse("#f59e0b")) : ResBrush("AppTextDim", Colors.Gray),
-                    Cursor = new Cursor(StandardCursorType.Hand),
-                };
+                    var d = t.Description.Replace("\r\n", " ").Replace('\n', ' ').Trim();
+                    if (d.Length > 70) d = d[..70] + "…";
+                    textStack.Children.Add(new TextBlock { Text = d, FontSize = 10, Foreground = ResBrush("AppTextFaint", Colors.Gray), TextTrimming = TextTrimming.CharacterEllipsis });
+                }
+
+                var descBtn = new Button { Content = "≡", MinWidth = 22, Height = 22, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ResBrush("AppTextDim", Colors.Gray), Cursor = new Cursor(StandardCursorType.Hand), VerticalAlignment = VerticalAlignment.Top };
+                ToolTip.SetTip(descBtn, "Описание");
+                descBtn.Click += async (_, _) => await EditDesc(index);
+
+                var star = new Button { Content = t.Star ? "★" : "☆", MinWidth = 22, Height = 22, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = t.Star ? new SolidColorBrush(Color.Parse("#f59e0b")) : ResBrush("AppTextDim", Colors.Gray), Cursor = new Cursor(StandardCursorType.Hand), VerticalAlignment = VerticalAlignment.Top };
+                ToolTip.SetTip(star, "Важно");
                 star.Click += (_, _) => { if (_propsBuilding) return; if (index >= tasks.Count) return; tasks[index].Star = !tasks[index].Star; SaveTasks(); Render(); };
-                var del = new Button
-                {
-                    Content = "✕", MinWidth = 24, Height = 22, Padding = new Thickness(0),
-                    Background = Brushes.Transparent, BorderThickness = new Thickness(0),
-                    Foreground = ResBrush("AppTextDim", Colors.Gray), Cursor = new Cursor(StandardCursorType.Hand),
-                };
+
+                var del = new Button { Content = "✕", MinWidth = 22, Height = 22, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ResBrush("AppTextDim", Colors.Gray), Cursor = new Cursor(StandardCursorType.Hand), VerticalAlignment = VerticalAlignment.Top };
                 del.Click += (_, _) => { if (_propsBuilding) return; if (index >= tasks.Count) return; tasks.RemoveAt(index); SaveTasks(); Render(); };
 
                 g.Children.Add(cb); Grid.SetColumn(cb, 0);
-                g.Children.Add(lbl); Grid.SetColumn(lbl, 1);
-                g.Children.Add(star); Grid.SetColumn(star, 2);
-                g.Children.Add(del); Grid.SetColumn(del, 3);
+                g.Children.Add(textStack); Grid.SetColumn(textStack, 1);
+                g.Children.Add(descBtn); Grid.SetColumn(descBtn, 2);
+                g.Children.Add(star); Grid.SetColumn(star, 3);
+                g.Children.Add(del); Grid.SetColumn(del, 4);
                 row.Child = g;
 
                 row.PointerPressed += (_, e) =>
                 {
                     if (e.Source is Button or CheckBox || (e.Source as Control)?.FindAncestorOfType<Button>() != null) return;
                     if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
-                    dragIdx = index;
-                    dragStart = e.GetPosition(listHost);
-                    dragLastX = dragStart.X;
-                    dragging = false;
-                    dragRow = row;
+                    dragIdx = index; dragging = false; dragOverDelete = false;
+                    dragRow = row; dragStart = e.GetPosition(DragOverlay); dragLastX = dragStart.X;
                     swayAngle = 0; swayTarget = 0;
-                    dragTranslate = new TranslateTransform();
-                    dragRotate = new RotateTransform();
-                    row.RenderTransform = new TransformGroup { Children = { dragTranslate, dragRotate } };
-                    row.ZIndex = 50;
-                    row.Opacity = 0.96;
-                    row.BoxShadow = new BoxShadows(new BoxShadow { Blur = 14, OffsetY = 5, Color = Color.FromArgb(0x55, 0, 0, 0) });
+                    var ghostText = index < tasks.Count ? tasks[index].Text : "";
+                    var ghostRotate = new RotateTransform();
+                    dragGhost = new Border
+                    {
+                        Background = ResBrush("AppPanel2", Color.Parse("#2a2a2a")),
+                        BorderBrush = ResBrush("AppAccent", Color.Parse("#4c8dff")),
+                        BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
+                        Padding = new Thickness(10, 7), MinWidth = 160, MaxWidth = 340,
+                        Opacity = 0.96, IsHitTestVisible = false,
+                        BoxShadow = new BoxShadows(new BoxShadow { Blur = 16, OffsetY = 6, Color = Color.FromArgb(0x66, 0, 0, 0) }),
+                        RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                        RenderTransform = new TransformGroup { Children = { ghostRotate } },
+                        Child = new TextBlock { Text = string.IsNullOrWhiteSpace(ghostText) ? "…" : ghostText, Foreground = ResBrush("AppText", Colors.Gainsboro), TextWrapping = TextWrapping.Wrap }
+                    };
+                    DragOverlay?.Children.Add(dragGhost);
+                    var gp = e.GetPosition(DragOverlay);
+                    Canvas.SetLeft(dragGhost, gp.X + 10); Canvas.SetTop(dragGhost, gp.Y - 6);
+                    row.Opacity = 0.35;
                     e.Pointer.Capture(row);
                 };
                 row.PointerMoved += (_, e) =>
                 {
-                    if (dragIdx != index || dragRow != row) return;
+                    if (dragIdx != index || dragRow != row || dragGhost == null) return;
                     if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
-                    var pos = e.GetPosition(listHost);
-                    var dx = pos.X - dragStart.X;
-                    var dy = pos.Y - dragStart.Y;
+                    var pos = e.GetPosition(DragOverlay);
+                    var dx = pos.X - dragStart.X; var dy = pos.Y - dragStart.Y;
                     if (!dragging && (Math.Abs(dx) > 4 || Math.Abs(dy) > 4)) dragging = true;
                     if (!dragging) return;
-                    if (dragTranslate != null) { dragTranslate.X = dx * 0.06; dragTranslate.Y = dy; }
-                    var vx = pos.X - dragLastX;
-                    dragLastX = pos.X;
-                    swayTarget = Math.Clamp(swayTarget + vx * 0.3, -5.5, 5.5);
+                    Canvas.SetLeft(dragGhost, pos.X + 10); Canvas.SetTop(dragGhost, pos.Y - 6);
+                    var vx = pos.X - dragLastX; dragLastX = pos.X;
+                    swayTarget = Math.Clamp(swayTarget + vx * 0.28, -5.5, 5.5);
                     if (!swayTimer.IsEnabled) swayTimer.Start();
+                    var host = ScrollHost();
+                    var inside = host != null && new Rect(host.Bounds.Size).Contains(e.GetPosition(host));
+                    if (inside != !dragOverDelete) { /* no-op, track below */ }
+                    var overDelete = !inside;
+                    if (overDelete != dragOverDelete)
+                    {
+                        dragOverDelete = overDelete;
+                        dragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : ResBrush("AppPanel2", Color.Parse("#2a2a2a"));
+                        dragGhost.BorderBrush = overDelete ? new SolidColorBrush(Color.Parse("#ef4444")) : ResBrush("AppAccent", Color.Parse("#4c8dff"));
+                        if (dragGhost.Child is TextBlock tb) tb.Text = overDelete ? "✕  Удалить задачу" : (index < tasks.Count ? tasks[index].Text : "…");
+                    }
                     e.Handled = true;
                 };
                 row.PointerReleased += (_, e) =>
                 {
                     if (dragIdx != index) return;
                     var wasDragging = dragging;
-                    e.Pointer.Capture(null);
+                    var host = ScrollHost();
+                    var overDelete = wasDragging && (host == null || !new Rect(host.Bounds.Size).Contains(e.GetPosition(host)));
+                    var from = index;
+                    try { e.Pointer.Capture(null); } catch { }
                     if (wasDragging)
                     {
-                        var y = e.GetPosition(listHost).Y;
-                        var target = index; double best = double.MaxValue;
-                        foreach (var ch in listHost.Children.OfType<Border>())
+                        if (overDelete)
                         {
-                            if (ch.Tag is not int ci) continue;
-                            var d = Math.Abs((ch.Bounds.Y + ch.Bounds.Height / 2) - y);
-                            if (d < best) { best = d; target = ci; }
+                            if (from >= 0 && from < tasks.Count) { tasks.RemoveAt(from); SaveTasks(); }
                         }
-                        if (target != index && target >= 0 && target < tasks.Count)
+                        else
                         {
-                            var moved = tasks[index]; tasks.RemoveAt(index);
-                            var ins = Math.Clamp(target > index ? target - 1 : target, 0, tasks.Count);
-                            tasks.Insert(ins, moved);
-                            SaveTasks();
+                            var y = e.GetPosition(listHost).Y;
+                            var target = index; double best = double.MaxValue;
+                            foreach (var ch in listHost.Children.OfType<Border>())
+                            {
+                                if (ch.Tag is not int ci) continue;
+                                var d = Math.Abs((ch.Bounds.Y + ch.Bounds.Height / 2) - y);
+                                if (d < best) { best = d; target = ci; }
+                            }
+                            if (target != from && target >= 0 && target < tasks.Count)
+                            {
+                                var moved = tasks[from]; tasks.RemoveAt(from);
+                                var ins = Math.Clamp(target > from ? target - 1 : target, 0, tasks.Count);
+                                tasks.Insert(ins, moved); SaveTasks();
+                            }
                         }
                     }
                     EndDragVisual();
-                    dragging = false; dragIdx = -1;
+                    dragging = false; dragIdx = -1; dragOverDelete = false;
                     Render();
                     e.Handled = wasDragging;
                 };
+                row.PointerCaptureLost += (_, _) => { if (dragging && dragIdx == index) { EndDragVisual(); dragging = false; dragIdx = -1; } };
 
                 listHost.Children.Add(row);
             }
@@ -1494,6 +1549,7 @@ public partial class MainWindow : Window
     private static List<PropChecklistItem> ParsePropChecklist(string text)
     {
         var list = new List<PropChecklistItem>();
+        PropChecklistItem? current = null;
         foreach (var raw in (text ?? "").Replace("\r\n", "\n").Split('\n'))
         {
             if (string.IsNullOrWhiteSpace(raw)) continue;
@@ -1503,12 +1559,32 @@ public partial class MainWindow : Window
             { done = true; isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
             else if (t.StartsWith("- [ ]", StringComparison.Ordinal) || t.StartsWith("* [ ]", StringComparison.Ordinal))
             { done = false; isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
-            else t = t.TrimStart('-', '*', ' ').Trim();
-            var star = false;
-            if (t.StartsWith("★") || t.StartsWith("⭐")) { star = true; t = t[1..].TrimStart(); }
-            else if (t.StartsWith("[*]") || t.StartsWith("[!]")) { star = true; t = t[3..].TrimStart(); }
-            if (!isTask && string.IsNullOrWhiteSpace(t) && !star) continue;
-            list.Add(new PropChecklistItem { Done = done, Star = star, Text = t });
+
+            if (isTask)
+            {
+                var star = false;
+                if (t.StartsWith("★") || t.StartsWith("⭐")) { star = true; t = t[1..].TrimStart(); }
+                else if (t.StartsWith("[*]") || t.StartsWith("[!]")) { star = true; t = t[3..].TrimStart(); }
+                current = new PropChecklistItem { Done = done, Star = star, Text = t };
+                list.Add(current);
+                continue;
+            }
+
+            if (current != null && raw.Length > 0 && char.IsWhiteSpace(raw[0]))
+            {
+                var desc = raw.Trim();
+                if (desc.StartsWith(">")) desc = desc[1..].TrimStart();
+                if (desc.Length > 0)
+                    current.Description = string.IsNullOrEmpty(current.Description) ? desc : current.Description + "\n" + desc;
+                continue;
+            }
+
+            t = raw.TrimStart('-', '*', ' ').Trim();
+            if (t.Length == 0) continue;
+            var starFb = false;
+            if (t.StartsWith("★") || t.StartsWith("⭐")) { starFb = true; t = t[1..].TrimStart(); }
+            current = new PropChecklistItem { Done = false, Star = starFb, Text = t };
+            list.Add(current);
         }
         return list;
     }
