@@ -1,11 +1,8 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
 using Avalonia.Media;
 using CheckLore.App.Services;
 using CheckLore.Core.Models;
@@ -14,20 +11,6 @@ namespace CheckLore.App.Views;
 
 public partial class SettingsWindow : Window
 {
-    private static readonly string[] PaletteColors =
-    {
-        "#ffffff","#c0c0c0","#808080","#404040","#000000",
-        "#ff6b6b","#ef4444","#dc2626","#b91c1c","#7f1d1d",
-        "#f97316","#ea580c","#c2410c","#fb923c","#fdba74",
-        "#f59e0b","#eab308","#facc15","#fde047","#fef08a",
-        "#22c55e","#16a34a","#15803d","#4ade80","#86efac",
-        "#14b8a6","#0d9488","#2dd4bf","#5eead4","#99f6e4",
-        "#3b82f6","#2563eb","#1d4ed8","#4c8dff","#60a5fa",
-        "#8b5cf6","#7c3aed","#6d28d9","#a78bfa","#c4b5fd",
-        "#ec4899","#db2777","#be185d","#f472b6","#f9a8d4",
-        "#06b6d4","#0891b2","#22d3ee","#67e8f9","#a5f3fc",
-    };
-
     public AppSettings ResultSettings { get; }
     private string _linkColor = "#4c8dff";
 
@@ -61,17 +44,13 @@ public partial class SettingsWindow : Window
         opacitySlider.PropertyChanged += (_, e) => { if (e.Property.Name == "Value") UpdateOpacityLabel(); };
 
         _linkColor = string.IsNullOrWhiteSpace(ResultSettings.LinkColor) ? "#4c8dff" : ResultSettings.LinkColor;
-        BuildPalette();
-        ApplyLinkColor(_linkColor, updateHex: true);
+        ApplyLinkColor(_linkColor);
 
-        var hexBox = this.FindControl<TextBox>("LinkColorHexBox");
-        if (hexBox != null)
+        var colorView = this.FindControl<ColorView>("LinkColorView");
+        if (colorView != null)
         {
-            hexBox.LostFocus += (_, _) => ApplyLinkColor(hexBox.Text?.Trim() ?? _linkColor, updateHex: true);
-            hexBox.KeyDown += (_, e) =>
-            {
-                if (e.Key == Key.Enter) { ApplyLinkColor(hexBox.Text?.Trim() ?? _linkColor, updateHex: true); e.Handled = true; }
-            };
+            try { colorView.Color = Color.Parse(_linkColor); } catch { }
+            colorView.ColorChanged += (_, e) => ApplyLinkColor(FormatColor(e.NewColor));
         }
 
         SelectByTag(closeActionBox, ResultSettings.CloseAction ?? "close");
@@ -80,32 +59,10 @@ public partial class SettingsWindow : Window
         ShowSection("appearance");
     }
 
-    private void BuildPalette()
-    {
-        var panel = this.FindControl<WrapPanel>("ColorPalette");
-        if (panel == null) return;
-        panel.Children.Clear();
-        foreach (var hex in PaletteColors)
-        {
-            Color c;
-            try { c = Color.Parse(hex); } catch { continue; }
-            var sw = new Border
-            {
-                Width = 22, Height = 22,
-                Margin = new Avalonia.Thickness(2),
-                CornerRadius = new Avalonia.CornerRadius(3),
-                Background = new SolidColorBrush(c),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)),
-                BorderThickness = new Avalonia.Thickness(1),
-                Cursor = new Cursor(StandardCursorType.Hand),
-                Tag = hex
-            };
-            sw.PointerPressed += (_, e) => { if (e.GetCurrentPoint(sw).Properties.IsLeftButtonPressed) ApplyLinkColor(hex, updateHex: true); };
-            panel.Children.Add(sw);
-        }
-    }
+    private static string FormatColor(Color c)
+        => c.A < 255 ? $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}" : $"#{c.R:X2}{c.G:X2}{c.B:X2}";
 
-    private void ApplyLinkColor(string color, bool updateHex)
+    private void ApplyLinkColor(string color)
     {
         color = (color ?? "").Trim();
         if (string.IsNullOrWhiteSpace(color)) color = "#4c8dff";
@@ -113,17 +70,11 @@ public partial class SettingsWindow : Window
         try
         {
             var c = Color.Parse(color);
-            _linkColor = color;
+            _linkColor = FormatColor(c);
             var swatch = this.FindControl<Border>("LinkColorSwatch");
             if (swatch != null) swatch.Background = new SolidColorBrush(c);
             var text = this.FindControl<TextBlock>("LinkColorText");
-            if (text != null) text.Text = color;
-            if (updateHex)
-            {
-                var hex = this.FindControl<TextBox>("LinkColorHexBox");
-                if (hex != null && !string.Equals(hex.Text, color, StringComparison.OrdinalIgnoreCase))
-                    hex.Text = color;
-            }
+            if (text != null) text.Text = _linkColor;
         }
         catch { /* keep previous */ }
     }

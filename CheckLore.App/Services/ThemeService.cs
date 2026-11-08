@@ -81,15 +81,15 @@ public static class ThemeService
             "#343746", "#8be9fd", "#21222c"),
 
         new ThemePalette("solarized", "Соляризованная", true,
-            "#002b36", "#073642", "#0a4a5a", "#586e75", "#00212a", "#586e75",
-            "#839496", "#657b83", "#586e75", "#b58900", "#cb4b16",
+            "#002b36", "#073642", "#073642", "#586e75", "#001f27", "#586e75",
+            "#93a1a1", "#839496", "#657b83", "#268bd2", "#1a5f8f",
             "#002b36", "#073642",
-            "#073642", "#b58900", "#073642", "#2aa198", "#073642", "#6c71c4",
-            "#073642", "#268bd2", "#002b36"),
+            "#073642", "#7a6a1a", "#073642", "#1f6f68", "#073642", "#4f4f8a",
+            "#073642", "#1a5f8f", "#002b36"),
 
         new ThemePalette("gruvbox", "Грувбокс", true,
             "#282828", "#1d2021", "#32302f", "#3c3836", "#1d2021", "#504945",
-            "#ebdbb2", "#bdae93", "#665c54", "#d79921", "#458588",
+            "#ebdbb2", "#d5c4a1", "#928374", "#d79921", "#689d6a",
             "#282828", "#3c3836",
             "#3c3836", "#d79921", "#32302f", "#83a598", "#3c3836", "#d3869b",
             "#32302f", "#8ec07c", "#1d2021"),
@@ -101,6 +101,13 @@ public static class ThemeService
             "#26233a", "#c4a7e7", "#1f1d2e", "#3e8fb0", "#26233a", "#ebbcba",
             "#1f1d2e", "#9ccfd8", "#1f1d2e"),
 
+
+        new ThemePalette("liquid-glass", "Жидкое стекло", false,
+            "#e8f0f8", "#f5f8fc", "#edf2f8", "#d8e4f0", "#c8d8e8", "#d0dce8",
+            "#1a2533", "#4a5a6a", "#7a8a9a", "#007aff", "#0055cc",
+            "#eef4fa", "#d8e4f0",
+            "#fff8e6", "#e8d48a", "#e8f2ff", "#8ab8e8", "#f0e8ff", "#c4a8e8",
+            "#e6f8fa", "#8ac8d0", "#f0f4f8"),
         new ThemePalette("catppuccin", "Кофе с молоком", false,
             "#e8d5c4", "#d9c3ae", "#c9b19a", "#b89f87", "#a08870", "#b89f87",
             "#2e1f17", "#5e4538", "#8a7060", "#8b5a3c", "#b07a55",
@@ -146,6 +153,33 @@ public static class ThemeService
         Set(app, "AppLinkBg", palette.LinkBg);
         Set(app, "AppLinkBd", palette.LinkBd);
         Set(app, "AppImgBg", palette.ImgBg);
+
+        // Привязка акцента Fluent к теме (слайдеры, выделение, чекбоксы)
+        try
+        {
+            var accent = Color.Parse(palette.Accent);
+            var ab = new SolidColorBrush(accent);
+            app.Resources["SystemAccentColor"] = accent;
+            app.Resources["SystemAccentColorDark1"] = accent;
+            app.Resources["SystemAccentColorDark2"] = accent;
+            app.Resources["SystemAccentColorDark3"] = accent;
+            app.Resources["SystemAccentColorLight1"] = accent;
+            app.Resources["SystemAccentColorLight2"] = accent;
+            app.Resources["SystemAccentColorLight3"] = accent;
+            foreach (var k in new[]{
+                "SystemControlHighlightAccentBrush","SystemControlHighlightAltAccentBrush",
+                "SystemControlForegroundAccentBrush",
+                "SliderTrackValueFill","SliderTrackValueFillPointerOver","SliderTrackValueFillPressed",
+                "SliderThumbBackground","SliderThumbBackgroundPointerOver","SliderThumbBackgroundPressed",
+                "SystemControlHighlightListAccentLowBrush","SystemControlHighlightListAccentMediumBrush","SystemControlHighlightListAccentHighBrush",
+                "CheckBoxCheckBackgroundFillChecked","CheckBoxCheckBackgroundFillCheckedPointerOver","CheckBoxCheckBackgroundFillCheckedPressed",
+                "ToggleSwitchFillOn","ToggleSwitchFillOnPointerOver","ToggleSwitchFillOnPressed"
+            })
+                app.Resources[k] = ab;
+            app.Resources["SystemControlForegroundBaseHighBrush"] = new SolidColorBrush(Color.Parse(palette.Text));
+            app.Resources["SystemControlForegroundBaseMediumBrush"] = new SolidColorBrush(Color.Parse(palette.TextDim));
+        }
+        catch { }
     }
 
     private static void Set(Application app, string key, string hex)

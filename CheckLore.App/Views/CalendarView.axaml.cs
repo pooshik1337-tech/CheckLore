@@ -213,7 +213,7 @@ public partial class CalendarView : UserControl
             Tag = day.Date,
             BorderBrush = GetBrush("AppBorderSoft"),
             BorderThickness = new Thickness(1),
-            Background = day.Date == DateTime.Today ? new SolidColorBrush(Color.FromArgb(0x18, 0x4c, 0x8d, 0xff)) : GetBrush("AppPanel2"),
+            Background = day.Date == DateTime.Today ? GetTodayBrush() : GetBrush("AppPanel2"),
             MinHeight = 60,
             Child = stack,
             Opacity = inMonth ? 1.0 : 0.55,
@@ -305,7 +305,7 @@ public partial class CalendarView : UserControl
                 Opacity = 0.92,
                 IsHitTestVisible = false,
                 BoxShadow = new BoxShadows(new BoxShadow { Blur = 12, OffsetY = 4, Color = Color.FromArgb(80, 0, 0, 0) }),
-                RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                RenderTransformOrigin = new RelativePoint(0.5, 1.0, RelativeUnit.Relative),
                 Child = new TextBlock
                 {
                     Text = string.IsNullOrWhiteSpace(_dragItem.Title) ? "Заметка" : _dragItem.Title,
@@ -326,7 +326,7 @@ public partial class CalendarView : UserControl
         Canvas.SetTop(_dragGhost!, top);
 
         var dx = pos.X - _dragLastPos.X;
-        _swayTarget = Math.Clamp(dx * 1.2, -8, 8);
+        _swayTarget = Math.Clamp(dx * 1.4, -10, 10);
         _dragLastPos = pos;
 
         var target = FindDayCellAt(host, e.GetPosition(host));
@@ -372,8 +372,8 @@ public partial class CalendarView : UserControl
     private void OnSwayTick(object? sender, EventArgs e)
     {
         if (_dragGhost == null) return;
-        _swayAngle += (_swayTarget - _swayAngle) * 0.18;
-        _swayTarget *= 0.85;
+        _swayAngle += (_swayTarget - _swayAngle) * 0.22;
+        _swayTarget *= 0.82;
         _dragGhost.RenderTransform = new RotateTransform(_swayAngle);
     }
 
@@ -404,7 +404,7 @@ public partial class CalendarView : UserControl
             cell.BorderThickness = new Thickness(1);
             // restore today background
             if (cell.Tag is DateTime d && d.Date == DateTime.Today)
-                cell.Background = new SolidColorBrush(Color.FromArgb(0x18, 0x4c, 0x8d, 0xff));
+                cell.Background = GetTodayBrush();
             else
                 cell.Background = GetBrush("AppPanel2");
         }
@@ -436,6 +436,13 @@ public partial class CalendarView : UserControl
     private void OnToday(object? sender, RoutedEventArgs e) { _anchor = DateTime.Today; Render(); }
     private void OnWeek(object? sender, RoutedEventArgs e) { _weekMode = true; Render(); }
     private void OnMonth(object? sender, RoutedEventArgs e) { _weekMode = false; Render(); }
+
+    private static IBrush GetTodayBrush()
+    {
+        if (Application.Current?.Resources.TryGetValue("AppAccent", out var v) == true && v is ISolidColorBrush sb)
+            return new SolidColorBrush(Color.FromArgb(0x28, sb.Color.R, sb.Color.G, sb.Color.B));
+        return new SolidColorBrush(Color.FromArgb(0x28, 0x4c, 0x8d, 0xff));
+    }
 
     private static IBrush GetBrush(string key)
     {

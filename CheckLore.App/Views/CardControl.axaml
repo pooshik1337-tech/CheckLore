@@ -35,6 +35,100 @@
       <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
     </Style>
 
+    <!-- Свечение карточек (как в Electron) -->
+    <Style Selector="UserControl.glow-on.type-note Border#CardRoot">
+      <Setter Property="BorderBrush" Value="#B3FFD43B"/>
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 10 2 #66FFD43B"/>
+    </Style>
+    <Style Selector="UserControl.glow-on.type-paragraph Border#CardRoot">
+      <Setter Property="BorderBrush" Value="#B34DABF7"/>
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 10 2 #664DABF7"/>
+    </Style>
+    <Style Selector="UserControl.glow-on.type-tome Border#CardRoot">
+      <Setter Property="BorderBrush" Value="#B3B197FC"/>
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 10 2 #66B197FC"/>
+    </Style>
+    <Style Selector="UserControl.glow-on.type-link Border#CardRoot">
+      <Setter Property="BorderBrush" Value="#B3F783AC"/>
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 10 2 #66F783AC"/>
+    </Style>
+    <Style Selector="UserControl.glow-on.type-image Border#CardRoot">
+      <Setter Property="BorderBrush" Value="#B338D9A9"/>
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 10 2 #6638D9A9"/>
+    </Style>
+    <Style Selector="UserControl.glow-on.type-note Border#CardRoot:pointerover">
+      <Setter Property="BoxShadow" Value="0 4 14 0 #50000000, 0 0 18 4 #88FFD43B"/>
+    </Style>
+    <Style Selector="UserControl.glow-on.type-paragraph Border#CardRoot:pointerover">
+      <Setter Property="BoxShadow" Value="0 4 14 0 #50000000, 0 0 18 4 #884DABF7"/>
+    </Style>
+    <Style Selector="UserControl.glow-on.type-tome Border#CardRoot:pointerover">
+      <Setter Property="BoxShadow" Value="0 4 14 0 #50000000, 0 0 18 4 #88B197FC"/>
+    </Style>
+    <Style Selector="UserControl.glow-on.type-link Border#CardRoot:pointerover">
+      <Setter Property="BoxShadow" Value="0 4 14 0 #50000000, 0 0 18 4 #88F783AC"/>
+    </Style>
+    <Style Selector="UserControl.glow-on.type-image Border#CardRoot:pointerover">
+      <Setter Property="BoxShadow" Value="0 4 14 0 #50000000, 0 0 18 4 #8838D9A9"/>
+    </Style>
+
+    <!-- Градиентное свечение -->
+    <Style Selector="UserControl.glow-on.glow-gradient.type-note Border#CardRoot">
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 12 3 #80FDA085"/>
+      <Setter Property="BorderBrush">
+        <Setter.Value>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#F6D365" Offset="0"/>
+            <GradientStop Color="#FDA085" Offset="1"/>
+          </LinearGradientBrush>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style Selector="UserControl.glow-on.glow-gradient.type-paragraph Border#CardRoot">
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 12 3 #8000F2FE"/>
+      <Setter Property="BorderBrush">
+        <Setter.Value>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#4FACFE" Offset="0"/>
+            <GradientStop Color="#00F2FE" Offset="1"/>
+          </LinearGradientBrush>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style Selector="UserControl.glow-on.glow-gradient.type-tome Border#CardRoot">
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 12 3 #80FBC2EB"/>
+      <Setter Property="BorderBrush">
+        <Setter.Value>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#A18CD1" Offset="0"/>
+            <GradientStop Color="#FBC2EB" Offset="1"/>
+          </LinearGradientBrush>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style Selector="UserControl.glow-on.glow-gradient.type-link Border#CardRoot">
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 12 3 #80FECFEF"/>
+      <Setter Property="BorderBrush">
+        <Setter.Value>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#FF9A9E" Offset="0"/>
+            <GradientStop Color="#FECFEF" Offset="1"/>
+          </LinearGradientBrush>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style Selector="UserControl.glow-on.glow-gradient.type-image Border#CardRoot">
+      <Setter Property="BoxShadow" Value="0 2 8 0 #40000000, 0 0 12 3 #8038F9D7"/>
+      <Setter Property="BorderBrush">
+        <Setter.Value>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#43E97B" Offset="0"/>
+            <GradientStop Color="#38F9D7" Offset="1"/>
+          </LinearGradientBrush>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style Selector="Border.card-head-wrap">
       <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
       <Setter Property="BorderThickness" Value="0,0,0,1"/>

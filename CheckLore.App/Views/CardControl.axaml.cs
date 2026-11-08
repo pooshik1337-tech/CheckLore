@@ -10,6 +10,9 @@ namespace CheckLore.App.Views;
 
 public partial class CardControl : UserControl
 {
+    public static bool GlowEnabled { get; set; } = true;
+    public static bool GlowGradientEnabled { get; set; }
+
     private Border? _root;
     private Border? _resizeHandle;
     private bool _resizing;
@@ -44,10 +47,11 @@ public partial class CardControl : UserControl
         Classes.Set("type-tome", vm.IsTome);
         Classes.Set("type-link", vm.IsLink);
         Classes.Set("type-image", vm.IsImage);
+        Classes.Set("glow-on", GlowEnabled);
+        Classes.Set("glow-gradient", GlowEnabled && GlowGradientEnabled);
 
         if (_root is null) return;
 
-        // Пользовательский цвет карточки важнее цвета типа.
         if (vm.CustomBackground is { } custom)
             _root.Background = custom;
         else

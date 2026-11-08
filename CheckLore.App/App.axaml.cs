@@ -34,6 +34,8 @@ public partial class App : Application
             var settings = settingsService.Load();
             ThemeService.Apply(settings.Theme);
             ThemeService.ApplyFontSize(settings.UiFontSize);
+            CheckLore.App.Views.CardControl.GlowEnabled = settings.CardGlow;
+            CheckLore.App.Views.CardControl.GlowGradientEnabled = settings.CardGlowGradient;
             Loc.SetLanguage(settings.Language);
             AutostartService.Apply(settings.AutostartMode);
 

@@ -453,5 +453,39 @@
     <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
   </Style>
 
+  <!-- Настройки/навигация: выбранный пункт в цвет темы (не фиолетовый Fluent) -->
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="Padding" Value="10,8"/>
+    <Setter Property="CornerRadius" Value="4"/>
+    <Setter Property="Margin" Value="0,1"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+  </Style>
+  <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+    <Setter Property="Foreground" Value="White"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+    <Setter Property="Foreground" Value="White"/>
+  </Style>
+
+  <!-- Слайдер в цвет темы -->
+  <Style Selector="Slider">
+    <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
+  </Style>
+
+  <!-- Улучшение читаемости: тултипы в цветах темы -->
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="{DynamicResource AppPanel}"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
+  </Style>
+
 </Styles>
 

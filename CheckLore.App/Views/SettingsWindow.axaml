@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cp="clr-namespace:Avalonia.Controls;assembly=Avalonia.Controls.ColorPicker"
         x:Class="CheckLore.App.Views.SettingsWindow"
         Title=""
         Width="760" Height="580"
@@ -124,15 +125,17 @@
                       <Button.Flyout>
                         <Flyout Placement="BottomEdgeAlignedLeft">
                           <Border Background="{DynamicResource AppPanel}" BorderBrush="{DynamicResource AppBorder}"
-                                  BorderThickness="1" CornerRadius="6" Padding="10" MinWidth="240">
-                            <StackPanel Spacing="10">
-                              <WrapPanel x:Name="ColorPalette" Width="240"/>
-                              <Grid ColumnDefinitions="Auto,*">
-                                <TextBlock Grid.Column="0" Text="HEX" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource AppTextDim}" Margin="0,0,8,0" FontSize="12"/>
-                                <TextBox x:Name="LinkColorHexBox" Grid.Column="1" Classes="field-input" FontSize="13"/>
-                              </Grid>
-                            </StackPanel>
+                                  BorderThickness="1" CornerRadius="6" Padding="8">
+                            <cp:ColorView x:Name="LinkColorView"
+                                          IsAlphaEnabled="True"
+                                          IsAlphaVisible="True"
+                                          IsColorSpectrumVisible="True"
+                                          IsColorComponentsVisible="True"
+                                          IsColorPaletteVisible="False"
+                                          IsHexInputVisible="True"
+                                          ColorSpectrumShape="Box"
+                                          SelectedIndex="1"
+                                          MinWidth="300"/>
                           </Border>
                         </Flyout>
                       </Button.Flyout>

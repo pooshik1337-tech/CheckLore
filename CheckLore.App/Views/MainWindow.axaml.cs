@@ -1298,6 +1298,9 @@ public partial class MainWindow : Window
         if (ok != true) return;
 
         vm.ApplySettings(dlg.ResultSettings);
+        CheckLore.App.Views.CardControl.GlowEnabled = dlg.ResultSettings.CardGlow;
+        CheckLore.App.Views.CardControl.GlowGradientEnabled = dlg.ResultSettings.CardGlowGradient;
+        FindCanvas()?.RefreshVisuals();
         ThemeService.Apply(dlg.ResultSettings.Theme);
         ThemeService.ApplyFontSize(dlg.ResultSettings.UiFontSize);
         Loc.SetLanguage(dlg.ResultSettings.Language);
