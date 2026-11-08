@@ -702,10 +702,16 @@ public partial class BoardCanvas : UserControl
         _controlsById[model.Id] = control;
     }
 
-    private void SetCardsPerfMode(bool perf)
+    private void SetCardsPerfMode(bool perf, System.Collections.Generic.IEnumerable<string>? ids = null)
     {
-        foreach (var ctl in _controlsById.Values)
-            if (ctl is CardControl c) c.SetPerfMode(perf);
+        if (ids == null)
+        {
+            foreach (var ctl in _controlsById.Values)
+                if (ctl is CardControl c) c.SetPerfMode(perf);
+            return;
+        }
+        foreach (var id in ids)
+            if (_controlsById.TryGetValue(id, out var ctl) && ctl is CardControl c) c.SetPerfMode(perf);
     }
 
     private void AttachCardDrag(Control control, CardItemVm cardVm)
@@ -763,7 +769,7 @@ public partial class BoardCanvas : UserControl
                 if (onUp != null) control.RemoveHandler(PointerReleasedEvent, onUp);
                 if (onLost != null) control.RemoveHandler(PointerCaptureLostEvent, onLost);
                 try { e.Pointer.Capture(null); } catch { }
-                if (perfOn) SetCardsPerfMode(false);
+                if (perfOn) SetCardsPerfMode(false, moving.Select(m => m.Vm.Id));
                 if (commit && moved) MarkChanged();
             }
 
@@ -777,7 +783,7 @@ public partial class BoardCanvas : UserControl
                 var cur = ev.GetPosition(this);
                 var dx = (cur.X - startScreen.X) / _zoom;
                 var dy = (cur.Y - startScreen.Y) / _zoom;
-                if (!moved && (Math.Abs(dx) > 2 || Math.Abs(dy) > 2)) { moved = true; if (!perfOn) { perfOn = true; SetCardsPerfMode(true); } }
+                if (!moved && (Math.Abs(dx) > 2 || Math.Abs(dy) > 2)) { moved = true; if (!perfOn) { perfOn = true; SetCardsPerfMode(true, moving.Select(m => m.Vm.Id)); } }
                 if (!moved) return;
 
                 foreach (var (vm, startX, startY) in moving)
