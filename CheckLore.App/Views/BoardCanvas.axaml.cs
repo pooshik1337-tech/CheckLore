@@ -15,6 +15,8 @@ using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
 using CheckLore.App.Services;
 using CheckLore.Core.Models;
+using MsBox.Avalonia;
+using MsBox.Avalonia.Enums;
 
 namespace CheckLore.App.Views;
 
@@ -1572,31 +1574,37 @@ public partial class BoardCanvas : UserControl
         }
     }
 
-    public void DeleteItem(CardItem model)
+    public void DeleteItem(CardItem model) => _ = DeleteItemAsync(model);
+
+    private async Task DeleteItemAsync(CardItem model)
     {
         if (_board == null) return;
+        var owner = TopLevel.GetTopLevel(this) as Window;
 
         if (model.Type == "frame")
         {
-            var owner = TopLevel.GetTopLevel(this) as Window;
             if (owner != null)
             {
-                var dlg = new ConfirmDialog(
+                var res = await MessageBoxManager.GetMessageBoxStandard(
                     "Удалить область?",
                     "Содержимое области останется на доске, но сама область будет удалена.",
-                    "Удалить");
-                _ = ConfirmAndDeleteAsync(owner, dlg, model);
-                return;
+                    ButtonEnum.YesNo).ShowWindowDialogAsync(owner);
+                if (res != ButtonResult.Yes) return;
             }
+            DeleteItemSilent(model);
+            return;
         }
 
+        if (owner != null)
+        {
+            var title = string.IsNullOrWhiteSpace(model.Title) ? "карточку" : $"«{model.Title}»";
+            var res = await MessageBoxManager.GetMessageBoxStandard(
+                "Удалить карточку?",
+                $"Удалить {title}?",
+                ButtonEnum.YesNo).ShowWindowDialogAsync(owner);
+            if (res != ButtonResult.Yes) return;
+        }
         DeleteItemSilent(model);
-    }
-
-    private async Task ConfirmAndDeleteAsync(Window owner, ConfirmDialog dlg, CardItem model)
-    {
-        if (await dlg.ShowDialog<bool?>(owner) == true)
-            DeleteItemSilent(model);
     }
 
     private void DeleteItemSilent(CardItem model)
@@ -1659,11 +1667,28 @@ public partial class BoardCanvas : UserControl
         NotifySelectionChanged();
     }
 
-    public void DeleteSelection()
+    public void DeleteSelection() => _ = DeleteSelectionAsync();
+
+    private async Task DeleteSelectionAsync()
     {
         if (_board == null || _selected.Count == 0) return;
         var ids = _selected.ToHashSet();
         var items = _board.Items.Where(i => ids.Contains(i.Id)).ToList();
+        if (items.Count == 0) return;
+
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner != null)
+        {
+            var msg = items.Count == 1
+                ? "Удалить выбранную карточку?"
+                : $"Удалить выбранные элементы ({items.Count})?";
+            var res = await MessageBoxManager.GetMessageBoxStandard(
+                "Удаление",
+                msg,
+                ButtonEnum.YesNo).ShowWindowDialogAsync(owner);
+            if (res != ButtonResult.Yes) return;
+        }
+
         foreach (var item in items) DeleteItemSilent(item);
         _selected.Clear();
         UpdateSelectionVisual();

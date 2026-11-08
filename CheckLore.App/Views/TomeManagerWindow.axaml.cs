@@ -8,6 +8,8 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Services;
+using MsBox.Avalonia;
+using MsBox.Avalonia.Enums;
 
 namespace CheckLore.App.Views;
 
@@ -148,10 +150,11 @@ public partial class TomeManagerWindow : Window
         var item = ItemByPath((sender as Button)?.Tag as string);
         if (item == null) return;
 
-        var confirm = new ConfirmDialog("Удалить том?",
-            $"Том «{item.Title}» будет удалён с диска.\n\nКарточки тома на досках останутся, но файл будет потерян.");
-        var ok = await confirm.ShowDialog<bool>(this);
-        if (!ok) return;
+        var res = await MessageBoxManager.GetMessageBoxStandard(
+            "Удалить том?",
+            $"Том «{item.Title}» будет удалён с диска.\n\nКарточки тома на досках останутся, но файл будет потерян.",
+            ButtonEnum.YesNo).ShowWindowDialogAsync(this);
+        if (res != ButtonResult.Yes) return;
 
         _vm.TomeService.DeleteFile(item.FilePath);
         Load();
@@ -166,10 +169,11 @@ public partial class TomeManagerWindow : Window
             return;
         }
 
-        var confirm = new ConfirmDialog("Очистить пустые тома?",
-            $"Найдено пустых томов без связей: {empty.Count}.\nУдалить их?");
-        var ok = await confirm.ShowDialog<bool>(this);
-        if (!ok) return;
+        var res = await MessageBoxManager.GetMessageBoxStandard(
+            "Очистить пустые тома?",
+            $"Найдено пустых томов без связей: {empty.Count}.\nУдалить их?",
+            ButtonEnum.YesNo).ShowWindowDialogAsync(this);
+        if (res != ButtonResult.Yes) return;
 
         foreach (var t in empty) _vm.TomeService.DeleteFile(t.FilePath);
         Load();
