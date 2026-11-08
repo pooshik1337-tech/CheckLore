@@ -150,6 +150,44 @@ public sealed class TomeService
         catch { return false; }
     }
 
+    /// <summary>
+    /// Экспорт тома в MD/TXT/HTML. Формат определяется расширением файла.
+    /// HTML-содержимое Electron-томов переносится как есть, Markdown —
+    /// оборачивается в простой HTML; полноценный рендер появится в редакторе.
+    /// </summary>
+    public bool Export(string filePath, string destinationPath)
+    {
+        var data = Read(filePath);
+        if (data is null) return false;
+
+        try
+        {
+            var ext = Path.GetExtension(destinationPath).ToLowerInvariant();
+            var content = data.Content ?? "";
+            var title = string.IsNullOrWhiteSpace(data.Title) ? "Без названия" : data.Title;
+
+            string output;
+            if (ext == ".html")
+            {
+                output = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>"
+                       + System.Net.WebUtility.HtmlEncode(title)
+                       + "</title></head><body>" + content + "</body></html>";
+            }
+            else if (ext == ".txt")
+            {
+                output = PlainText(content);
+            }
+            else
+            {
+                output = "# " + title + "\n\n" + content;
+            }
+
+            AtomicFile.WriteAllText(destinationPath, output);
+            return true;
+        }
+        catch { return false; }
+    }
+
     public static string PlainText(string? markdown, int maxLength = 0)
     {
         var text = markdown ?? "";
