@@ -320,10 +320,10 @@ public partial class KanbanView : UserControl
         };
 
         var statusId = item.Status ?? "todo";
-        card.PointerPressed += (_, e) => { if (e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) StartCardDrag(card, item, statusId, e); };
-        card.PointerMoved += (_, e) => MoveCardDrag(e);
-        card.PointerReleased += (_, e) => EndCardDrag(e);
-        card.PointerCaptureLost += (_, _) => CancelCardDrag();
+        card.AddHandler(InputElement.PointerPressedEvent, (_, e) => { if (e is PointerPressedEventArgs pe && pe.GetCurrentPoint(card).Properties.IsLeftButtonPressed) StartCardDrag(card, item, statusId, pe); }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        card.AddHandler(InputElement.PointerMovedEvent, (_, e) => { if (e is PointerEventArgs pe) MoveCardDrag(pe); }, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        card.AddHandler(InputElement.PointerReleasedEvent, (_, e) => { if (e is PointerReleasedEventArgs re) EndCardDrag(re); }, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        card.AddHandler(InputElement.PointerCaptureLostEvent, (_, _) => { if (_dragCardId == item.Id) CancelCardDrag(); }, RoutingStrategies.Bubble, handledEventsToo: true);
 
         return card;
     }
@@ -512,7 +512,13 @@ public partial class KanbanView : UserControl
                     item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                     _vm?.MarkDirty();
                     _vm?.SaveCurrentBoard(showStatus: false);
+                    if (_vm != null) _vm.StatusText = $"→ {targetStatus}";
                 }
+                else if (_vm != null) _vm.StatusText = "";
+            }
+            else if (_vm != null && wasDragging)
+            {
+                _vm.StatusText = "Перетащите в другую колонку";
             }
             Render();
         }
