@@ -504,9 +504,9 @@ public partial class TomeWindow : Window
                 UpdateTaskDetails();
                 BeginTaskDrag(row, index, e);
                 e.Handled = true;
-            }, RoutingStrategies.Bubble);
-            row.AddHandler(InputElement.PointerMovedEvent, (s, e) => ContinueTaskDrag(row, index, e), RoutingStrategies.Bubble, handledEventsToo: true);
-            row.AddHandler(InputElement.PointerReleasedEvent, (s, e) => FinishTaskDrag(row, index, e), RoutingStrategies.Bubble, handledEventsToo: true);
+            }, RoutingStrategies.Tunnel, handledEventsToo: true);
+            row.AddHandler(InputElement.PointerMovedEvent, (s, e) => ContinueTaskDrag(row, index, e), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+            row.AddHandler(InputElement.PointerReleasedEvent, (s, e) => FinishTaskDrag(row, index, e), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
             row.AddHandler(InputElement.PointerCaptureLostEvent, (s, e) => { if (_taskDragging && _taskDragIndex == index) CancelTaskDragVisual(); }, RoutingStrategies.Bubble, handledEventsToo: true);
 
             ChecklistList.Children.Add(row);

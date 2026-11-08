@@ -710,9 +710,23 @@ public partial class BoardCanvas : UserControl
 
             EventHandler<PointerEventArgs>? onMove = null;
             EventHandler<PointerReleasedEventArgs>? onUp = null;
+            EventHandler<PointerCaptureLostEventArgs>? onLost = null;
+            void cleanup(bool commit)
+            {
+                if (onMove != null) control.RemoveHandler(PointerMovedEvent, onMove);
+                if (onUp != null) control.RemoveHandler(PointerReleasedEvent, onUp);
+                if (onLost != null) control.RemoveHandler(PointerCaptureLostEvent, onLost);
+                try { e.Pointer.Capture(null); } catch { }
+                if (commit && moved) MarkChanged();
+            }
 
             onMove = (_, ev) =>
             {
+                if (!ev.GetCurrentPoint(control).Properties.IsLeftButtonPressed && !ev.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                {
+                    cleanup(moved);
+                    return;
+                }
                 var cur = ev.GetPosition(this);
                 var dx = (cur.X - startScreen.X) / _zoom;
                 var dy = (cur.Y - startScreen.Y) / _zoom;
@@ -738,18 +752,18 @@ public partial class BoardCanvas : UserControl
                     }
                 }
                 UpdateLinks();
+                ev.Handled = true;
             };
-            onUp = (_, _) =>
+            onUp = (_, ev) =>
             {
-                if (onMove != null) control.RemoveHandler(PointerMovedEvent, onMove);
-                if (onUp != null) control.RemoveHandler(PointerReleasedEvent, onUp);
-                e.Pointer.Capture(null);
-                if (moved) MarkChanged();
-                e.Handled = true;
+                cleanup(true);
+                ev.Handled = true;
             };
+            onLost = (_, _) => cleanup(moved);
 
             control.AddHandler(PointerMovedEvent, onMove, RoutingStrategies.Tunnel);
             control.AddHandler(PointerReleasedEvent, onUp, RoutingStrategies.Tunnel);
+            control.AddHandler(PointerCaptureLostEvent, onLost, RoutingStrategies.Tunnel);
             e.Handled = true;
         };
     }
@@ -784,9 +798,23 @@ public partial class BoardCanvas : UserControl
 
             EventHandler<PointerEventArgs>? onMove = null;
             EventHandler<PointerReleasedEventArgs>? onUp = null;
+            EventHandler<PointerCaptureLostEventArgs>? onLost = null;
+            void cleanup(bool commit)
+            {
+                if (onMove != null) header.RemoveHandler(PointerMovedEvent, onMove);
+                if (onUp != null) header.RemoveHandler(PointerReleasedEvent, onUp);
+                if (onLost != null) header.RemoveHandler(PointerCaptureLostEvent, onLost);
+                try { e.Pointer.Capture(null); } catch { }
+                if (commit && moved) MarkChanged();
+            }
 
             onMove = (_, ev) =>
             {
+                if (!ev.GetCurrentPoint(header).Properties.IsLeftButtonPressed && !ev.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                {
+                    cleanup(moved);
+                    return;
+                }
                 var cur = ev.GetPosition(this);
                 var dx = (cur.X - startScreen.X) / _zoom;
                 var dy = (cur.Y - startScreen.Y) / _zoom;
@@ -812,18 +840,18 @@ public partial class BoardCanvas : UserControl
                     }
                 }
                 UpdateLinks();
+                ev.Handled = true;
             };
-            onUp = (_, _) =>
+            onUp = (_, ev) =>
             {
-                if (onMove != null) header.RemoveHandler(PointerMovedEvent, onMove);
-                if (onUp != null) header.RemoveHandler(PointerReleasedEvent, onUp);
-                e.Pointer.Capture(null);
-                if (moved) MarkChanged();
-                e.Handled = true;
+                cleanup(true);
+                ev.Handled = true;
             };
+            onLost = (_, _) => cleanup(moved);
 
             header.AddHandler(PointerMovedEvent, onMove, RoutingStrategies.Tunnel);
             header.AddHandler(PointerReleasedEvent, onUp, RoutingStrategies.Tunnel);
+            header.AddHandler(PointerCaptureLostEvent, onLost, RoutingStrategies.Tunnel);
             e.Handled = true;
         };
     }
