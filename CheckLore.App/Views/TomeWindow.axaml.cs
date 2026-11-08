@@ -617,7 +617,7 @@ public partial class TomeWindow : Window
             {
                 var moved = _checklist[from];
                 _checklist.RemoveAt(from);
-                var ins = Math.Clamp(target > from ? target - 1 : target, 0, _checklist.Count);
+                var ins = Math.Clamp(target, 0, _checklist.Count);
                 _checklist.Insert(ins, moved);
                 _taskSelected = ins;
                 MarkDirty();
@@ -652,9 +652,10 @@ public partial class TomeWindow : Window
         _taskSwayTimer.Tick += OnTaskSwayTick;
 
         var rowPos = row.TranslatePoint(new Point(0, 0), overlay) ?? new Point(cursor.X - 20, cursor.Y - 10);
+        var ghostW = Math.Max(180, row.Bounds.Width > 0 ? row.Bounds.Width : 240);
         _taskDragGhost = new Border
         {
-            Width = Math.Max(180, row.Bounds.Width > 0 ? row.Bounds.Width : 240),
+            Width = ghostW,
             MaxWidth = 520,
             Padding = new Thickness(10, 8),
             CornerRadius = new CornerRadius(5),
@@ -674,6 +675,11 @@ public partial class TomeWindow : Window
         Canvas.SetLeft(_taskDragGhost, ghostPos.X);
         Canvas.SetTop(_taskDragGhost, ghostPos.Y);
         _taskDragGrabOffset = cursor - ghostPos;
+        // гравитация качается вокруг точки захвата (якоря ЛКМ)
+        var ghostH = Math.Max(36, row.Bounds.Height > 0 ? row.Bounds.Height + 16 : 44);
+        var ox = Math.Clamp(_taskDragGrabOffset.X / ghostW, 0.05, 0.95);
+        var oy = Math.Clamp(_taskDragGrabOffset.Y / ghostH, 0.1, 0.9);
+        _taskDragGhost.RenderTransformOrigin = new RelativePoint(ox, oy, RelativeUnit.Relative);
     }
 
     private void OnTaskSwayTick(object? sender, EventArgs e)

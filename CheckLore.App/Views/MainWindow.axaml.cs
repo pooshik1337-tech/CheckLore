@@ -1445,9 +1445,10 @@ public partial class MainWindow : Window
                     if (overlay == null) return;
                     var rowPos = row.TranslatePoint(new Point(0, 0), overlay) ?? new Point(cursor.X - 20, cursor.Y - 8);
                     var ghostPos = new Point(rowPos.X, rowPos.Y - 2);
+                    var ghostW = Math.Max(160, row.Bounds.Width > 0 ? row.Bounds.Width : 220);
                     dragGhost = new Border
                     {
-                        Width = Math.Max(160, row.Bounds.Width > 0 ? row.Bounds.Width : 220),
+                        Width = ghostW,
                         Background = ResBrush("AppPanel2", Color.Parse("#2f2f2f")),
                         BorderBrush = ResBrush("AppAccent", Color.Parse("#4c8dff")),
                         BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
@@ -1461,6 +1462,10 @@ public partial class MainWindow : Window
                     overlay.Children.Add(dragGhost);
                     Canvas.SetLeft(dragGhost, ghostPos.X); Canvas.SetTop(dragGhost, ghostPos.Y);
                     dragGrabOffset = cursor - ghostPos;
+                    var ghostH = Math.Max(34, row.Bounds.Height > 0 ? row.Bounds.Height + 14 : 40);
+                    var ox = Math.Clamp(dragGrabOffset.X / ghostW, 0.05, 0.95);
+                    var oy = Math.Clamp(dragGrabOffset.Y / ghostH, 0.1, 0.9);
+                    dragGhost.RenderTransformOrigin = new RelativePoint(ox, oy, RelativeUnit.Relative);
                 };
                 row.PointerMoved += (_, e) =>
                 {
@@ -1541,7 +1546,7 @@ public partial class MainWindow : Window
                         else if (target != from && target >= 0 && target < tasks.Count)
                         {
                             var moved = tasks[from]; tasks.RemoveAt(from);
-                            var ins = Math.Clamp(target > from ? target - 1 : target, 0, tasks.Count);
+                            var ins = Math.Clamp(target, 0, tasks.Count);
                             tasks.Insert(ins, moved); SaveTasks();
                         }
                     }
