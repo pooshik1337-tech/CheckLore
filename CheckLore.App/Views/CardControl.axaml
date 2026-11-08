@@ -177,8 +177,31 @@
           <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}">
             <TextBlock Text="{Binding Tag}"/>
           </Border>
-          <TextBlock Grid.Row="2" Classes="card-body" Text="{Binding Preview}"
-                     MaxLines="5" IsVisible="{Binding HasPreview}"/>
+          <Grid Grid.Row="2">
+            <!-- чек-лист: показываем список задач -->
+            <ItemsControl ItemsSource="{Binding ChecklistPreviewItems}" IsVisible="{Binding HasChecklistPreview}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
+                    <TextBlock Text="{Binding Done, Converter={x:Static ObjectConverters.IsNull}}" IsVisible="False"/>
+                    <TextBlock Text="☑" FontSize="11" IsVisible="{Binding Done}" Foreground="{DynamicResource AppAccent}" VerticalAlignment="Top"/>
+                    <Panel IsVisible="{Binding Done}" Width="0"/> <!-- spacer trick avoided -->
+                    <TextBlock FontSize="11" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Top">
+                      <TextBlock.IsVisible>
+                        <Binding Path="Done" Converter="{x:Static BoolConverters.Not}"/>
+                      </TextBlock.IsVisible>
+                      ☐
+                    </TextBlock>
+                    <TextBlock Text="★" FontSize="10" IsVisible="{Binding Star}" Foreground="#f59e0b" VerticalAlignment="Top" Margin="-2,1,0,0"/>
+                    <TextBlock Text="{Binding Text}" FontSize="11" Foreground="{DynamicResource AppTextDim}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- обычный том: текстовое превью -->
+            <TextBlock Classes="card-body" Text="{Binding Preview}" MaxLines="5"
+                       IsVisible="{Binding ShowTomeTextPreview}"/>
+          </Grid>
           <TextBlock Grid.Row="3" Classes="card-meta" Text="Двойной клик — открыть редактор"/>
         </Grid>
 

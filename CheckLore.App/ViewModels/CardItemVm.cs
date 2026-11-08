@@ -11,6 +11,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CheckLore.App.ViewModels;
 
+public sealed record ChecklistPreviewItem(bool Done, bool Star, string Text);
+
 public partial class CardItemVm : ObservableObject
 {
     private static readonly StatusDefinition[] BaseStatuses =
@@ -43,6 +45,7 @@ public partial class CardItemVm : ObservableObject
         Statuses = statuses ?? Array.Empty<StatusDefinition>();
         _images = images;
         LoadImage();
+        ReloadChecklistPreview();
     }
 
     public string Id => Model.Id;
@@ -81,6 +84,11 @@ public partial class CardItemVm : ObservableObject
     public bool HasTag => !string.IsNullOrWhiteSpace(Tag);
     public bool HasUrl => !string.IsNullOrWhiteSpace(Url);
     public bool HasPreview => !string.IsNullOrWhiteSpace(Preview);
+
+    public bool IsChecklistTome => IsTome && string.Equals(TomeType, "checklist", StringComparison.OrdinalIgnoreCase);
+    public IReadOnlyList<ChecklistPreviewItem> ChecklistPreviewItems { get; private set; } = Array.Empty<ChecklistPreviewItem>();
+    public bool HasChecklistPreview => IsChecklistTome && ChecklistPreviewItems.Count > 0;
+    public bool ShowTomeTextPreview => !HasChecklistPreview;
 
     public string MetaText
     {
@@ -322,8 +330,59 @@ public partial class CardItemVm : ObservableObject
         OnPropertyChanged(nameof(FrameHeaderBrush));
         OnPropertyChanged(nameof(IsCollapsed));
         OnPropertyChanged(nameof(FrameHeight));
+        ReloadChecklistPreview();
+        OnPropertyChanged(nameof(IsChecklistTome));
+        OnPropertyChanged(nameof(ChecklistPreviewItems));
+        OnPropertyChanged(nameof(HasChecklistPreview));
         ReloadImage();
         SyncSize();
+    }
+
+    private void ReloadChecklistPreview()
+    {
+        if (!IsChecklistTome)
+        {
+            ChecklistPreviewItems = Array.Empty<ChecklistPreviewItem>();
+            return;
+        }
+
+        try
+        {
+            var content = "";
+            var path = Model.FilePath ?? "";
+            if (File.Exists(path))
+                content = File.ReadAllText(path);
+            else
+            {
+                var tomesDir = new WorkspaceService().TomesDir;
+                var p2 = Path.Combine(tomesDir, path);
+                if (File.Exists(p2)) content = File.ReadAllText(p2);
+            }
+
+            var items = new List<ChecklistPreviewItem>();
+            foreach (var raw in (content ?? "").Replace("\r\n", "\n").Split('\n'))
+            {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                var t = raw.TrimStart();
+                bool done = false, isTask = false;
+                if (t.StartsWith("- [x]", StringComparison.OrdinalIgnoreCase) || t.StartsWith("* [x]", StringComparison.OrdinalIgnoreCase))
+                { done = true; isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
+                else if (t.StartsWith("- [ ]", StringComparison.Ordinal) || t.StartsWith("* [ ]", StringComparison.Ordinal))
+                { isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
+                else if (raw.Length > 0 && char.IsWhiteSpace(raw[0])) continue; // описание — пропускаем в превью
+                if (!isTask) continue;
+                var star = t.StartsWith("★") || t.StartsWith("⭐");
+                if (star) t = t[1..].TrimStart();
+                if (t.Length > 60) t = t[..60] + "…";
+                items.Add(new ChecklistPreviewItem(done, star, t));
+                if (items.Count >= 6) break;
+            }
+            ChecklistPreviewItems = items;
+        }
+        catch
+        {
+            ChecklistPreviewItems = Array.Empty<ChecklistPreviewItem>();
+        }
     }
 
     public static IBrush ParseBrush(string? value, string fallback)
