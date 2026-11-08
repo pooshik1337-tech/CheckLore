@@ -73,6 +73,21 @@
                   </Grid>
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Прозрачность стекла (Liquid Glass)" Classes="field-label"/>
+                      <TextBlock Text="Интенсивность эффекта жидкого стекла" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <Grid Grid.Column="1" ColumnDefinitions="46,*" VerticalAlignment="Center">
+                      <TextBlock x:Name="GlassOpacityLabel" Grid.Column="0" Text="72%" 
+                                 Foreground="{DynamicResource AppText}" FontSize="13"
+                                 VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                      <Slider x:Name="GlassOpacitySlider" Grid.Column="1" Minimum="20" Maximum="100"
+                              TickFrequency="5" IsSnapToTickEnabled="False"
+                              VerticalAlignment="Center"/>
+                    </Grid>
+                  </Grid>
+
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="Стартовый экран" Classes="field-label"/>
                     </StackPanel>
                     <ComboBox Grid.Column="1" x:Name="WelcomeBox" Classes="field-input" HorizontalAlignment="Stretch">

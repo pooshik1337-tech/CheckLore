@@ -5,9 +5,13 @@
              RequestedThemeVariant="Dark">
 
   <Application.Resources>
-    <!-- Базовые цвета темы (значения по умолчанию — тёмная тема).
-         ThemeService перезаписывает их при запуске и при смене темы. -->
-    <SolidColorBrush x:Key="AppBg">#323232</SolidColorBrush>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://CheckLore.App/Styles/GlassResources.axaml"/>
+      </ResourceDictionary.MergedDictionaries>
+      <!-- Базовые цвета темы (значения по умолчанию — тёмная тема).
+           ThemeService перезаписывает их при запуске и при смене темы. -->
+      <SolidColorBrush x:Key="AppBg">#323232</SolidColorBrush>
     <SolidColorBrush x:Key="AppPanel">#2b2b2b</SolidColorBrush>
     <SolidColorBrush x:Key="AppPanel2">#252525</SolidColorBrush>
     <SolidColorBrush x:Key="AppPanel3">#1e1e1e</SolidColorBrush>
@@ -37,6 +41,7 @@
     <conv:StatusToColorConverter x:Key="StatusColor"/>
     <conv:StatusToLabelConverter x:Key="StatusLabel"/>
     <conv:StringNotEmptyConverter x:Key="NotEmpty"/>
+    </ResourceDictionary>
   </Application.Resources>
 
   <Application.Styles>

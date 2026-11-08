@@ -1301,7 +1301,7 @@ public partial class MainWindow : Window
         CheckLore.App.Views.CardControl.GlowEnabled = dlg.ResultSettings.CardGlow;
         CheckLore.App.Views.CardControl.GlowGradientEnabled = dlg.ResultSettings.CardGlowGradient;
         FindCanvas()?.RefreshVisuals();
-        ThemeService.Apply(dlg.ResultSettings.Theme);
+        ThemeService.Apply(dlg.ResultSettings.Theme, dlg.ResultSettings.GlassOpacity);
         ThemeService.ApplyFontSize(dlg.ResultSettings.UiFontSize);
         Loc.SetLanguage(dlg.ResultSettings.Language);
         AutostartService.Apply(dlg.ResultSettings.AutostartMode);

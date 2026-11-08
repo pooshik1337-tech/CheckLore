@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Fluid.Avalonia.Acrylic;
 using System;
 using System.IO;
 
@@ -37,5 +38,6 @@ internal sealed class Program
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
+            .UseAcrylicPerformanceDefaults()
             .LogToTrace();
 }

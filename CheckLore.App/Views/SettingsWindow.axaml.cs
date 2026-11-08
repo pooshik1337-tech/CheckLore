@@ -43,6 +43,14 @@ public partial class SettingsWindow : Window
         UpdateOpacityLabel();
         opacitySlider.PropertyChanged += (_, e) => { if (e.Property.Name == "Value") UpdateOpacityLabel(); };
 
+        var glassSlider = this.FindControl<Slider>("GlassOpacitySlider");
+        if (glassSlider != null)
+        {
+            glassSlider.Value = Math.Clamp(ResultSettings.GlassOpacity <= 0 ? 72 : ResultSettings.GlassOpacity, 20, 100);
+            UpdateGlassOpacityLabel();
+            glassSlider.PropertyChanged += (_, e) => { if (e.Property.Name == "Value") UpdateGlassOpacityLabel(); };
+        }
+
         _linkColor = string.IsNullOrWhiteSpace(ResultSettings.LinkColor) ? "#4c8dff" : ResultSettings.LinkColor;
         var picker = this.FindControl<ColorPicker>("LinkColorPicker");
         if (picker != null)
@@ -87,6 +95,14 @@ public partial class SettingsWindow : Window
     {
         var slider = this.FindControl<Slider>("OpacitySlider");
         var label = this.FindControl<TextBlock>("OpacityLabel");
+        if (slider != null && label != null)
+            label.Text = $"{(int)Math.Round(slider.Value)}%";
+    }
+
+    private void UpdateGlassOpacityLabel()
+    {
+        var slider = this.FindControl<Slider>("GlassOpacitySlider");
+        var label = this.FindControl<TextBlock>("GlassOpacityLabel");
         if (slider != null && label != null)
             label.Text = $"{(int)Math.Round(slider.Value)}%";
     }
@@ -144,6 +160,8 @@ public partial class SettingsWindow : Window
         ResultSettings.AutosaveTomeMinutes = (int)(autosaveBox.Value ?? 3);
         ResultSettings.BackupTomeMinutes = (int)(backupBox.Value ?? 10);
         ResultSettings.DefaultCardOpacity = (int)Math.Round(opacitySlider.Value);
+        var glassSlider = this.FindControl<Slider>("GlassOpacitySlider");
+        if (glassSlider != null) ResultSettings.GlassOpacity = (int)Math.Round(glassSlider.Value);
         ResultSettings.LinkColor = _linkColor;
 
         if (closeActionBox.SelectedItem is ComboBoxItem ca && ca.Tag is string caTag) ResultSettings.CloseAction = caTag;

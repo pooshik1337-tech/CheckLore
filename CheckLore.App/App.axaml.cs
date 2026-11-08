@@ -32,7 +32,7 @@ public partial class App : Application
             var imageService = new ImageService(workspace);
 
             var settings = settingsService.Load();
-            ThemeService.Apply(settings.Theme);
+            ThemeService.Apply(settings.Theme, settings.GlassOpacity);
             ThemeService.ApplyFontSize(settings.UiFontSize);
             CheckLore.App.Views.CardControl.GlowEnabled = settings.CardGlow;
             CheckLore.App.Views.CardControl.GlowGradientEnabled = settings.CardGlowGradient;

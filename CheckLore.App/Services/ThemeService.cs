@@ -123,8 +123,11 @@ public static class ThemeService
     public static ThemePalette? Find(string? key) =>
         All.FirstOrDefault(t => string.Equals(t.Key, key, StringComparison.OrdinalIgnoreCase));
 
-    public static void Apply(string? key)
+    public static int GlassOpacityPercent { get; private set; } = 72;
+
+    public static void Apply(string? key, int glassOpacityPercent = -1)
     {
+        if (glassOpacityPercent >= 0) GlassOpacityPercent = Math.Clamp(glassOpacityPercent, 20, 100);
         var palette = Find(key) ?? All[0];
         CurrentKey = palette.Key;
 
@@ -181,28 +184,9 @@ public static class ThemeService
             app.Resources["SystemControlForegroundBaseHighBrush"] = new SolidColorBrush(Color.Parse(palette.Text));
             app.Resources["SystemControlForegroundBaseMediumBrush"] = new SolidColorBrush(Color.Parse(palette.TextDim));
 
-            // Liquid Glass: прозрачность/акрил
-            bool isGlass = palette.Key == "liquid-glass";
-            if (app.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
-            {
-                foreach (var w in desktop.Windows)
-                {
-                    try
-                    {
-                        if (isGlass)
-                        {
-                            w.TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None };
-                            // keep app bg as fallback; individual panels use semi-transparent theme brushes
-                        }
-                        else
-                        {
-                            w.TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
-                        }
-                        w.Background = new SolidColorBrush(Color.Parse(palette.Bg));
-                    }
-                    catch { }
-                }
-            }
+            ApplyGlassResources(app, palette, GlassOpacityPercent);
+
+            // window transparency + glass handled in ApplyGlassResources
         }
         catch { }
         try { ThemeChanged?.Invoke(); } catch { }
@@ -211,6 +195,82 @@ public static class ThemeService
     private static void Set(Application app, string key, string hex)
     {
         app.Resources[key] = new SolidColorBrush(Color.Parse(hex));
+    }
+
+
+    public static void ApplyGlassOpacity(int percent)
+    {
+        GlassOpacityPercent = Math.Clamp(percent, 20, 100);
+        var app = Application.Current;
+        if (app is null) return;
+        var palette = Find(CurrentKey) ?? All[0];
+        ApplyGlassResources(app, palette, GlassOpacityPercent);
+        try { ThemeChanged?.Invoke(); } catch { }
+    }
+
+    private static void ApplyGlassResources(Application app, ThemePalette palette, int opacityPercent)
+    {
+        bool enabled = palette.Key == "liquid-glass";
+        double op = Math.Clamp(opacityPercent, 20, 100) / 100.0;
+        bool dark = palette.IsDark;
+        app.Resources["GlassEnabled"] = enabled;
+        app.Resources["GlassBackdropOpacity"] = enabled ? op : 1.0;
+        app.Resources["GlassBlurRadius"] = enabled ? 30.0 : 0.0;
+        app.Resources["GlassVibrancy"] = enabled ? (dark ? 0.55 : 0.42) : 0.0;
+        app.Resources["GlassSaturation"] = enabled ? (dark ? 1.18 : 1.10) : 1.0;
+        app.Resources["GlassBrightness"] = enabled ? (dark ? 0.03 : 0.07) : 0.0;
+        app.Resources["GlassContrast"] = enabled ? 1.03 : 1.0;
+        app.Resources["GlassRefractionAmount"] = enabled ? 0.22 : 0.0;
+        app.Resources["GlassRefractionHeight"] = enabled ? 22.0 : 0.0;
+        app.Resources["GlassChromaticAberration"] = enabled;
+        app.Resources["GlassDepthEffect"] = enabled;
+        app.Resources["GlassHighlightEnabled"] = enabled;
+        app.Resources["GlassHighlightOpacity"] = enabled ? (dark ? 0.40 : 0.26) : 0.0;
+        app.Resources["GlassHighlightWidth"] = 1.0;
+        app.Resources["GlassHighlightBlurRadius"] = 8.0;
+        app.Resources["GlassInnerShadowEnabled"] = enabled;
+        app.Resources["GlassInnerShadowOpacity"] = enabled ? (dark ? 0.28 : 0.12) : 0.0;
+        app.Resources["GlassInnerShadowRadius"] = 12.0;
+
+        Color tint, surface, shadow, edge, innerShadow;
+        if (dark)
+        {
+            tint = Color.Parse("#141824"); surface = Color.Parse("#283040");
+            shadow = Color.Parse("#66000000"); edge = Color.Parse("#55FFFFFF"); innerShadow = Color.Parse("#44000000");
+        }
+        else
+        {
+            tint = Color.Parse("#F4F7FB"); surface = Color.Parse("#FFFFFF");
+            shadow = Color.Parse("#33000000"); edge = Color.Parse("#55000000"); innerShadow = Color.Parse("#22000000");
+        }
+        byte ta = enabled ? (byte)Math.Clamp((int)(150 * op + 60), 70, 235) : (byte)255;
+        byte sa = enabled ? (byte)Math.Clamp((int)(110 * op + 40), 45, 210) : (byte)255;
+        app.Resources["GlassTintColor"] = Color.FromArgb(ta, tint.R, tint.G, tint.B);
+        app.Resources["GlassSurfaceColor"] = Color.FromArgb(sa, surface.R, surface.G, surface.B);
+        app.Resources["GlassShadowColor"] = shadow;
+        app.Resources["GlassEdgeColor"] = edge;
+        app.Resources["GlassInnerShadowColor"] = innerShadow;
+
+        if (app.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            foreach (var w in desktop.Windows)
+            {
+                try
+                {
+                    if (enabled)
+                    {
+                        w.TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent, WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None };
+                        w.Background = Brushes.Transparent;
+                    }
+                    else
+                    {
+                        w.TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
+                        w.Background = new SolidColorBrush(Color.Parse(palette.Bg));
+                    }
+                }
+                catch { }
+            }
+        }
     }
 
     public static void ApplyFontSize(int size)

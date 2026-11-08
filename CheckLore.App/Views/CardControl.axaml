@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CheckLore.App.ViewModels"
+             xmlns:fa="clr-namespace:Fluid.Avalonia.Acrylic;assembly=Fluid.Avalonia.Acrylic"
              x:Class="CheckLore.App.Views.CardControl"
              x:DataType="vm:CardItemVm">
 
@@ -224,15 +225,52 @@
     </Style>
   </UserControl.Styles>
 
-  <Border Name="CardRoot"
-          Width="{Binding W}"
-          Height="{Binding H}"
-          IsVisible="{Binding IsVisibleOnBoard}"
-          IsHitTestVisible="{Binding IsInteractive}"
-          HorizontalAlignment="Left"
-          VerticalAlignment="Top"
-          Opacity="{Binding DisplayOpacity}">
-    <Grid>
+  <Grid Name="CardHost"
+        Width="{Binding W}"
+        Height="{Binding H}"
+        IsVisible="{Binding IsVisibleOnBoard}"
+        IsHitTestVisible="{Binding IsInteractive}"
+        HorizontalAlignment="Left"
+        VerticalAlignment="Top"
+        Opacity="{Binding DisplayOpacity}">
+    <fa:AcrylicInteractiveSurface Name="CardGlass"
+        IsVisible="{DynamicResource GlassEnabled}"
+        IsInteractive="True"
+        InteractiveHighlightEnabled="True"
+        CornerRadius="4"
+        BlurRadius="{DynamicResource GlassBlurRadius}"
+        Vibrancy="{DynamicResource GlassVibrancy}"
+        Brightness="{DynamicResource GlassBrightness}"
+        Contrast="{DynamicResource GlassContrast}"
+        BackdropOpacity="{DynamicResource GlassBackdropOpacity}"
+        TintColor="{DynamicResource GlassTintColor}"
+        SurfaceColor="{DynamicResource GlassSurfaceColor}"
+        RefractionAmount="{DynamicResource GlassRefractionAmount}"
+        RefractionHeight="{DynamicResource GlassRefractionHeight}"
+        ChromaticAberration="{DynamicResource GlassChromaticAberration}"
+        DepthEffect="{DynamicResource GlassDepthEffect}"
+        HighlightEnabled="{DynamicResource GlassHighlightEnabled}"
+        HighlightOpacity="{DynamicResource GlassHighlightOpacity}"
+        HighlightWidth="{DynamicResource GlassHighlightWidth}"
+        HighlightBlurRadius="{DynamicResource GlassHighlightBlurRadius}"
+        InnerShadowEnabled="{DynamicResource GlassInnerShadowEnabled}"
+        InnerShadowOpacity="{DynamicResource GlassInnerShadowOpacity}"
+        InnerShadowRadius="{DynamicResource GlassInnerShadowRadius}"
+        InnerShadowColor="{DynamicResource GlassInnerShadowColor}"
+        ShadowEnabled="True"
+        ShadowColor="{DynamicResource GlassShadowColor}"
+        ShadowOpacity="0.35"
+        BorderBrush="{DynamicResource GlassEdgeColor}"
+        BorderThickness="1"/>
+    <Border Name="CardRoot"
+            Background="{DynamicResource AppPanel2}"
+            BorderBrush="{DynamicResource AppBorderSoft}"
+            BorderThickness="1"
+            CornerRadius="4"
+            ClipToBounds="True"
+            BoxShadow="0 2 8 0 #40000000"
+            Cursor="Hand">
+      <Grid>
 
       <!-- ============ СОДЕРЖИМОЕ ============ -->
       <Grid Margin="10,8">
@@ -398,6 +436,7 @@
               IsHitTestVisible="False"
               IsVisible="{Binding IsSearchHit}"/>
 
-    </Grid>
-  </Border>
+      </Grid>
+    </Border>
+  </Grid>
 </UserControl>

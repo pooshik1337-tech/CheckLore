@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
+using Fluid.Avalonia.Acrylic;
 
 namespace CheckLore.App.Views;
 
@@ -14,17 +15,21 @@ public partial class CardControl : UserControl
     public static bool GlowGradientEnabled { get; set; }
 
     private Border? _root;
+    private AcrylicInteractiveSurface? _glass;
     private Border? _resizeHandle;
     private bool _resizing;
     private Point _resizeStart;
     private double _startW;
     private double _startH;
 
+    private Action? _themeHandler;
+
     public CardControl()
     {
         InitializeComponent();
 
         _root = this.FindControl<Border>("CardRoot");
+        _glass = this.FindControl<AcrylicInteractiveSurface>("CardGlass");
         _resizeHandle = this.FindControl<Border>("ResizeHandle");
 
         DataContextChanged += (_, _) => ApplyState();
@@ -36,9 +41,14 @@ public partial class CardControl : UserControl
             _resizeHandle.PointerMoved += OnResizeMoved;
             _resizeHandle.PointerReleased += OnResizeReleased;
         }
+
+        _themeHandler = () => Avalonia.Threading.Dispatcher.UIThread.Post(ApplyState);
+        Services.ThemeService.ThemeChanged += _themeHandler;
+        DetachedFromVisualTree += (_, _) => { if (_themeHandler != null) Services.ThemeService.ThemeChanged -= _themeHandler; };
+        AttachedToVisualTree += (_, _) => { if (_themeHandler != null) { Services.ThemeService.ThemeChanged -= _themeHandler; Services.ThemeService.ThemeChanged += _themeHandler; } ApplyState(); };
     }
 
-        public void ApplyState()
+    public void ApplyState()
     {
         if (DataContext is not CardItemVm vm) return;
 
@@ -52,16 +62,42 @@ public partial class CardControl : UserControl
 
         if (_root is null) return;
 
-        // custom bg
+        bool glassOn = IsGlassEnabled();
+
+        // custom bg / glass transparency
         if (vm.CustomBackground is { } custom)
             _root.Background = custom;
+        else if (glassOn)
+            _root.Background = Brushes.Transparent;
         else
             _root.ClearValue(Border.BackgroundProperty);
 
-        // Свечение напрямую (надёжнее стилей)
+        // Стеклянный слой: типовая тонировка
+        if (_glass != null && glassOn)
+        {
+            var (tint, surface) = vm.IsNote ? ("#66FFD43B", "#28FFD43B")
+                : vm.IsParagraph ? ("#664DABF7", "#284DABF7")
+                : vm.IsTome ? ("#66B197FC", "#28B197FC")
+                : vm.IsLink ? ("#66F783AC", "#28F783AC")
+                : vm.IsImage ? ("#6638D9A9", "#2838D9A9")
+                : ("#66303848", "#28303848");
+            if (vm.CustomBackground is ISolidColorBrush scb)
+            {
+                var c = scb.Color;
+                tint = $"#{(byte)Math.Min(255, c.A * 0.6 + 50):X2}{c.R:X2}{c.G:X2}{c.B:X2}";
+                surface = $"#{(byte)Math.Min(255, c.A * 0.3 + 25):X2}{c.R:X2}{c.G:X2}{c.B:X2}";
+            }
+            try { _glass.TintColor = Color.Parse(tint); } catch { }
+            try { _glass.SurfaceColor = Color.Parse(surface); } catch { }
+            try { _glass.Saturation = 1.12; } catch { }
+            try { _root.BorderBrush = Brushes.Transparent; } catch { }
+            try { _root.BoxShadow = default; } catch { }
+        }
+
+        // Свечение
         if (GlowEnabled)
         {
-            var (border, glow, glowHover) = vm.IsNote ? ("#B3FFD43B", "#66FFD43B", "#88FFD43B")
+            var (border, glow, _hover) = vm.IsNote ? ("#B3FFD43B", "#66FFD43B", "#88FFD43B")
                 : vm.IsParagraph ? ("#B34DABF7", "#664DABF7", "#884DABF7")
                 : vm.IsTome ? ("#B3B197FC", "#66B197FC", "#88B197FC")
                 : vm.IsLink ? ("#B3F783AC", "#66F783AC", "#88F783AC")
@@ -76,30 +112,49 @@ public partial class CardControl : UserControl
                     : vm.IsLink ? ("#FF9A9E", "#FECFEF", "#80FECFEF")
                     : vm.IsImage ? ("#43E97B", "#38F9D7", "#8038F9D7")
                     : ("#88CCFF", "#CC88FF", "#6688CCFF");
-                try
+                if (_glass != null && glassOn)
                 {
-                    _root.BorderBrush = new Avalonia.Media.LinearGradientBrush
-                    {
-                        StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
-                        EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
-                        GradientStops = { new Avalonia.Media.GradientStop(Avalonia.Media.Color.Parse(c1), 0), new Avalonia.Media.GradientStop(Avalonia.Media.Color.Parse(c2), 1) }
-                    };
+                    try { _glass.BorderBrush = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse(c1), 0), new GradientStop(Color.Parse(c2), 1) } }; } catch { }
+                    try { _glass.ShadowEnabled = true; _glass.ShadowColor = Color.Parse(gs); _glass.ShadowOpacity = 0.55; } catch { }
                 }
-                catch { try { _root.BorderBrush = Avalonia.Media.Brush.Parse(border); } catch { } }
-                try { _root.BoxShadow = Avalonia.Media.BoxShadows.Parse($"0 2 8 0 #40000000, 0 0 12 3 {gs}"); } catch { }
+                else
+                {
+                    try { _root.BorderBrush = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse(c1), 0), new GradientStop(Color.Parse(c2), 1) } }; } catch { try { _root.BorderBrush = Brush.Parse(border); } catch { } }
+                    try { _root.BoxShadow = BoxShadows.Parse($"0 2 8 0 #40000000, 0 0 12 3 {gs}"); } catch { }
+                }
+            }
+            else if (_glass != null && glassOn)
+            {
+                try { _glass.BorderBrush = Brush.Parse(border); } catch { }
+                try { _glass.ShadowEnabled = true; _glass.ShadowColor = Color.Parse(glow); _glass.ShadowOpacity = 0.45; } catch { }
             }
             else
             {
-                try { _root.BorderBrush = Avalonia.Media.Brush.Parse(border); } catch { }
-                try { _root.BoxShadow = Avalonia.Media.BoxShadows.Parse($"0 2 8 0 #40000000, 0 0 10 2 {glow}"); } catch { }
+                try { _root.BorderBrush = Brush.Parse(border); } catch { }
+                try { _root.BoxShadow = BoxShadows.Parse($"0 2 8 0 #40000000, 0 0 10 2 {glow}"); } catch { }
             }
         }
-        else
+        else if (!glassOn)
         {
-            // сброс к стилям по типу
             _root.ClearValue(Border.BorderBrushProperty);
-            try { _root.BoxShadow = Avalonia.Media.BoxShadows.Parse("0 2 8 0 #40000000"); } catch { }
+            try { _root.BoxShadow = BoxShadows.Parse("0 2 8 0 #40000000"); } catch { }
         }
+    }
+
+    private static bool IsGlassEnabled()
+    {
+        try
+        {
+            if (Application.Current?.Resources.TryGetResource("GlassEnabled", Avalonia.Styling.ThemeVariant.Default, out var v) == true && v is bool b)
+                return b;
+        }
+        catch { }
+        try
+        {
+            if (Application.Current?.Resources["GlassEnabled"] is bool b2) return b2;
+        }
+        catch { }
+        return false;
     }
 
     public void SetSelected(bool selected)
