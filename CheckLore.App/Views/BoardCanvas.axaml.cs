@@ -920,6 +920,7 @@ public partial class BoardCanvas : UserControl
             _linkAnchorId = cardVm.Id;
             UpdateSelectionVisual();
             NotifySelectionChanged();
+            if (_appVm != null) _appVm.StatusText = "Связь: выбран якорь — Ctrl+клик по другой карточке";
             return;
         }
 
@@ -940,14 +941,20 @@ public partial class BoardCanvas : UserControl
         var exists = _board.Links.FirstOrDefault(l =>
             (l.From == anchor.Id && l.To == cardVm.Id) || (l.From == cardVm.Id && l.To == anchor.Id));
         if (exists != null)
+        {
             _board.Links.Remove(exists);
+            if (_appVm != null) _appVm.StatusText = "Связь удалена";
+        }
         else
+        {
             _board.Links.Add(new CardLink
             {
                 Id = "l" + Guid.NewGuid().ToString("N")[..10],
                 From = anchor.Id,
                 To = cardVm.Id
             });
+            if (_appVm != null) _appVm.StatusText = "Связь создана";
+        }
 
         UpdateLinks();
         MarkChanged();
