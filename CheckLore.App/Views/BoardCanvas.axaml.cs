@@ -769,7 +769,7 @@ public partial class BoardCanvas : UserControl
                 if (onUp != null) control.RemoveHandler(PointerReleasedEvent, onUp);
                 if (onLost != null) control.RemoveHandler(PointerCaptureLostEvent, onLost);
                 try { e.Pointer.Capture(null); } catch { }
-                if (perfOn) SetCardsPerfMode(false, moving.Select(m => m.Vm.Id));
+                if (perfOn) SetCardsPerfMode(false);
                 if (commit && moved) MarkChanged();
             }
 
@@ -783,7 +783,7 @@ public partial class BoardCanvas : UserControl
                 var cur = ev.GetPosition(this);
                 var dx = (cur.X - startScreen.X) / _zoom;
                 var dy = (cur.Y - startScreen.Y) / _zoom;
-                if (!moved && (Math.Abs(dx) > 2 || Math.Abs(dy) > 2)) { moved = true; if (!perfOn) { perfOn = true; SetCardsPerfMode(true, moving.Select(m => m.Vm.Id)); } }
+                if (!moved && (Math.Abs(dx) > 2 || Math.Abs(dy) > 2)) { moved = true; if (!perfOn) { perfOn = true; SetCardsPerfMode(true); } }
                 if (!moved) return;
 
                 foreach (var (vm, startX, startY) in moving)

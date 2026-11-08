@@ -72,9 +72,16 @@ public partial class CardControl : UserControl
             _root.Background = Brushes.Transparent;
         else if (glassOn && _perfMode)
         {
-            // Упрощённый вид во время drag/resize (плавность)
-            var bg = vm.IsNote ? "#CC4A4433" : vm.IsParagraph ? "#CC354450" : vm.IsTome ? "#CC403652" : vm.IsLink ? "#CC2D4348" : vm.IsImage ? "#CC363636" : "#CC2B2B2B";
-            try { _root.Background = Brush.Parse(bg); } catch { }
+            // Упрощённый вид во время drag/resize (плавность) — близкий к стеклу, без шейдера
+            var (tint, bd) = vm.IsNote ? ("#55FFD43B", "#66FFD43B")
+                : vm.IsParagraph ? ("#554DABF7", "#664DABF7")
+                : vm.IsTome ? ("#55B197FC", "#66B197FC")
+                : vm.IsLink ? ("#55F783AC", "#66F783AC")
+                : vm.IsImage ? ("#5538D9A9", "#6638D9A9")
+                : ("#55303848", "#66FFFFFF");
+            try { _root.Background = Brush.Parse(tint); } catch { }
+            try { _root.BorderBrush = Brush.Parse(bd); } catch { }
+            try { _root.BoxShadow = default; } catch { }
         }
         else
             _root.ClearValue(Border.BackgroundProperty);
