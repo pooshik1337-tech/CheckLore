@@ -4,6 +4,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using CheckLore.Core.Models;
 
 namespace CheckLore.App.Views;
@@ -13,12 +14,33 @@ public sealed class LinksLayer : Control
     private IReadOnlyList<CardItem> _items = new List<CardItem>();
     private IReadOnlyList<CardLink> _links = new List<CardLink>();
     private string _color = "#4c8dff";
+    private double _dashOffset;
+    private readonly DispatcherTimer _animTimer;
+
+    public LinksLayer()
+    {
+        _animTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        _animTimer.Tick += (_, _) =>
+        {
+            _dashOffset = (_dashOffset + 1) % 12;
+            InvalidateVisual();
+        };
+    }
 
     public void Update(IReadOnlyList<CardItem> items, IReadOnlyList<CardLink> links, string color)
     {
         _items = items;
         _links = links;
         _color = color;
+        if (_links.Count > 0)
+        {
+            if (!_animTimer.IsEnabled) _animTimer.Start();
+        }
+        else
+        {
+            _animTimer.Stop();
+            _dashOffset = 0;
+        }
         InvalidateVisual();
     }
 
@@ -26,10 +48,11 @@ public sealed class LinksLayer : Control
     {
         base.Render(context);
 
-        var brush = Brush.Parse(_color);
+        IBrush brush;
+        try { brush = Brush.Parse(_color); } catch { brush = Brushes.DodgerBlue; }
         var pen = new Pen(brush, 1.5)
         {
-            DashStyle = new DashStyle(new double[] { 6, 6 }, 0),
+            DashStyle = new DashStyle(new double[] { 6, 6 }, _dashOffset),
         };
 
         foreach (var link in _links)

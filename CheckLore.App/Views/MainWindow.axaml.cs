@@ -230,7 +230,15 @@ public partial class MainWindow : Window
             e.Cancel = true;
             ShowInTaskbar = false;
             Hide();
+            return;
         }
+
+        // обычное закрытие — завершаем приложение (ShutdownMode = OnExplicitShutdown)
+        _forceClose = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            try { (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(); } catch { }
+        });
     }
 
     private static bool IsTextInputFocused(TopLevel? top)

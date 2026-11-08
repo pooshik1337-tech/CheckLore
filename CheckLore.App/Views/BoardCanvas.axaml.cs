@@ -956,6 +956,12 @@ public partial class BoardCanvas : UserControl
             if (_appVm != null) _appVm.StatusText = "Связь создана";
         }
 
+        // сбрасываем якорь, чтобы следующая пара создавалась независимо
+        _linkAnchorId = null;
+        _selected.Clear();
+        _selected.Add(cardVm.Id);
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
         UpdateLinks();
         MarkChanged();
     }
