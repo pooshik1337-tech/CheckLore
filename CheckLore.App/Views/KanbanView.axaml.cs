@@ -443,38 +443,54 @@ public partial class KanbanView : UserControl
         if (_dragCardId == null) return;
         try { e.Pointer.Capture(null); } catch { }
 
+        var host = this.FindControl<StackPanel>("ColumnsHost");
         var overlay = Overlay;
-        var pos = overlay != null ? e.GetPosition(overlay) : default;
-        var col = _dragging ? (FindColumnAt(pos) ?? _dragHoverColumn) : null;
-        var targetStatus = col?.Tag as string;
+        string? targetStatus = null;
+
+        if (_dragging)
+        {
+            // 1) по подсвеченной колонке
+            targetStatus = _dragHoverColumn?.Tag as string;
+            // 2) по позиции X в хосте колонок (самый надёжный для горизонтального канбана)
+            if (string.IsNullOrEmpty(targetStatus) && host != null)
+            {
+                try
+                {
+                    var pHost = e.GetPosition(host);
+                    Border? best = null; double bestDx = double.MaxValue;
+                    foreach (var child in host.Children.OfType<Border>())
+                    {
+                        var tl = child.TranslatePoint(new Point(0, 0), host);
+                        if (tl == null) continue;
+                        var cx = tl.Value.X + child.Bounds.Width / 2;
+                        var dx = Math.Abs(pHost.X - cx);
+                        if (dx < bestDx) { bestDx = dx; best = child; }
+                    }
+                    if (best != null) targetStatus = best.Tag as string;
+                }
+                catch { }
+            }
+            // 3) геометрия через overlay
+            if (string.IsNullOrEmpty(targetStatus) && overlay != null)
+                targetStatus = FindColumnAt(e.GetPosition(overlay))?.Tag as string;
+        }
+
         var cardId = _dragCardId;
         var wasDragging = _dragging;
-        var fromStatus = _dragFromStatus;
 
         CancelCardDragVisuals();
 
         if (wasDragging)
         {
-            if (!string.IsNullOrEmpty(targetStatus))
+            var board = _vm?.CurrentBoard;
+            var item = board?.Items.FirstOrDefault(i => i.Id == cardId);
+            if (item != null && !string.IsNullOrEmpty(targetStatus) && (item.Status ?? "todo") != targetStatus)
             {
-                var board = _vm?.CurrentBoard;
-                var item = board?.Items.FirstOrDefault(i => i.Id == cardId);
-                if (item != null && (item.Status ?? "todo") != targetStatus)
-                {
-                    item.Status = targetStatus;
-                    item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                    _vm?.MarkDirty();
-                    _vm?.SaveCurrentBoard(showStatus: false);
-                    if (_vm != null) _vm.StatusText = Loc.T("toast_saved");
-                }
-                else if (item != null && _vm != null)
-                {
-                    _vm.StatusText = ""; // та же колонка
-                }
-                else if (_vm != null)
-                {
-                    _vm.StatusText = "";
-                }
+                item.Status = targetStatus;
+                item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                _vm?.MarkDirty();
+                _vm?.SaveCurrentBoard(showStatus: false);
+                if (_vm != null) _vm.StatusText = Loc.T("toast_saved");
             }
             Render();
         }
