@@ -702,10 +702,15 @@ public partial class BoardCanvas : UserControl
             {
                 if (!_selected.Add(cardVm.Id)) _selected.Remove(cardVm.Id);
             }
-            else if (!_selected.Contains(cardVm.Id))
+            else
             {
-                _selected.Clear();
-                _selected.Add(cardVm.Id);
+                if (!_selected.Contains(cardVm.Id))
+                {
+                    _selected.Clear();
+                    _selected.Add(cardVm.Id);
+                }
+                // Обычный клик переназначает якорь связей (как в Electron)
+                _linkAnchorId = cardVm.Id;
             }
 
             UpdateSelectionVisual();
@@ -913,37 +918,47 @@ public partial class BoardCanvas : UserControl
         if (_board == null) return;
         if (cardVm.Model.Type == "frame") return;
 
+        _board.Links ??= new System.Collections.Generic.List<CardLink>();
+
+        // Нет якоря — назначаем текущую карточку якорем
         if (string.IsNullOrEmpty(_linkAnchorId))
         {
+            _linkAnchorId = cardVm.Id;
             _selected.Clear();
             _selected.Add(cardVm.Id);
-            _linkAnchorId = cardVm.Id;
             UpdateSelectionVisual();
             NotifySelectionChanged();
-            if (_appVm != null) _appVm.StatusText = "Связь: выбран якорь — Ctrl+клик по другой карточке";
+            if (_appVm != null) _appVm.StatusText = $"Связь: якорь «{ShortTitle(cardVm.Model)}» — Ctrl+клик по другим карточкам (повтор по якорю — отмена)";
             return;
         }
 
-        if (_linkAnchorId == cardVm.Id) return;
+        // Повторный Ctrl+клик по якорю — отмена режима связывания
+        if (_linkAnchorId == cardVm.Id)
+        {
+            _linkAnchorId = null;
+            if (_appVm != null) _appVm.StatusText = "Режим связи отменён";
+            return;
+        }
 
         var anchor = _board.Items.FirstOrDefault(i => i.Id == _linkAnchorId);
         if (anchor == null || anchor.Type == "frame")
         {
+            // Якорь потерян — делаем текущую карточку новым якорем
+            _linkAnchorId = cardVm.Id;
             _selected.Clear();
             _selected.Add(cardVm.Id);
-            _linkAnchorId = cardVm.Id;
             UpdateSelectionVisual();
             NotifySelectionChanged();
+            if (_appVm != null) _appVm.StatusText = $"Связь: якорь «{ShortTitle(cardVm.Model)}» — Ctrl+клик по другим карточкам";
             return;
         }
 
-        _board.Links ??= new System.Collections.Generic.List<CardLink>();
-        var exists = _board.Links.FirstOrDefault(l =>
+        var existing = _board.Links.FirstOrDefault(l =>
             (l.From == anchor.Id && l.To == cardVm.Id) || (l.From == cardVm.Id && l.To == anchor.Id));
-        if (exists != null)
+        if (existing != null)
         {
-            _board.Links.Remove(exists);
-            if (_appVm != null) _appVm.StatusText = "Связь удалена";
+            _board.Links.Remove(existing);
+            if (_appVm != null) _appVm.StatusText = $"Связь удалена: «{ShortTitle(anchor)}» — «{ShortTitle(cardVm.Model)}»";
         }
         else
         {
@@ -953,17 +968,25 @@ public partial class BoardCanvas : UserControl
                 From = anchor.Id,
                 To = cardVm.Id
             });
-            if (_appVm != null) _appVm.StatusText = "Связь создана";
+            if (_appVm != null) _appVm.StatusText = $"Связь: «{ShortTitle(anchor)}» → «{ShortTitle(cardVm.Model)}» (якорь сохранён — кликайте дальше)";
         }
 
-        // сбрасываем якорь, чтобы следующая пара создавалась независимо
-        _linkAnchorId = null;
+        // Якорь НЕ сбрасываем (fan-режим, как в Electron): можно связать якорь с несколькими карточками подряд.
+        // Подсвечиваем цель, чтобы было видно, что связь применена к ней.
         _selected.Clear();
         _selected.Add(cardVm.Id);
         UpdateSelectionVisual();
         NotifySelectionChanged();
         UpdateLinks();
         MarkChanged();
+    }
+
+    private static string ShortTitle(CardItem item)
+    {
+        var t = (item.Title ?? "").Trim();
+        if (string.IsNullOrEmpty(t))
+            t = item.Type switch { "note" => "Заметка", "paragraph" => "Абзац", "tome" => "Том", "link" => "Ссылка", "image" => "Картинка", _ => "Карточка" };
+        return t.Length > 28 ? t[..28] + "…" : t;
     }
 
     private string GetAccentHex()
