@@ -651,8 +651,12 @@ public partial class TomeWindow : Window
         _taskSwayTimer.Tick -= OnTaskSwayTick;
         _taskSwayTimer.Tick += OnTaskSwayTick;
 
-        var rowPos = row.TranslatePoint(new Point(0, 0), overlay) ?? new Point(cursor.X - 20, cursor.Y - 10);
+        var cursorInRow = e.GetPosition(row);
         var ghostW = Math.Max(180, row.Bounds.Width > 0 ? row.Bounds.Width : 240);
+        var ghostH = Math.Max(36, row.Bounds.Height > 0 ? row.Bounds.Height : 40);
+        _taskDragGrabOffset = new Point(Math.Clamp(cursorInRow.X, 0, ghostW), Math.Clamp(cursorInRow.Y, 0, ghostH));
+        var ghostLeft = cursor.X - _taskDragGrabOffset.X;
+        var ghostTop = cursor.Y - _taskDragGrabOffset.Y;
         _taskDragGhost = new Border
         {
             Width = ghostW,
@@ -670,13 +674,9 @@ public partial class TomeWindow : Window
             Child = new TextBlock { Text = index < _checklist.Count ? (_checklist[index].Text ?? "…") : "…", Foreground = Brush("AppText", "#e6e6e6"), FontSize = 14, TextWrapping = TextWrapping.Wrap }
         };
         overlay.Children.Add(_taskDragGhost);
-        // якорь = точка захвата внутри строки
-        var ghostPos = new Point(rowPos.X, rowPos.Y - 2);
-        Canvas.SetLeft(_taskDragGhost, ghostPos.X);
-        Canvas.SetTop(_taskDragGhost, ghostPos.Y);
-        _taskDragGrabOffset = cursor - ghostPos;
+        Canvas.SetLeft(_taskDragGhost, ghostLeft);
+        Canvas.SetTop(_taskDragGhost, ghostTop);
         // гравитация качается вокруг точки захвата (якоря ЛКМ)
-        var ghostH = Math.Max(36, row.Bounds.Height > 0 ? row.Bounds.Height + 16 : 44);
         var ox = Math.Clamp(_taskDragGrabOffset.X / ghostW, 0.05, 0.95);
         var oy = Math.Clamp(_taskDragGrabOffset.Y / ghostH, 0.1, 0.9);
         _taskDragGhost.RenderTransformOrigin = new RelativePoint(ox, oy, RelativeUnit.Relative);
@@ -863,6 +863,7 @@ public partial class TomeWindow : Window
             var tb = new TextBox
             {
                 Text = item.Text,
+                PlaceholderText = "Новый пункт",
                 BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,
                 Foreground = Brush(item.Level == 0 ? "AppText" : "AppTextDim", "#d6d6d6"),
@@ -927,7 +928,7 @@ public partial class TomeWindow : Window
         EnsureOutlineSelection();
         var level = _outlineSelected >= 0 && _outlineSelected < _outline.Count ? _outline[_outlineSelected].Level : 0;
         var insert = Math.Clamp(_outlineSelected + 1, 0, _outline.Count);
-        _outline.Insert(insert, new OutlineItem { Level = level, Text = "Новый пункт" });
+        _outline.Insert(insert, new OutlineItem { Level = level, Text = "" });
         _outlineSelected = insert;
         RenderOutline(_outline.ToList());
         MarkDirty(); UpdateStats();

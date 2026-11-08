@@ -200,6 +200,15 @@
             </Viewbox>
           </Button>
 
+          <Button Name="ToolChecklist" Classes="tool-btn" Tag="checklist"
+                  ToolTip.Tip="Чек-лист (быстрое создание)" Click="OnToolClick">
+            <Viewbox Width="18" Height="18">
+              <Path Data="M9 11 L12 14 L22 4 M21 12 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 H16"
+                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
+                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+            </Viewbox>
+          </Button>
+
           <Button Name="ToolLink" Classes="tool-btn" Tag="link"
                   ToolTip.Tip="Ссылка (L)" Click="OnToolClick">
             <Viewbox Width="18" Height="18">

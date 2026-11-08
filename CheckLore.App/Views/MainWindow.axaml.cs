@@ -248,7 +248,7 @@ public partial class MainWindow : Window
         foreach (var btn in new[]
                  {
                      ToolSelect, ToolPan, ToolZoom, ToolNote, ToolParagraph,
-                     ToolTome, ToolLink, ToolFrame, ToolImage,
+                     ToolTome, ToolChecklist, ToolLink, ToolFrame, ToolImage,
                  })
         {
             if (btn == null) continue;
@@ -266,6 +266,7 @@ public partial class MainWindow : Window
             "note" => BoardTool.Note,
             "paragraph" => BoardTool.Paragraph,
             "tome" => BoardTool.Tome,
+            "checklist" => BoardTool.Checklist,
             "link" => BoardTool.Link,
             "frame" => BoardTool.Frame,
             "image" => BoardTool.Image,
@@ -1443,9 +1444,10 @@ public partial class MainWindow : Window
                     row.Opacity = 0.25;
                     e.Pointer.Capture(row);
                     if (overlay == null) return;
-                    var rowPos = row.TranslatePoint(new Point(0, 0), overlay) ?? new Point(cursor.X - 20, cursor.Y - 8);
-                    var ghostPos = new Point(rowPos.X, rowPos.Y - 2);
+                    var cursorInRow = e.GetPosition(row);
                     var ghostW = Math.Max(160, row.Bounds.Width > 0 ? row.Bounds.Width : 220);
+                    var ghostH = Math.Max(34, row.Bounds.Height > 0 ? row.Bounds.Height : 40);
+                    dragGrabOffset = new Point(Math.Clamp(cursorInRow.X, 0, ghostW), Math.Clamp(cursorInRow.Y, 0, ghostH));
                     dragGhost = new Border
                     {
                         Width = ghostW,
@@ -1460,9 +1462,8 @@ public partial class MainWindow : Window
                         Child = new TextBlock { Text = string.IsNullOrWhiteSpace(t.Text) ? "…" : t.Text, Foreground = ResBrush("AppText", Colors.Gainsboro), TextWrapping = TextWrapping.Wrap }
                     };
                     overlay.Children.Add(dragGhost);
-                    Canvas.SetLeft(dragGhost, ghostPos.X); Canvas.SetTop(dragGhost, ghostPos.Y);
-                    dragGrabOffset = cursor - ghostPos;
-                    var ghostH = Math.Max(34, row.Bounds.Height > 0 ? row.Bounds.Height + 14 : 40);
+                    Canvas.SetLeft(dragGhost, cursor.X - dragGrabOffset.X);
+                    Canvas.SetTop(dragGhost, cursor.Y - dragGrabOffset.Y);
                     var ox = Math.Clamp(dragGrabOffset.X / ghostW, 0.05, 0.95);
                     var oy = Math.Clamp(dragGrabOffset.Y / ghostH, 0.1, 0.9);
                     dragGhost.RenderTransformOrigin = new RelativePoint(ox, oy, RelativeUnit.Relative);

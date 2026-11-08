@@ -25,6 +25,7 @@ public enum BoardTool
     Note,
     Paragraph,
     Tome,
+    Checklist,
     Link,
     Frame,
     Image,
@@ -511,7 +512,7 @@ public partial class BoardCanvas : UserControl
             return;
         }
 
-        if (_tool is BoardTool.Note or BoardTool.Paragraph or BoardTool.Tome
+        if (_tool is BoardTool.Note or BoardTool.Paragraph or BoardTool.Tome or BoardTool.Checklist
                   or BoardTool.Link or BoardTool.Frame or BoardTool.Image)
         {
             var tool = _tool;
@@ -524,6 +525,7 @@ public partial class BoardCanvas : UserControl
                 case BoardTool.Link:      CreateCard("link", boardPoint); break;
                 case BoardTool.Frame:     CreateCard("frame", boardPoint); break;
                 case BoardTool.Tome:      _ = CreateTomeAsync(boardPoint); break;
+                case BoardTool.Checklist: _ = CreateChecklistAsync(boardPoint); break;
                 case BoardTool.Image:     _ = AddImageAsync(boardPoint); break;
             }
 
@@ -918,6 +920,7 @@ public partial class BoardCanvas : UserControl
         AddMenu(menu, "Создать заметку",   () => CreateCard("note", boardPoint));
         AddMenu(menu, "Создать абзац",     () => CreateCard("paragraph", boardPoint));
         AddMenu(menu, "Создать том",       () => _ = CreateTomeAsync(boardPoint));
+        AddMenu(menu, "Создать чек-лист",  () => _ = CreateChecklistAsync(boardPoint));
         AddMenu(menu, "Создать ссылку",    () => CreateCard("link", boardPoint));
         AddMenu(menu, "Добавить изображение", () => _ = AddImageAsync(boardPoint));
         AddMenu(menu, "Пустая картинка",   () => CreateCard("image", boardPoint, blankImage: true));
@@ -1311,6 +1314,45 @@ public partial class BoardCanvas : UserControl
         };
 
         await win.ShowDialog(owner);
+    }
+
+    private async Task CreateChecklistAsync(Point at)
+    {
+        if (_board == null || _appVm == null) return;
+
+        var id = "t" + Guid.NewGuid().ToString("N")[..8];
+        const string title = "Новый чек-лист";
+        const string tomeType = "checklist";
+        var filePath = _appVm.TomeService.Create(id, title, "", tomeType);
+
+        var item = new CardItem
+        {
+            Id = id,
+            Type = "tome",
+            X = at.X - 130,
+            Y = at.Y - 75,
+            W = 260,
+            H = 170,
+            Title = title,
+            Preview = "Чек-лист — откройте редактор",
+            FilePath = filePath,
+            TomeType = tomeType,
+            Tag = "",
+            CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            AutoSize = false,
+            Labels = new(),
+        };
+
+        _board.Items.Add(item);
+        AddCard(item);
+        _selected.Clear();
+        _selected.Add(item.Id);
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+        MarkChanged();
+
+        var vm = _vms.FirstOrDefault(v => v.Id == item.Id);
+        if (vm != null) await OpenTomeAsync(vm);
     }
 
     public async Task RenameFrameAsync(CardItem frame)
