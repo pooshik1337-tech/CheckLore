@@ -751,7 +751,7 @@ public partial class TomeWindow : Window
             TextWrapping = TextWrapping.Wrap,
             MinHeight = 140,
             Margin = new Thickness(0, 8, 0, 0),
-            Watermark = "Описание задачи",
+            PlaceholderText = "Описание задачи",
         };
         var ok = false;
         var dlg = new Window

@@ -1313,7 +1313,7 @@ public partial class MainWindow : Window
         async Task EditDesc(int index)
         {
             if (index < 0 || index >= tasks.Count) return;
-            var box = new TextBox { Text = tasks[index].Description ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 130, Margin = new Thickness(0, 8, 0, 0), Watermark = "Описание задачи" };
+            var box = new TextBox { Text = tasks[index].Description ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 130, Margin = new Thickness(0, 8, 0, 0), PlaceholderText = "Описание задачи" };
             var ok = false;
             var dlg = new Window { Title = "Описание", Width = 400, Height = 250, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
             var cancelBtn = new Button { Content = "Отмена", Height = 30, MinWidth = 80 };
