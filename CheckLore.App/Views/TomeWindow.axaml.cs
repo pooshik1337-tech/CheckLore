@@ -223,9 +223,11 @@ public partial class TomeWindow : Window
     private bool _taskDragging;
     private bool _taskDragOverDelete;
     private int _taskDragIndex = -1;
+    private int _taskDragTarget = -1;
     private Border? _taskDragRow;
     private Border? _taskDragGhost;
-    private Point _taskDragStart;
+    private Point _taskDragGrabOffset;
+    private Point _taskDragPressPos;
     private double _taskDragLastX;
     private readonly DispatcherTimer _taskSwayTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private double _taskSwayAngle, _taskSwayTarget;
@@ -489,20 +491,22 @@ public partial class TomeWindow : Window
         if (_taskDragIndex != index || _taskDragRow != row) return;
         var overlay = GetDragOverlay();
         var pos = e.GetPosition(overlay ?? (Control)this);
-        var dx = pos.X - _taskDragStart.X;
-        var dy = pos.Y - _taskDragStart.Y;
         if (!_taskDragging)
         {
-            if (Math.Abs(dx) < 5 && Math.Abs(dy) < 5) return;
+            if (Math.Abs(pos.X - _taskDragPressPos.X) < 4 && Math.Abs(pos.Y - _taskDragPressPos.Y) < 4) return;
             _taskDragging = true;
         }
 
         if (overlay != null && _taskDragGhost != null)
         {
-            Canvas.SetLeft(_taskDragGhost, pos.X + 12);
-            Canvas.SetTop(_taskDragGhost, pos.Y - 8);
-            var vx = pos.X - _taskDragLastX; _taskDragLastX = pos.X;
-            _taskSwayTarget = Math.Clamp(_taskSwayTarget + vx * 0.25, -5, 5);
+            // якорь захвата (где нажали) остаётся под курсором
+            Canvas.SetLeft(_taskDragGhost, pos.X - _taskDragGrabOffset.X);
+            Canvas.SetTop(_taskDragGhost, pos.Y - _taskDragGrabOffset.Y);
+
+            // больше гравитации: сильнее реакция на скорость, мягкое затухание
+            var vx = pos.X - _taskDragLastX;
+            _taskDragLastX = pos.X;
+            _taskSwayTarget = Math.Clamp(_taskSwayTargetSafe(_taskSwayTarget + vx * 0.55), -12, 12);
             if (!_taskSwayTimer.IsEnabled) _taskSwayTimer.Start();
         }
 
@@ -510,12 +514,75 @@ public partial class TomeWindow : Window
         if (overDelete != _taskDragOverDelete && _taskDragGhost != null)
         {
             _taskDragOverDelete = overDelete;
-            _taskDragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : Brush("AppPanel2", "#2a2a2a");
+            _taskDragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : Brush("AppPanel2", "#2f2f2f");
             _taskDragGhost.BorderBrush = overDelete ? new SolidColorBrush(Color.Parse("#ef4444")) : Brush("AppAccent", "#4c8dff");
             if (_taskDragGhost.Child is TextBlock tb)
                 tb.Text = overDelete ? "✕  Удалить задачу" : (index < _checklist.Count ? _checklist[index].Text : "…");
         }
+
+        if (!overDelete) UpdateTaskDragShift(e);
+        else ResetTaskDragShift();
         e.Handled = true;
+    }
+
+    private static double _taskSwayTargetSafe(double v) => double.IsFinite(v) ? v : 0;
+
+    private void UpdateTaskDragShift(PointerEventArgs e)
+    {
+        if (ChecklistList == null || _taskDragRow == null) return;
+        var rows = ChecklistList.Children.OfType<Border>().Where(b => b.Tag is int).ToList();
+        var fromVisual = rows.IndexOf(_taskDragRow);
+        if (fromVisual < 0) return;
+
+        var y = e.GetPosition(ChecklistList).Y;
+        var toVisual = fromVisual;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var mid = rows[i].Bounds.Y + rows[i].Bounds.Height / 2;
+            if (y > mid) toVisual = i;
+        }
+        toVisual = Math.Clamp(toVisual, 0, rows.Count - 1);
+        _taskDragTarget = rows[toVisual].Tag is int ti ? ti : _taskDragIndex;
+
+        var shift = Math.Max(24, _taskDragRow.Bounds.Height + 6);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            if (ReferenceEquals(r, _taskDragRow)) continue;
+            double offset = 0;
+            if (toVisual > fromVisual && i > fromVisual && i <= toVisual) offset = -shift;
+            else if (toVisual < fromVisual && i >= toVisual && i < fromVisual) offset = shift;
+            ApplyRowShift(r, offset);
+        }
+    }
+
+    private static void ApplyRowShift(Border row, double y)
+    {
+        if (row.RenderTransform is not TranslateTransform tt)
+        {
+            tt = new TranslateTransform();
+            tt.Transitions = new Avalonia.Animation.Transitions
+            {
+                new Avalonia.Animation.DoubleTransition
+                {
+                    Property = TranslateTransform.YProperty,
+                    Duration = TimeSpan.FromMilliseconds(150),
+                    Easing = new Avalonia.Animation.Easings.CubicEaseOut()
+                }
+            };
+            row.RenderTransform = tt;
+        }
+        tt.Y = y;
+    }
+
+    private void ResetTaskDragShift()
+    {
+        if (ChecklistList == null) return;
+        foreach (var r in ChecklistList.Children.OfType<Border>())
+        {
+            if (ReferenceEquals(r, _taskDragRow)) continue;
+            if (r.RenderTransform is TranslateTransform tt) tt.Y = 0;
+        }
     }
 
     private void OnTaskReleased(Border row, int index, PointerReleasedEventArgs e)
@@ -524,7 +591,18 @@ public partial class TomeWindow : Window
         var wasDrag = _taskDragging;
         var overDelete = wasDrag && !new Rect(TaskHitHost.Bounds.Size).Contains(e.GetPosition(TaskHitHost));
         var from = index;
+        var target = _taskDragTarget >= 0 ? _taskDragTarget : index;
         try { e.Pointer.Capture(null); } catch { }
+
+        // сначала убираем трансформы, потом перестраиваем (плавный переход к итоговому виду)
+        _taskSwayTimer.Stop();
+        if (_taskDragGhost != null) { GetDragOverlay()?.Children.Remove(_taskDragGhost); _taskDragGhost = null; }
+        if (ChecklistList != null)
+        {
+            foreach (var r in ChecklistList.Children.OfType<Border>())
+                if (r.RenderTransform is TranslateTransform tt) tt.Y = 0;
+        }
+        if (_taskDragRow != null) _taskDragRow.Opacity = 1;
 
         if (wasDrag)
         {
@@ -535,29 +613,18 @@ public partial class TomeWindow : Window
                 else if (_taskSelected > from) _taskSelected--;
                 MarkDirty();
             }
-            else
+            else if (target != from && target >= 0 && target < _checklist.Count && from >= 0 && from < _checklist.Count)
             {
-                var y = e.GetPosition(ChecklistList).Y;
-                var target = from; double best = double.MaxValue;
-                foreach (var ch in ChecklistList.Children.OfType<Border>())
-                {
-                    if (ch.Tag is not int ci) continue;
-                    var d = Math.Abs((ch.Bounds.Y + ch.Bounds.Height / 2) - y);
-                    if (d < best) { best = d; target = ci; }
-                }
-                if (target != from && target >= 0 && target < _checklist.Count)
-                {
-                    var moved = _checklist[from];
-                    _checklist.RemoveAt(from);
-                    var ins = Math.Clamp(target > from ? target - 1 : target, 0, _checklist.Count);
-                    _checklist.Insert(ins, moved);
-                    _taskSelected = ins;
-                    MarkDirty();
-                }
+                var moved = _checklist[from];
+                _checklist.RemoveAt(from);
+                var ins = Math.Clamp(target > from ? target - 1 : target, 0, _checklist.Count);
+                _checklist.Insert(ins, moved);
+                _taskSelected = ins;
+                MarkDirty();
             }
         }
 
-        CancelTaskDrag();
+        _taskDragging = false; _taskDragOverDelete = false; _taskDragIndex = -1; _taskDragTarget = -1; _taskDragRow = null;
         _loading = true; try { RenderChecklistUi(); } finally { _loading = false; }
         UpdateTaskDetails(); UpdateStats();
         e.Handled = wasDrag;
@@ -567,49 +634,57 @@ public partial class TomeWindow : Window
     {
         CancelTaskDrag();
         _taskDragIndex = index;
+        _taskDragTarget = index;
         _taskDragRow = row;
         _taskDragging = false;
         _taskDragOverDelete = false;
-        row.Opacity = 0.35;
+        row.Opacity = 0.25;
         try { e.Pointer.Capture(row); } catch { }
 
         var overlay = GetDragOverlay();
-        var pos = e.GetPosition(overlay ?? (Control)this);
-        _taskDragStart = pos;
-        _taskDragLastX = pos.X;
-
         if (overlay == null) return;
+        var cursor = e.GetPosition(overlay);
+        _taskDragPressPos = cursor;
+        _taskDragLastX = cursor.X;
+
         _taskSwayAngle = 0; _taskSwayTarget = 0;
         _taskSwayTimer.Tick -= OnTaskSwayTick;
         _taskSwayTimer.Tick += OnTaskSwayTick;
 
+        var rowPos = row.TranslatePoint(new Point(0, 0), overlay) ?? new Point(cursor.X - 20, cursor.Y - 10);
         _taskDragGhost = new Border
         {
-            MinWidth = 180, MaxWidth = 420,
-            Padding = new Thickness(10, 7),
-            CornerRadius = new CornerRadius(4),
+            Width = Math.Max(180, row.Bounds.Width > 0 ? row.Bounds.Width : 240),
+            MaxWidth = 520,
+            Padding = new Thickness(10, 8),
+            CornerRadius = new CornerRadius(5),
             BorderThickness = new Thickness(1),
-            Background = Brush("AppPanel2", "#2a2a2a"),
+            Background = Brush("AppPanel2", "#2f2f2f"),
             BorderBrush = Brush("AppAccent", "#4c8dff"),
-            Opacity = 0.96,
+            Opacity = 0.98,
             IsHitTestVisible = false,
             RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
             RenderTransform = new TransformGroup { Children = { new RotateTransform() } },
-            BoxShadow = new BoxShadows(new BoxShadow { Blur = 16, OffsetY = 6, Color = Color.FromArgb(0x66, 0, 0, 0) }),
-            Child = new TextBlock { Text = index < _checklist.Count ? (_checklist[index].Text ?? "…") : "…", Foreground = Brush("AppText", "#d6d6d6"), TextWrapping = TextWrapping.Wrap }
+            BoxShadow = new BoxShadows(new BoxShadow { Blur = 22, OffsetY = 10, Color = Color.FromArgb(0x88, 0, 0, 0) }),
+            Child = new TextBlock { Text = index < _checklist.Count ? (_checklist[index].Text ?? "…") : "…", Foreground = Brush("AppText", "#e6e6e6"), FontSize = 14, TextWrapping = TextWrapping.Wrap }
         };
         overlay.Children.Add(_taskDragGhost);
-        Canvas.SetLeft(_taskDragGhost, pos.X + 12);
-        Canvas.SetTop(_taskDragGhost, pos.Y - 8);
+        // якорь = точка захвата внутри строки
+        var ghostPos = new Point(rowPos.X, rowPos.Y - 2);
+        Canvas.SetLeft(_taskDragGhost, ghostPos.X);
+        Canvas.SetTop(_taskDragGhost, ghostPos.Y);
+        _taskDragGrabOffset = cursor - ghostPos;
     }
 
     private void OnTaskSwayTick(object? sender, EventArgs e)
     {
-        _taskSwayAngle += (_taskSwayTarget - _taskSwayAngle) * 0.2;
-        _taskSwayTarget *= 0.84;
+        // тяжёлая гравитация: инерция + заметное покачивание
+        _taskSwayAngle += (_taskSwayTarget - _taskSwayAngle) * 0.16;
+        _taskSwayTarget *= 0.88;
+        _taskSwayAngle *= 0.995;
         if (_taskDragGhost?.RenderTransform is TransformGroup tg)
             foreach (var r in tg.Children.OfType<RotateTransform>()) r.Angle = _taskSwayAngle;
-        if (Math.Abs(_taskSwayAngle) < 0.03 && Math.Abs(_taskSwayTarget) < 0.03 && !_taskDragging)
+        if (Math.Abs(_taskSwayAngle) < 0.02 && Math.Abs(_taskSwayTarget) < 0.02 && !_taskDragging)
             _taskSwayTimer.Stop();
     }
 
@@ -618,7 +693,20 @@ public partial class TomeWindow : Window
         _taskSwayTimer.Stop();
         _taskSwayTimer.Tick -= OnTaskSwayTick;
         _taskSwayAngle = _taskSwayTarget = 0;
-        if (_taskDragRow != null) _taskDragRow.Opacity = 1;
+        if (ChecklistList != null)
+        {
+            foreach (var r in ChecklistList.Children.OfType<Border>())
+            {
+                if (ReferenceEquals(r, _taskDragRow))
+                    r.Opacity = 1;
+                else if (r.RenderTransform is TranslateTransform tt)
+                    tt.Y = 0;
+            }
+        }
+        else if (_taskDragRow != null)
+        {
+            _taskDragRow.Opacity = 1;
+        }
         if (_taskDragGhost != null)
         {
             GetDragOverlay()?.Children.Remove(_taskDragGhost);
@@ -627,6 +715,7 @@ public partial class TomeWindow : Window
         _taskDragging = false;
         _taskDragOverDelete = false;
         _taskDragIndex = -1;
+        _taskDragTarget = -1;
         _taskDragRow = null;
     }
 

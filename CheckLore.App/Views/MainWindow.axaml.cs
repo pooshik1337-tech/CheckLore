@@ -1335,25 +1335,32 @@ public partial class MainWindow : Window
         Border? dragGhost = null;
         var swayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         double swayAngle = 0, swayTarget = 0, dragLastX = 0;
-        Point dragStart = default;
+        Point dragStart = default, dragGrabOffset = default;
         bool dragging = false, dragOverDelete = false;
-        int dragIdx = -1;
+        int dragIdx = -1, dragTarget = -1;
         swayTimer.Tick += (_, _) =>
         {
-            swayAngle += (swayTarget - swayAngle) * 0.2;
-            swayTarget *= 0.84;
+            swayAngle += (swayTarget - swayAngle) * 0.16;
+            swayTarget *= 0.88;
+            swayAngle *= 0.995;
             if (dragGhost?.RenderTransform is TransformGroup tg)
                 foreach (var t in tg.Children.OfType<RotateTransform>()) t.Angle = swayAngle;
-            if (Math.Abs(swayAngle) < 0.04 && Math.Abs(swayTarget) < 0.04 && !dragging)
+            if (Math.Abs(swayAngle) < 0.02 && Math.Abs(swayTarget) < 0.02 && !dragging)
                 swayTimer.Stop();
         };
+        void ResetShift()
+        {
+            foreach (var r in listHost.Children.OfType<Border>())
+                if (!ReferenceEquals(r, dragRow) && r.RenderTransform is TranslateTransform tt) tt.Y = 0;
+        }
         void EndDragVisual()
         {
             swayTimer.Stop();
             swayAngle = 0; swayTarget = 0;
+            ResetShift();
             if (dragRow != null) dragRow.Opacity = 1;
             if (dragGhost != null) { DragOverlay?.Children.Remove(dragGhost); dragGhost = null; }
-            dragRow = null;
+            dragRow = null; dragTarget = -1;
         }
 
         Control? ScrollHost() => listHost.FindAncestorOfType<ScrollViewer>() as Control ?? listHost;
@@ -1385,7 +1392,7 @@ public partial class MainWindow : Window
                     Tag = index,
                     Cursor = new Cursor(StandardCursorType.SizeAll),
                 };
-                var g = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("Auto,*,Auto,Auto,Auto") };
+                var g = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("Auto,*,Auto,Auto,Auto"), Background = Brushes.Transparent };
                 var cb = new CheckBox { IsChecked = t.Done, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
                 cb.IsCheckedChanged += (_, _) => { if (_propsBuilding) return; if (index >= tasks.Count) return; tasks[index].Done = cb.IsChecked == true; SaveTasks(); Render(); };
 
@@ -1427,52 +1434,93 @@ public partial class MainWindow : Window
                 {
                     if (e.Source is Button or CheckBox || (e.Source as Control)?.FindAncestorOfType<Button>() != null) return;
                     if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
-                    dragIdx = index; dragging = false; dragOverDelete = false;
-                    dragRow = row; dragStart = e.GetPosition(DragOverlay); dragLastX = dragStart.X;
+                    dragIdx = index; dragging = false; dragOverDelete = false; dragTarget = index;
+                    dragRow = row;
+                    var overlay = DragOverlay;
+                    var cursor = e.GetPosition(overlay ?? (Control)this);
+                    dragStart = cursor; dragLastX = cursor.X;
                     swayAngle = 0; swayTarget = 0;
-                    var ghostText = index < tasks.Count ? tasks[index].Text : "";
-                    var ghostRotate = new RotateTransform();
+                    row.Opacity = 0.25;
+                    e.Pointer.Capture(row);
+                    if (overlay == null) return;
+                    var rowPos = row.TranslatePoint(new Point(0, 0), overlay) ?? new Point(cursor.X - 20, cursor.Y - 8);
+                    var ghostPos = new Point(rowPos.X, rowPos.Y - 2);
                     dragGhost = new Border
                     {
-                        Background = ResBrush("AppPanel2", Color.Parse("#2a2a2a")),
+                        Width = Math.Max(160, row.Bounds.Width > 0 ? row.Bounds.Width : 220),
+                        Background = ResBrush("AppPanel2", Color.Parse("#2f2f2f")),
                         BorderBrush = ResBrush("AppAccent", Color.Parse("#4c8dff")),
                         BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
-                        Padding = new Thickness(10, 7), MinWidth = 160, MaxWidth = 340,
-                        Opacity = 0.96, IsHitTestVisible = false,
-                        BoxShadow = new BoxShadows(new BoxShadow { Blur = 16, OffsetY = 6, Color = Color.FromArgb(0x66, 0, 0, 0) }),
+                        Padding = new Thickness(10, 7), MaxWidth = 380,
+                        Opacity = 0.98, IsHitTestVisible = false,
+                        BoxShadow = new BoxShadows(new BoxShadow { Blur = 20, OffsetY = 9, Color = Color.FromArgb(0x88, 0, 0, 0) }),
                         RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-                        RenderTransform = new TransformGroup { Children = { ghostRotate } },
-                        Child = new TextBlock { Text = string.IsNullOrWhiteSpace(ghostText) ? "…" : ghostText, Foreground = ResBrush("AppText", Colors.Gainsboro), TextWrapping = TextWrapping.Wrap }
+                        RenderTransform = new TransformGroup { Children = { new RotateTransform() } },
+                        Child = new TextBlock { Text = string.IsNullOrWhiteSpace(t.Text) ? "…" : t.Text, Foreground = ResBrush("AppText", Colors.Gainsboro), TextWrapping = TextWrapping.Wrap }
                     };
-                    DragOverlay?.Children.Add(dragGhost);
-                    var gp = e.GetPosition(DragOverlay);
-                    Canvas.SetLeft(dragGhost, gp.X + 10); Canvas.SetTop(dragGhost, gp.Y - 6);
-                    row.Opacity = 0.35;
-                    e.Pointer.Capture(row);
+                    overlay.Children.Add(dragGhost);
+                    Canvas.SetLeft(dragGhost, ghostPos.X); Canvas.SetTop(dragGhost, ghostPos.Y);
+                    dragGrabOffset = cursor - ghostPos;
                 };
                 row.PointerMoved += (_, e) =>
                 {
                     if (dragIdx != index || dragRow != row || dragGhost == null) return;
                     if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
-                    var pos = e.GetPosition(DragOverlay);
-                    var dx = pos.X - dragStart.X; var dy = pos.Y - dragStart.Y;
-                    if (!dragging && (Math.Abs(dx) > 4 || Math.Abs(dy) > 4)) dragging = true;
-                    if (!dragging) return;
-                    Canvas.SetLeft(dragGhost, pos.X + 10); Canvas.SetTop(dragGhost, pos.Y - 6);
+                    var overlay = DragOverlay;
+                    var pos = e.GetPosition(overlay ?? (Control)this);
+                    if (!dragging)
+                    {
+                        if (Math.Abs(pos.X - dragStart.X) < 4 && Math.Abs(pos.Y - dragStart.Y) < 4) return;
+                        dragging = true;
+                    }
+                    if (overlay != null)
+                    {
+                        Canvas.SetLeft(dragGhost, pos.X - dragGrabOffset.X);
+                        Canvas.SetTop(dragGhost, pos.Y - dragGrabOffset.Y);
+                    }
                     var vx = pos.X - dragLastX; dragLastX = pos.X;
-                    swayTarget = Math.Clamp(swayTarget + vx * 0.28, -5.5, 5.5);
+                    swayTarget = Math.Clamp(swayTarget + vx * 0.55, -12, 12);
                     if (!swayTimer.IsEnabled) swayTimer.Start();
+
                     var host = ScrollHost();
-                    var inside = host != null && new Rect(host.Bounds.Size).Contains(e.GetPosition(host));
-                    if (inside != !dragOverDelete) { /* no-op, track below */ }
-                    var overDelete = !inside;
+                    var overDelete = host == null || !new Rect(host.Bounds.Size).Contains(e.GetPosition(host));
                     if (overDelete != dragOverDelete)
                     {
                         dragOverDelete = overDelete;
-                        dragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : ResBrush("AppPanel2", Color.Parse("#2a2a2a"));
+                        dragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : ResBrush("AppPanel2", Color.Parse("#2f2f2f"));
                         dragGhost.BorderBrush = overDelete ? new SolidColorBrush(Color.Parse("#ef4444")) : ResBrush("AppAccent", Color.Parse("#4c8dff"));
                         if (dragGhost.Child is TextBlock tb) tb.Text = overDelete ? "✕  Удалить задачу" : (index < tasks.Count ? tasks[index].Text : "…");
                     }
+
+                    if (!overDelete)
+                    {
+                        var rows = listHost.Children.OfType<Border>().Where(b => b.Tag is int).ToList();
+                        var fromVis = rows.IndexOf(dragRow);
+                        if (fromVis >= 0)
+                        {
+                            var y = e.GetPosition(listHost).Y;
+                            var toVis = fromVis;
+                            for (int i = 0; i < rows.Count; i++) if (y > rows[i].Bounds.Y + rows[i].Bounds.Height / 2) toVis = i;
+                            toVis = Math.Clamp(toVis, 0, rows.Count - 1);
+                            dragTarget = rows[toVis].Tag is int ti ? ti : dragIdx;
+                            var shift = Math.Max(22, dragRow.Bounds.Height + 5);
+                            for (int i = 0; i < rows.Count; i++)
+                            {
+                                var r = rows[i]; if (ReferenceEquals(r, dragRow)) continue;
+                                double off = 0;
+                                if (toVis > fromVis && i > fromVis && i <= toVis) off = -shift;
+                                else if (toVis < fromVis && i >= toVis && i < fromVis) off = shift;
+                                if (r.RenderTransform is not TranslateTransform tt)
+                                {
+                                    tt = new TranslateTransform();
+                                    tt.Transitions = new Avalonia.Animation.Transitions { new Avalonia.Animation.DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(150), Easing = new Avalonia.Animation.Easings.CubicEaseOut() } };
+                                    r.RenderTransform = tt;
+                                }
+                                tt.Y = off;
+                            }
+                        }
+                    }
+                    else ResetShift();
                     e.Handled = true;
                 };
                 row.PointerReleased += (_, e) =>
@@ -1482,6 +1530,7 @@ public partial class MainWindow : Window
                     var host = ScrollHost();
                     var overDelete = wasDragging && (host == null || !new Rect(host.Bounds.Size).Contains(e.GetPosition(host)));
                     var from = index;
+                    var target = dragTarget >= 0 ? dragTarget : index;
                     try { e.Pointer.Capture(null); } catch { }
                     if (wasDragging)
                     {
@@ -1489,22 +1538,11 @@ public partial class MainWindow : Window
                         {
                             if (from >= 0 && from < tasks.Count) { tasks.RemoveAt(from); SaveTasks(); }
                         }
-                        else
+                        else if (target != from && target >= 0 && target < tasks.Count)
                         {
-                            var y = e.GetPosition(listHost).Y;
-                            var target = index; double best = double.MaxValue;
-                            foreach (var ch in listHost.Children.OfType<Border>())
-                            {
-                                if (ch.Tag is not int ci) continue;
-                                var d = Math.Abs((ch.Bounds.Y + ch.Bounds.Height / 2) - y);
-                                if (d < best) { best = d; target = ci; }
-                            }
-                            if (target != from && target >= 0 && target < tasks.Count)
-                            {
-                                var moved = tasks[from]; tasks.RemoveAt(from);
-                                var ins = Math.Clamp(target > from ? target - 1 : target, 0, tasks.Count);
-                                tasks.Insert(ins, moved); SaveTasks();
-                            }
+                            var moved = tasks[from]; tasks.RemoveAt(from);
+                            var ins = Math.Clamp(target > from ? target - 1 : target, 0, tasks.Count);
+                            tasks.Insert(ins, moved); SaveTasks();
                         }
                     }
                     EndDragVisual();
