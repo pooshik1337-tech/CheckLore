@@ -445,35 +445,54 @@ public partial class KanbanView : UserControl
 
         var host = this.FindControl<StackPanel>("ColumnsHost");
         var overlay = Overlay;
-        string? targetStatus = null;
+        string? targetStatus = _dragHoverColumn?.Tag as string;
 
-        if (_dragging)
+        if (_dragging && string.IsNullOrEmpty(targetStatus))
         {
-            // 1) по подсвеченной колонке
-            targetStatus = _dragHoverColumn?.Tag as string;
-            // 2) по позиции X в хосте колонок (самый надёжный для горизонтального канбана)
-            if (string.IsNullOrEmpty(targetStatus) && host != null)
+            // по X относительно самой KanbanView (координата стабильна)
+            try
             {
-                try
+                var pView = e.GetPosition(this);
+                if (host != null)
                 {
-                    var pHost = e.GetPosition(host);
-                    Border? best = null; double bestDx = double.MaxValue;
+                    Border? best = null; double bestScore = double.MaxValue;
                     foreach (var child in host.Children.OfType<Border>())
                     {
-                        var tl = child.TranslatePoint(new Point(0, 0), host);
+                        var tl = child.TranslatePoint(new Point(0, 0), this);
                         if (tl == null) continue;
-                        var cx = tl.Value.X + child.Bounds.Width / 2;
-                        var dx = Math.Abs(pHost.X - cx);
-                        if (dx < bestDx) { bestDx = dx; best = child; }
+                        var left = tl.Value.X;
+                        var right = left + child.Bounds.Width;
+                        // попадание по X — приоритет
+                        if (pView.X >= left && pView.X <= right) { best = child; break; }
+                        var cx = left + child.Bounds.Width / 2;
+                        var dx = Math.Abs(pView.X - cx);
+                        if (dx < bestScore) { bestScore = dx; best = child; }
                     }
                     if (best != null) targetStatus = best.Tag as string;
                 }
-                catch { }
             }
-            // 3) геометрия через overlay
-            if (string.IsNullOrEmpty(targetStatus) && overlay != null)
-                targetStatus = FindColumnAt(e.GetPosition(overlay))?.Tag as string;
+            catch { }
         }
+        if (_dragging && string.IsNullOrEmpty(targetStatus) && host != null)
+        {
+            try
+            {
+                var pHost = e.GetPosition(host);
+                Border? best = null; double bestDx = double.MaxValue;
+                foreach (var child in host.Children.OfType<Border>())
+                {
+                    var tl = child.TranslatePoint(new Point(0, 0), host);
+                    if (tl == null) continue;
+                    var cx = tl.Value.X + child.Bounds.Width / 2;
+                    var dx = Math.Abs(pHost.X - cx);
+                    if (dx < bestDx) { bestDx = dx; best = child; }
+                }
+                if (best != null) targetStatus = best.Tag as string;
+            }
+            catch { }
+        }
+        if (_dragging && string.IsNullOrEmpty(targetStatus) && overlay != null)
+            targetStatus = FindColumnAt(e.GetPosition(overlay))?.Tag as string;
 
         var cardId = _dragCardId;
         var wasDragging = _dragging;
@@ -484,13 +503,16 @@ public partial class KanbanView : UserControl
         {
             var board = _vm?.CurrentBoard;
             var item = board?.Items.FirstOrDefault(i => i.Id == cardId);
-            if (item != null && !string.IsNullOrEmpty(targetStatus) && (item.Status ?? "todo") != targetStatus)
+            if (item != null && !string.IsNullOrEmpty(targetStatus))
             {
-                item.Status = targetStatus;
-                item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                _vm?.MarkDirty();
-                _vm?.SaveCurrentBoard(showStatus: false);
-                if (_vm != null) _vm.StatusText = Loc.T("toast_saved");
+                var cur = item.Status ?? "todo";
+                if (cur != targetStatus)
+                {
+                    item.Status = targetStatus;
+                    item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    _vm?.MarkDirty();
+                    _vm?.SaveCurrentBoard(showStatus: false);
+                }
             }
             Render();
         }
