@@ -501,8 +501,8 @@ public partial class TomeWindow : Window
                 if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
                 _taskSelected = index;
                 HighlightTaskSelection();
-                UpdateTaskDetails();
-                BeginTaskDrag(row, index, e);
+                try { BeginTaskDrag(row, index, e); } catch { }
+                try { UpdateTaskDetails(); } catch { }
                 e.Handled = true;
             }, RoutingStrategies.Tunnel, handledEventsToo: true);
             row.AddHandler(InputElement.PointerMovedEvent, (s, e) => ContinueTaskDrag(row, index, e), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
