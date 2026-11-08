@@ -18,6 +18,7 @@
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Markdig" Version="0.37.0" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,7 +26,8 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Styles/**/*.axaml" />
-    <AvaloniaResource Include="Assets/**/*" />
+    <AvaloniaResource Include="Assets/icon.ico" />
+    <None Include="Assets\Sounds\**\*.*" CopyToOutputDirectory="PreserveNewest" LinkBase="Assets\Sounds" />
   </ItemGroup>
 </Project>
 

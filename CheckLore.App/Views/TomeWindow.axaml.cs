@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
+using CheckLore.App.Services;
 using CheckLore.Core.Models;
 
 namespace CheckLore.App.Views;
@@ -30,6 +31,7 @@ public partial class TomeWindow : Window
     private readonly DispatcherTimer _autosaveTimer;
     private readonly DispatcherTimer _backupTimer;
     private readonly DispatcherTimer _previewTimer;
+    private readonly SoundService _sound = new();
 
     private bool _dirty;
     private bool _closing;
@@ -106,6 +108,7 @@ public partial class TomeWindow : Window
         WireFilterBtn(FilterStarOnlyBtn, () => _filterStarOnly, v => _filterStarOnly = v, () => _filterNoStarOnly, v => _filterNoStarOnly = v);
         WireFilterBtn(FilterNoStarOnlyBtn, () => _filterNoStarOnly, v => _filterNoStarOnly = v, () => _filterStarOnly, v => _filterStarOnly = v);
         UpdateFilterBtnStyles();
+        InitSoundBar();
         ModeBox.SelectionChanged += (_, _) =>
         {
             if (_loading) return;
@@ -1081,8 +1084,63 @@ public partial class TomeWindow : Window
         if (_closing) return;
         _closing = true;
         _autosaveTimer.Stop(); _backupTimer.Stop(); _previewTimer.Stop();
+        try { _sound.Dispose(); } catch { }
         if (_dirty) Save();
         SaveWindowState();
+    }
+
+    // ---------- фоновые звуки ----------
+    private void InitSoundBar()
+    {
+        try
+        {
+            _sound.LoadTracks();
+            if (SoundSelect != null)
+            {
+                SoundSelect.ItemsSource = _sound.Tracks;
+                if (_sound.Tracks.Count > 0) SoundSelect.SelectedIndex = 0;
+                SoundSelect.SelectionChanged += (_, _) =>
+                {
+                    if (_sound.IsPlaying && SoundSelect.SelectedItem is SoundTrack t)
+                        _sound.Play(t.FileName);
+                };
+            }
+            if (SoundVolume != null)
+            {
+                SoundVolume.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property.Name == "Value" && SoundVolume != null)
+                        _sound.SetVolume((float)(SoundVolume.Value / 100.0));
+                };
+            }
+            _sound.StateChanged += (_, _) => Dispatcher.UIThread.Post(UpdateSoundUi);
+            UpdateSoundUi();
+        }
+        catch { }
+    }
+
+    private void UpdateSoundUi()
+    {
+        try
+        {
+            if (SoundPlayBtn != null) SoundPlayBtn.Content = _sound.IsPlaying ? "⏸" : "▶";
+            if (SoundSelect != null && !string.IsNullOrEmpty(_sound.CurrentFile))
+            {
+                var idx = -1;
+                for (int i = 0; i < _sound.Tracks.Count; i++)
+                    if (string.Equals(_sound.Tracks[i].FileName, _sound.CurrentFile, StringComparison.OrdinalIgnoreCase)) { idx = i; break; }
+                if (idx >= 0 && SoundSelect.SelectedIndex != idx) SoundSelect.SelectedIndex = idx;
+            }
+        }
+        catch { }
+    }
+
+    private void OnSoundPlayClick(object? sender, RoutedEventArgs e)
+    {
+        var file = (SoundSelect?.SelectedItem as SoundTrack)?.FileName
+                   ?? _sound.Tracks.FirstOrDefault()?.FileName
+                   ?? "";
+        _sound.Toggle(file);
     }
 
     private void OnTopbarPointerPressed(object? sender, PointerPressedEventArgs e)

@@ -16,7 +16,7 @@
             BorderBrush="{DynamicResource AppBorder}"
             BorderThickness="0,0,0,1"
             PointerPressed="OnTopbarPointerPressed">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="12,0,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="12,0,0,0">
         <TextBlock Grid.Column="0" Text="📖" FontSize="16"
                    VerticalAlignment="Center" Margin="0,0,10,0"/>
         <TextBox Grid.Column="1" x:Name="TitleBox"
@@ -24,7 +24,15 @@
                  Foreground="{DynamicResource AppText}"
                  FontSize="14" FontWeight="SemiBold"
                  VerticalAlignment="Center" PlaceholderText="Название тома"/>
-        <ComboBox Grid.Column="2" Name="ModeBox" Classes="field-input"
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="4,0">
+          <Button Name="SoundPlayBtn" Classes="editor-btn" Content="▶" Width="26" Height="24" Padding="0"
+                  ToolTip.Tip="Фоновый звук" Click="OnSoundPlayClick"/>
+          <ComboBox Name="SoundSelect" Width="130" Height="24" MinHeight="24" FontSize="11"
+                    PlaceholderText="Звук…" ToolTip.Tip="Выбор фонового звука"/>
+          <Slider Name="SoundVolume" Width="80" Minimum="0" Maximum="100" Value="15"
+                  VerticalAlignment="Center" ToolTip.Tip="Громкость"/>
+        </StackPanel>
+        <ComboBox Grid.Column="3" Name="ModeBox" Classes="field-input"
                   Width="190" Height="26" MinHeight="26" Margin="8,0"
                   VerticalAlignment="Center" ToolTip.Tip="Тип редактора">
           <ComboBoxItem Content="Простой текст" Tag="plain"/>
@@ -32,10 +40,10 @@
           <ComboBoxItem Content="План / структура" Tag="outline"/>
           <ComboBoxItem Content="Чек-лист" Tag="checklist"/>
         </ComboBox>
-        <TextBlock Grid.Column="3" Name="SaveStatus" Text="" FontSize="11"
+        <TextBlock Grid.Column="4" Name="SaveStatus" Text="" FontSize="11"
                    Foreground="{DynamicResource AppTextDim}"
                    VerticalAlignment="Center" Margin="8,0"/>
-        <StackPanel Grid.Column="4" Orientation="Horizontal">
+        <StackPanel Grid.Column="5" Orientation="Horizontal">
           <Button Classes="wc-btn" Content="–" Click="OnMinimizeClick"/>
           <Button Classes="wc-btn" Content="□" Click="OnMaximizeClick"/>
           <Button Classes="wc-btn close" Content="✕" Click="OnCloseClick"/>
