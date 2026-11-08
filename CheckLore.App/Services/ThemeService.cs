@@ -152,4 +152,17 @@ public static class ThemeService
     {
         app.Resources[key] = new SolidColorBrush(Color.Parse(hex));
     }
+
+    public static void ApplyFontSize(int size)
+    {
+        size = Math.Clamp(size, 11, 22);
+        var app = Application.Current;
+        if (app is null) return;
+        app.Resources["AppUiFontSize"] = (double)size;
+        if (app.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            foreach (var w in desktop.Windows)
+                try { w.FontSize = size; } catch { }
+        }
+    }
 }

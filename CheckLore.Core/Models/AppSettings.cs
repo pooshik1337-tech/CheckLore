@@ -18,6 +18,7 @@ public sealed class AppSettings
     [JsonPropertyName("autostartMode")]         public string AutostartMode { get; set; } = "no";
     [JsonPropertyName("closeAction")]           public string CloseAction { get; set; } = "close";
     [JsonPropertyName("tomeType")]              public string TomeType { get; set; } = "markdown";
+    [JsonPropertyName("uiFontSize")]            public int UiFontSize { get; set; } = 14;
     [JsonPropertyName("ai")]                    public AiSettings Ai { get; set; } = new();
 
     public AppSettings Clone()

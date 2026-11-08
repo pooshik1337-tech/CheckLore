@@ -2,8 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CheckLore.App.Views.SettingsWindow"
         Title="CheckLore — Настройки"
-        Width="600" Height="620"
-        MinWidth="520" MinHeight="480"
+        Width="760" Height="560"
+        MinWidth="680" MinHeight="480"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
         WindowDecorations="BorderOnly"
@@ -12,162 +12,163 @@
   <Border Background="{DynamicResource AppPanel}"
           BorderBrush="{DynamicResource AppBorderSoft}"
           BorderThickness="1">
-    <Grid RowDefinitions="Auto,*,Auto" Margin="22">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="0">
+      <Border Grid.Row="0" Padding="22,16" BorderBrush="{DynamicResource AppBorderSoft}" BorderThickness="0,0,0,1">
+        <TextBlock x:Name="TitleText" Text="Настройки" FontSize="18" FontWeight="SemiBold"
+                   Foreground="{DynamicResource AppText}"/>
+      </Border>
 
-      <TextBlock Grid.Row="0" Text="Настройки"
-                 FontSize="16" FontWeight="SemiBold"
-                 Foreground="{DynamicResource AppText}"/>
+      <Grid Grid.Row="1" ColumnDefinitions="190,*">
+        <!-- Левая навигация по разделам -->
+        <Border Grid.Column="0" Background="{DynamicResource AppPanel2}"
+                BorderBrush="{DynamicResource AppBorderSoft}" BorderThickness="0,0,1,0" Padding="8,10">
+          <ListBox x:Name="NavList" Background="Transparent" BorderThickness="0"
+                   SelectionChanged="OnNavChanged">
+            <ListBoxItem Content="Внешний вид" Tag="appearance" IsSelected="True"/>
+            <ListBoxItem Content="Карточки" Tag="cards"/>
+            <ListBoxItem Content="Тома" Tag="tomes"/>
+            <ListBoxItem Content="Система" Tag="system"/>
+          </ListBox>
+        </Border>
 
-      <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
-        <StackPanel Spacing="14">
-
-          <Border Classes="settings-section">
-            <StackPanel Spacing="12">
-              <TextBlock Text="ВНЕШНИЙ ВИД" Classes="section-title"/>
-
-              <Grid ColumnDefinitions="*,220">
-                <StackPanel Grid.Column="0" Spacing="3">
-                  <TextBlock Text="Тема" Classes="field-label"/>
-                  <TextBlock Text="Цветовая схема приложения"
-                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
+        <ScrollViewer Grid.Column="1" Padding="20,16">
+          <Grid>
+            <!-- ВНЕШНИЙ ВИД -->
+            <StackPanel x:Name="SecAppearance" Spacing="14">
+              <Border Classes="settings-section">
+                <StackPanel Spacing="12">
+                  <TextBlock Text="ВНЕШНИЙ ВИД" Classes="section-title"/>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Тема" Classes="field-label"/>
+                      <TextBlock Text="Цветовая схема приложения" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" x:Name="ThemeBox" Classes="field-input" HorizontalAlignment="Stretch">
+                      <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Язык" Classes="field-label"/>
+                      <TextBlock Text="Интерфейс приложения" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" x:Name="LanguageBox" Classes="field-input" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="Русский" Tag="ru"/>
+                      <ComboBoxItem Content="English" Tag="en"/>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Размер шрифта" Classes="field-label"/>
+                      <TextBlock Text="Размер текста интерфейса (px)" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" x:Name="FontSizeBox" Classes="field-input" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="12 px (мелкий)" Tag="12"/>
+                      <ComboBoxItem Content="13 px" Tag="13"/>
+                      <ComboBoxItem Content="14 px (по умолчанию)" Tag="14"/>
+                      <ComboBoxItem Content="15 px" Tag="15"/>
+                      <ComboBoxItem Content="16 px (крупный)" Tag="16"/>
+                      <ComboBoxItem Content="18 px (очень крупный)" Tag="18"/>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Стартовый экран" Classes="field-label"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" x:Name="WelcomeBox" Classes="field-input" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="Главное меню" Tag="menu"/>
+                      <ComboBoxItem Content="Последняя доска" Tag="last"/>
+                    </ComboBox>
+                  </Grid>
                 </StackPanel>
-                <ComboBox Grid.Column="1" x:Name="ThemeBox" Classes="field-input"
-                          HorizontalAlignment="Stretch">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding Name}"/>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-              </Grid>
-
-              <Grid ColumnDefinitions="*,220">
-                <StackPanel Grid.Column="0" Spacing="3">
-                  <TextBlock Text="Язык" Classes="field-label"/>
-                  <TextBlock Text="Интерфейс приложения"
-                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
-                </StackPanel>
-                <ComboBox Grid.Column="1" x:Name="LanguageBox" Classes="field-input"
-                          HorizontalAlignment="Stretch">
-                  <ComboBoxItem Content="Русский" Tag="ru"/>
-                  <ComboBoxItem Content="English" Tag="en"/>
-                </ComboBox>
-              </Grid>
-
-              <Grid ColumnDefinitions="*,220">
-                <StackPanel Grid.Column="0" Spacing="3">
-                  <TextBlock Text="Стартовый экран" Classes="field-label"/>
-                </StackPanel>
-                <ComboBox Grid.Column="1" x:Name="WelcomeBox" Classes="field-input"
-                          HorizontalAlignment="Stretch">
-                  <ComboBoxItem Content="Главное меню" Tag="menu"/>
-                  <ComboBoxItem Content="Последняя доска" Tag="last"/>
-                </ComboBox>
-              </Grid>
+              </Border>
             </StackPanel>
-          </Border>
 
-          <Border Classes="settings-section">
-            <StackPanel Spacing="12">
-              <TextBlock Text="ТОМА" Classes="section-title"/>
-
-              <Grid ColumnDefinitions="*,220">
-                <StackPanel Grid.Column="0" Spacing="3">
-                  <TextBlock Text="Автосохранение" Classes="field-label"/>
-                  <TextBlock Text="Интервал в минутах (0 — выключено)"
-                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
+            <!-- КАРТОЧКИ -->
+            <StackPanel x:Name="SecCards" Spacing="14" IsVisible="False">
+              <Border Classes="settings-section">
+                <StackPanel Spacing="12">
+                  <TextBlock Text="КАРТОЧКИ" Classes="section-title"/>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Прозрачность по умолчанию" Classes="field-label"/>
+                      <TextBlock Text="В процентах (10–100)" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <NumericUpDown Grid.Column="1" x:Name="OpacityBox" Minimum="10" Maximum="100" Increment="5" FormatString="0" HorizontalAlignment="Stretch"/>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Цвет связей" Classes="field-label"/>
+                      <TextBlock Text="Например, #4c8dff" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <TextBox Grid.Column="1" x:Name="LinkColorBox" Classes="field-input"/>
+                  </Grid>
                 </StackPanel>
-                <NumericUpDown Grid.Column="1" x:Name="AutosaveBox"
-                               Minimum="0" Maximum="120" Increment="1"
-                               FormatString="0"
-                               HorizontalAlignment="Stretch"/>
-              </Grid>
-
-              <Grid ColumnDefinitions="*,220">
-                <StackPanel Grid.Column="0" Spacing="3">
-                  <TextBlock Text="Резервные копии" Classes="field-label"/>
-                  <TextBlock Text="Интервал в минутах (0 — выключено)"
-                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
-                </StackPanel>
-                <NumericUpDown Grid.Column="1" x:Name="BackupBox"
-                               Minimum="0" Maximum="240" Increment="1"
-                               FormatString="0"
-                               HorizontalAlignment="Stretch"/>
-              </Grid>
+              </Border>
             </StackPanel>
-          </Border>
 
-          <Border Classes="settings-section">
-            <StackPanel Spacing="12">
-              <TextBlock Text="КАРТОЧКИ" Classes="section-title"/>
-
-              <Grid ColumnDefinitions="*,220">
-                <StackPanel Grid.Column="0" Spacing="3">
-                  <TextBlock Text="Прозрачность по умолчанию" Classes="field-label"/>
-                  <TextBlock Text="В процентах (10–100)"
-                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
+            <!-- ТОМА -->
+            <StackPanel x:Name="SecTomes" Spacing="14" IsVisible="False">
+              <Border Classes="settings-section">
+                <StackPanel Spacing="12">
+                  <TextBlock Text="ТОМА" Classes="section-title"/>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Автосохранение" Classes="field-label"/>
+                      <TextBlock Text="Интервал в минутах (0 — выключено)" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <NumericUpDown Grid.Column="1" x:Name="AutosaveBox" Minimum="0" Maximum="120" Increment="1" FormatString="0" HorizontalAlignment="Stretch"/>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Резервные копии" Classes="field-label"/>
+                      <TextBlock Text="Интервал в минутах (0 — выключено)" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <NumericUpDown Grid.Column="1" x:Name="BackupBox" Minimum="0" Maximum="240" Increment="1" FormatString="0" HorizontalAlignment="Stretch"/>
+                  </Grid>
                 </StackPanel>
-                <NumericUpDown Grid.Column="1" x:Name="OpacityBox"
-                               Minimum="10" Maximum="100" Increment="5"
-                               FormatString="0"
-                               HorizontalAlignment="Stretch"/>
-              </Grid>
-
-              <Grid ColumnDefinitions="*,220">
-                <StackPanel Grid.Column="0" Spacing="3">
-                  <TextBlock Text="Цвет связей" Classes="field-label"/>
-                  <TextBlock Text="Например, #4c8dff"
-                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
-                </StackPanel>
-                <TextBox Grid.Column="1" x:Name="LinkColorBox" Classes="field-input"/>
-              </Grid>
+              </Border>
             </StackPanel>
-          </Border>
 
-          <Border Classes="settings-section">
-            <StackPanel Spacing="12">
-              <TextBlock Text="СИСТЕМА" Classes="section-title"/>
-
-              <Grid ColumnDefinitions="*,220">
-                <StackPanel Grid.Column="0" Spacing="3">
-                  <TextBlock Text="При закрытии окна" Classes="field-label"/>
-                  <TextBlock Text="Закрыть приложение или свернуть в трей"
-                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
+            <!-- СИСТЕМА -->
+            <StackPanel x:Name="SecSystem" Spacing="14" IsVisible="False">
+              <Border Classes="settings-section">
+                <StackPanel Spacing="12">
+                  <TextBlock Text="СИСТЕМА" Classes="section-title"/>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="При закрытии окна" Classes="field-label"/>
+                      <TextBlock Text="Закрыть приложение или свернуть в трей" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" x:Name="CloseActionBox" Classes="field-input" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="Закрыть приложение" Tag="close"/>
+                      <ComboBoxItem Content="Свернуть в трей" Tag="tray"/>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="Запуск с Windows" Classes="field-label"/>
+                      <TextBlock Text="Автозапуск приложения" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" x:Name="AutostartBox" Classes="field-input" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="Выключено" Tag="no"/>
+                      <ComboBoxItem Content="Обычный запуск" Tag="yes"/>
+                      <ComboBoxItem Content="Запуск свёрнутым" Tag="minimized"/>
+                    </ComboBox>
+                  </Grid>
                 </StackPanel>
-                <ComboBox Grid.Column="1" x:Name="CloseActionBox" Classes="field-input"
-                          HorizontalAlignment="Stretch">
-                  <ComboBoxItem Content="Закрыть приложение" Tag="close"/>
-                  <ComboBoxItem Content="Свернуть в трей" Tag="tray"/>
-                </ComboBox>
-              </Grid>
-
-              <Grid ColumnDefinitions="*,220">
-                <StackPanel Grid.Column="0" Spacing="3">
-                  <TextBlock Text="Запуск с Windows" Classes="field-label"/>
-                  <TextBlock Text="Автозапуск приложения"
-                             FontSize="10" Foreground="{DynamicResource AppTextFaint}"/>
-                </StackPanel>
-                <ComboBox Grid.Column="1" x:Name="AutostartBox" Classes="field-input"
-                          HorizontalAlignment="Stretch">
-                  <ComboBoxItem Content="Выключено" Tag="no"/>
-                  <ComboBoxItem Content="Обычный запуск" Tag="yes"/>
-                  <ComboBoxItem Content="Запуск свёрнутым" Tag="minimized"/>
-                </ComboBox>
-              </Grid>
+              </Border>
             </StackPanel>
-          </Border>
+          </Grid>
+        </ScrollViewer>
+      </Grid>
 
+      <Border Grid.Row="2" BorderBrush="{DynamicResource AppBorderSoft}" BorderThickness="0,1,0,0" Padding="20,14">
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Content="Отмена" Classes="welcome-btn" Width="120" Height="36" Click="OnCancel"/>
+          <Button Content="Сохранить" Classes="welcome-btn primary" Width="140" Height="36" Click="OnSave"/>
         </StackPanel>
-      </ScrollViewer>
-
-      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8"
-                  HorizontalAlignment="Right" Margin="0,18,0,0">
-        <Button Content="Отмена" Classes="welcome-btn" Width="110" Height="32"
-                Click="OnCancel"/>
-        <Button Content="Сохранить" Classes="welcome-btn primary" Width="130" Height="32"
-                Click="OnSave"/>
-      </StackPanel>
-
+      </Border>
     </Grid>
   </Border>
 </Window>

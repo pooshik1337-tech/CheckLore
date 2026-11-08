@@ -12,7 +12,7 @@
         CanResize="True"
         Background="{DynamicResource AppBg}">
 
-  <Grid RowDefinitions="32,26,*">
+  <Grid RowDefinitions="38,30,*">
 
     <!-- ================= ВЕРХНИЙ ТУЛБАР ================= -->
     <Border Grid.Row="0" Classes="topbar" PointerPressed="OnTopbarPointerPressed">
@@ -21,14 +21,14 @@
         <!-- Слева: бренд и имя доски -->
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,0,8,0">
-            <TextBlock Text="◇" FontSize="16" Foreground="{DynamicResource AppAccent}"
+            <TextBlock Text="◇" FontSize="18" Foreground="{DynamicResource AppAccent}"
                        VerticalAlignment="Center"/>
-            <TextBlock Text="CheckLore" FontSize="12" FontWeight="SemiBold"
+            <TextBlock Text="CheckLore" FontSize="14" FontWeight="SemiBold"
                        Foreground="{DynamicResource AppText}" VerticalAlignment="Center"/>
           </StackPanel>
           <Border Classes="tb-divider"/>
           <TextBlock Name="BoardMetaText" Text="{Binding BoardInfo}"
-                     FontSize="12" Foreground="{DynamicResource AppTextDim}"
+                     FontSize="14" Foreground="{DynamicResource AppTextDim}"
                      VerticalAlignment="Center" MaxWidth="220"
                      TextTrimming="CharacterEllipsis" Margin="4,0"/>
         </StackPanel>
@@ -338,10 +338,10 @@
               <StackPanel Name="PropsEmpty" Spacing="6"
                           VerticalAlignment="Top" Margin="0,28,0,0">
                 <TextBlock Text="Ничего не выбрано"
-                           FontSize="13" Foreground="{DynamicResource AppTextDim}"
+                           FontSize="15" Foreground="{DynamicResource AppTextDim}"
                            HorizontalAlignment="Center"/>
                 <TextBlock Text="Выделите карточку на доске, чтобы увидеть её параметры"
-                           FontSize="11" Foreground="{DynamicResource AppTextFaint}"
+                           FontSize="13" Foreground="{DynamicResource AppTextFaint}"
                            TextWrapping="Wrap" TextAlignment="Center" LineHeight="17"/>
               </StackPanel>
 

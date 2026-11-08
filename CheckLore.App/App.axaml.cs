@@ -33,6 +33,7 @@ public partial class App : Application
 
             var settings = settingsService.Load();
             ThemeService.Apply(settings.Theme);
+            ThemeService.ApplyFontSize(settings.UiFontSize);
             Loc.SetLanguage(settings.Language);
             AutostartService.Apply(settings.AutostartMode);
 

@@ -1293,6 +1293,7 @@ public partial class MainWindow : Window
 
         vm.ApplySettings(dlg.ResultSettings);
         ThemeService.Apply(dlg.ResultSettings.Theme);
+        ThemeService.ApplyFontSize(dlg.ResultSettings.UiFontSize);
         Loc.SetLanguage(dlg.ResultSettings.Language);
         AutostartService.Apply(dlg.ResultSettings.AutostartMode);
         ApplyLocalization();
