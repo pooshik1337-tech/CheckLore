@@ -137,7 +137,7 @@ public sealed class TomeService
                     string.IsNullOrWhiteSpace(data.Title) ? "Без названия" : data.Title,
                     plain.Length > 160 ? plain[..160] : plain,
                     stat.Length,
-                    stat.LastWriteTimeUtc.Ticks,
+                    new DateTimeOffset(stat.LastWriteTimeUtc).ToUnixTimeMilliseconds(),
                     plain.Length,
                     linked.TryGetValue(file, out var lb) ? lb : new()));
             }

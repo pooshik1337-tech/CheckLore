@@ -16,7 +16,7 @@
             BorderBrush="{DynamicResource AppBorder}"
             BorderThickness="0,0,0,1"
             PointerPressed="OnTopbarPointerPressed">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="12,0,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" Margin="12,0,0,0">
         <TextBlock Grid.Column="0" Text="📖" FontSize="18"
                    VerticalAlignment="Center" Margin="0,0,10,0"/>
         <TextBox Grid.Column="1" x:Name="TitleBox"
@@ -43,7 +43,9 @@
         <TextBlock Grid.Column="4" Name="SaveStatus" Text="" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}"
                    VerticalAlignment="Center" Margin="8,0"/>
-        <StackPanel Grid.Column="5" Orientation="Horizontal">
+        <Button Grid.Column="5" Name="PdfExportBtn" Classes="editor-btn" Content="PDF"
+                ToolTip.Tip="Экспорт тома в PDF" Margin="8,0" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="6" Orientation="Horizontal">
           <Button Classes="wc-btn" Content="–" Click="OnMinimizeClick"/>
           <Button Classes="wc-btn" Content="□" Click="OnMaximizeClick"/>
           <Button Classes="wc-btn close" Content="✕" Click="OnCloseClick"/>
@@ -74,7 +76,7 @@
       </Grid>
 
       <!-- ===== MARKDOWN ===== -->
-      <Grid Name="MarkdownView" IsVisible="False" RowDefinitions="Auto,*">
+      <Grid Name="MarkdownView" IsVisible="False" RowDefinitions="Auto,Auto,*">
         <Border Grid.Row="0" Background="{DynamicResource AppPanel2}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
                 Padding="10,5">
@@ -96,10 +98,46 @@
             <Button Classes="editor-btn" Content="—" Click="OnHrClick"/>
             <Border Classes="editor-sep"/>
             <Button Classes="editor-btn" Content="💾 Сохранить" Click="OnSaveClick"/>
+            <Button Name="TocToggleBtn" Classes="editor-btn" Content="☰" ToolTip.Tip="Оглавление"/>
+            <Button Name="SearchToggleBtn" Classes="editor-btn" Content="🔍" ToolTip.Tip="Поиск и замена"/>
           </WrapPanel>
         </Border>
-        <Grid Grid.Row="1" ColumnDefinitions="*,6,*">
-          <Grid Grid.Column="0" RowDefinitions="Auto,*">
+        <Border Grid.Row="1" Name="SearchBar" IsVisible="False"
+                Background="{DynamicResource AppPanel2}"
+                BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
+                Padding="10,6">
+          <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBox Name="SearchBox" Classes="field-input" Width="220" Height="30" MinHeight="30"
+                     PlaceholderText="Найти…" Margin="0,0,4,0"/>
+            <Button Name="SearchPrevBtn" Classes="editor-btn" Content="◀" ToolTip.Tip="Предыдущее"/>
+            <Button Name="SearchNextBtn" Classes="editor-btn" Content="▶" ToolTip.Tip="Следующее"/>
+            <Border Classes="editor-sep"/>
+            <TextBox Name="ReplaceBox" Classes="field-input" Width="180" Height="30" MinHeight="30"
+                     PlaceholderText="Заменить…" Margin="0,0,4,0"/>
+            <Button Name="ReplaceBtn" Classes="editor-btn" Content="Заменить"/>
+            <Button Name="ReplaceAllBtn" Classes="editor-btn" Content="Все"/>
+            <Button Name="SearchCloseBtn" Classes="editor-btn" Content="✕" ToolTip.Tip="Закрыть поиск"/>
+          </WrapPanel>
+        </Border>
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,6,*">
+          <Border Name="TocPanel" Grid.Column="0" Width="200"
+                  Background="{DynamicResource AppPanel}"
+                  BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,1,0">
+            <Grid RowDefinitions="Auto,*">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="10,8,8,4">
+                <TextBlock Text="ОГЛАВЛЕНИЕ" FontSize="12" FontWeight="Bold"
+                           Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Name="TocRefreshBtn" Classes="editor-btn" Content="↻"
+                        ToolTip.Tip="Обновить оглавление" Padding="6,0"/>
+              </Grid>
+              <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Name="TocList" Margin="8" Spacing="2"/>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+          <GridSplitter Name="TocSplitter" Grid.Column="1" Width="6"
+                        Background="{DynamicResource AppBorder}" ResizeDirection="Columns"/>
+          <Grid Grid.Column="2" RowDefinitions="Auto,*">
             <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
                     BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1" Padding="16,4">
               <TextBlock Text="MARKDOWN" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
@@ -112,8 +150,8 @@
                      FontSize="16" Padding="40,30" VerticalContentAlignment="Top"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"/>
           </Grid>
-          <GridSplitter Grid.Column="1" Background="{DynamicResource AppBorder}" ResizeDirection="Columns"/>
-          <Grid Grid.Column="2" RowDefinitions="Auto,*">
+          <GridSplitter Grid.Column="3" Background="{DynamicResource AppBorder}" ResizeDirection="Columns"/>
+          <Grid Grid.Column="4" RowDefinitions="Auto,*">
             <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
                     BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1" Padding="16,4">
               <TextBlock Text="ПРЕВЬЮ" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>

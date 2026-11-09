@@ -23,6 +23,24 @@ public static class MarkdownPreview
     private static readonly MarkdownPipeline Pipeline =
         new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
 
+    /// <summary>Заголовок Markdown-документа для оглавления.</summary>
+    public sealed record MarkdownHeading(int Level, string Text, int SourceIndex);
+
+    public static List<MarkdownHeading> ExtractHeadings(string markdown)
+    {
+        var result = new List<MarkdownHeading>();
+        if (string.IsNullOrWhiteSpace(markdown)) return result;
+
+        var document = Markdown.Parse(markdown, Pipeline);
+        foreach (var heading in document.Descendants<HeadingBlock>())
+        {
+            var text = InlineToPlainText(heading.Inline).Trim();
+            if (text.Length == 0) continue;
+            result.Add(new MarkdownHeading(heading.Level, text, heading.Span.Start));
+        }
+        return result;
+    }
+
     public static Control Render(string markdown)
     {
         var panel = new StackPanel { Spacing = 8 };
@@ -70,6 +88,7 @@ public static class MarkdownPreview
                     Foreground = Res("AppText", "#d6d6d6"),
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, heading.Level == 1 ? 8 : 4, 0, 2),
+                    Tag = heading.Span.Start,
                 };
                 AppendInlines(tb.Inlines, heading.Inline);
                 return tb;

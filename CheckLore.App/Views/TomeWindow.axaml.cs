@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -8,11 +10,13 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
 using CheckLore.App.Services;
 using CheckLore.Core.Models;
+using CheckLore.Core.Services;
 
 namespace CheckLore.App.Views;
 
@@ -39,6 +43,8 @@ public partial class TomeWindow : Window
     private DateTime _lastBackup = DateTime.MinValue;
     private string _tomeType = "markdown";
     private int _outlineSelected = -1;
+    private bool _tocVisible = true;
+    private bool _searchVisible;
 
     public event EventHandler<TomeSavedEventArgs>? Saved;
 
@@ -84,6 +90,30 @@ public partial class TomeWindow : Window
             _previewTimer.Stop();
             _previewTimer.Start();
         };
+
+        // оглавление / поиск / PDF
+        TocToggleBtn.Click += (_, _) => SetTocVisible(!_tocVisible);
+        TocRefreshBtn.Click += (_, _) => RefreshToc();
+        SearchToggleBtn.Click += (_, _) => SetSearchVisible(!_searchVisible);
+        SearchCloseBtn.Click += (_, _) => SetSearchVisible(false);
+        SearchNextBtn.Click += (_, _) => FindNext(true);
+        SearchPrevBtn.Click += (_, _) => FindNext(false);
+        ReplaceBtn.Click += (_, _) => ReplaceCurrent();
+        ReplaceAllBtn.Click += (_, _) => ReplaceAll();
+        PdfExportBtn.Click += OnPdfExportClick;
+        SearchBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter) { e.Handled = true; FindNext(!e.KeyModifiers.HasFlag(KeyModifiers.Shift)); }
+            else if (e.Key == Key.Escape) { e.Handled = true; SetSearchVisible(false); }
+        };
+        ReplaceBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter) { e.Handled = true; ReplaceCurrent(); }
+            else if (e.Key == Key.Escape) { e.Handled = true; SetSearchVisible(false); }
+        };
+        TocPanel.IsVisible = _tocVisible;
+        TocSplitter.IsVisible = _tocVisible;
+        SearchBar.IsVisible = _searchVisible;
         NewTaskBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { e.Handled = true; AddChecklistTask(NewTaskBox.Text ?? ""); NewTaskBox.Text = ""; }
@@ -204,6 +234,241 @@ public partial class TomeWindow : Window
         if (_tomeType != "markdown") return;
         PreviewPanel.Children.Clear();
         PreviewPanel.Children.Add(MarkdownPreview.Render(MarkdownBox.Text ?? ""));
+        if (_tocVisible) RefreshToc();
+    }
+
+    // ---------- оглавление / поиск / PDF ----------
+
+    private void SetTocVisible(bool visible)
+    {
+        _tocVisible = visible;
+        TocPanel.IsVisible = visible;
+        TocSplitter.IsVisible = visible;
+        if (visible) RefreshToc();
+    }
+
+    private void RefreshToc()
+    {
+        if (!_tocVisible || TocList == null) return;
+        TocList.Children.Clear();
+
+        var headings = MarkdownPreview.ExtractHeadings(MarkdownBox.Text ?? "");
+        if (headings.Count == 0)
+        {
+            TocList.Children.Add(new TextBlock
+            {
+                Text = "Заголовков пока нет.\nДобавьте строку, начинающуюся с #.",
+                FontSize = 12,
+                Foreground = Brush("AppTextFaint", "#5c5c5c"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(2, 6, 2, 0),
+            });
+            return;
+        }
+
+        foreach (var heading in headings)
+        {
+            var btn = new Button
+            {
+                Content = heading.Text,
+                Tag = heading,
+                Classes = { "toc-item" },
+                Padding = new Thickness(8 + Math.Max(0, heading.Level - 1) * 12, 4, 8, 4),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+            };
+            btn.Click += (_, _) => ScrollToHeading(heading);
+            TocList.Children.Add(btn);
+        }
+    }
+
+    private void ScrollToHeading(MarkdownPreview.MarkdownHeading heading)
+    {
+        var text = MarkdownBox.Text ?? "";
+        var pos = Math.Clamp(heading.SourceIndex, 0, text.Length);
+        MarkdownBox.Focus();
+        MarkdownBox.SelectionStart = pos;
+        MarkdownBox.SelectionEnd = pos;
+        ScrollEditorToOffset(pos);
+
+        var target = PreviewPanel.GetVisualDescendants().OfType<TextBlock>()
+            .FirstOrDefault(t => t.Tag is int idx && idx == heading.SourceIndex);
+        target?.BringIntoView();
+    }
+
+    private void ScrollEditorToOffset(int offset)
+    {
+        var text = MarkdownBox.Text ?? "";
+        var pos = Math.Clamp(offset, 0, text.Length);
+        var line = 0;
+        for (var i = 0; i < pos; i++) if (text[i] == '\n') line++;
+        var lineHeight = Math.Max(12, MarkdownBox.FontSize * 1.45);
+        var sv = MarkdownBox.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        if (sv == null) return;
+        var target = Math.Max(0, line * lineHeight - sv.Viewport.Height / 3);
+        sv.Offset = new Vector(sv.Offset.X, target);
+    }
+
+    private void SetSearchVisible(bool visible)
+    {
+        _searchVisible = visible;
+        SearchBar.IsVisible = visible;
+        if (visible)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+        }
+        else
+        {
+            MarkdownBox.Focus();
+        }
+    }
+
+    private bool FindNext(bool forward)
+    {
+        var query = SearchBox.Text ?? "";
+        if (query.Length == 0) { SearchBox.Focus(); return false; }
+        var text = MarkdownBox.Text ?? "";
+        if (text.Length == 0) return false;
+
+        var selStart = Math.Min(MarkdownBox.SelectionStart, MarkdownBox.SelectionEnd);
+        var selEnd = Math.Max(MarkdownBox.SelectionStart, MarkdownBox.SelectionEnd);
+        var index = -1;
+
+        if (forward)
+        {
+            var from = Math.Clamp(selEnd, 0, text.Length);
+            index = text.IndexOf(query, from, StringComparison.OrdinalIgnoreCase);
+            if (index < 0) index = text.IndexOf(query, 0, StringComparison.OrdinalIgnoreCase);
+        }
+        else
+        {
+            var from = Math.Clamp(selStart - 1, 0, text.Length - 1);
+            index = text.LastIndexOf(query, from, StringComparison.OrdinalIgnoreCase);
+            if (index < 0) index = text.LastIndexOf(query, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (index < 0)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            return false;
+        }
+
+        MarkdownBox.Focus();
+        MarkdownBox.SelectionStart = index;
+        MarkdownBox.SelectionEnd = index + query.Length;
+        ScrollEditorToOffset(index);
+        return true;
+    }
+
+    private void ReplaceCurrent()
+    {
+        var query = SearchBox.Text ?? "";
+        if (query.Length == 0) return;
+        var replacement = ReplaceBox.Text ?? "";
+        var text = MarkdownBox.Text ?? "";
+        var start = Math.Min(MarkdownBox.SelectionStart, MarkdownBox.SelectionEnd);
+        var end = Math.Max(MarkdownBox.SelectionStart, MarkdownBox.SelectionEnd);
+
+        // Заменяем текущее выделение, если оно совпадает с запросом.
+        // Иначе ищем ближайшее вхождение от каретки — кнопка «Заменить»
+        // должна работать даже после потери фокуса редактором.
+        if (start < 0) start = 0;
+        if (end > text.Length) end = text.Length;
+        var selectionMatches = end > start && start <= text.Length &&
+            string.Equals(text[start..end], query, StringComparison.OrdinalIgnoreCase);
+
+        if (!selectionMatches)
+        {
+            var from = Math.Clamp(start, 0, text.Length);
+            start = text.IndexOf(query, from, StringComparison.OrdinalIgnoreCase);
+            if (start < 0) start = text.IndexOf(query, 0, StringComparison.OrdinalIgnoreCase);
+            if (start < 0)
+            {
+                SearchBox.Focus();
+                SearchBox.SelectAll();
+                return;
+            }
+            end = start + query.Length;
+        }
+
+        MarkdownBox.Text = text[..start] + replacement + text[end..];
+        MarkdownBox.SelectionStart = start;
+        MarkdownBox.SelectionEnd = start + replacement.Length;
+        MarkDirty();
+        UpdateStats();
+
+        FindNext(true);
+    }
+
+    private void ReplaceAll()
+    {
+        var query = SearchBox.Text ?? "";
+        if (query.Length == 0) return;
+        var replacement = ReplaceBox.Text ?? "";
+        var text = MarkdownBox.Text ?? "";
+        var sb = new StringBuilder(text.Length);
+        var count = 0;
+        var i = 0;
+        while (i < text.Length)
+        {
+            var idx = text.IndexOf(query, i, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) { sb.Append(text, i, text.Length - i); break; }
+            sb.Append(text, i, idx - i);
+            sb.Append(replacement);
+            i = idx + query.Length;
+            count++;
+        }
+
+        if (count == 0) return;
+        MarkdownBox.Text = sb.ToString();
+        MarkDirty();
+        UpdateStats();
+        SaveStatus.Text = $"Заменено: {count}";
+    }
+
+    private async void OnPdfExportClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_dirty) Save();
+
+            var title = string.IsNullOrWhiteSpace(TitleBox.Text) ? "Без названия" : TitleBox.Text.Trim();
+            var safe = new string(title.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray()).Trim();
+            if (safe.Length == 0) safe = "tome";
+
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Экспорт тома в PDF",
+                SuggestedFileName = safe + ".pdf",
+                DefaultExtension = "pdf",
+                FileTypeChoices = new[]
+                {
+                    new FilePickerFileType("PDF") { Patterns = new[] { "*.pdf" } },
+                    new FilePickerFileType("Все файлы") { Patterns = new[] { "*.*" } },
+                },
+            });
+            if (file == null) return;
+
+            var dest = file.TryGetLocalPath();
+            if (dest == null)
+            {
+                await MessageBoxHelper.InfoAsync(this, "Экспорт в PDF", "Не удалось получить путь для сохранения.");
+                return;
+            }
+
+            var content = GetCurrentText();
+            var type = _tomeType;
+            var ok = await Task.Run(() => TomePdfExporter.Export(content, title, dest, type));
+            if (ok) SaveStatus.Text = "PDF сохранён";
+            else await MessageBoxHelper.InfoAsync(this, "Экспорт в PDF",
+                "Не удалось создать PDF. Проверьте путь и попробуйте снова." +
+                (string.IsNullOrEmpty(TomePdfExporter.LastError) ? "" : "\n\n" + TomePdfExporter.LastError));
+        }
+        catch (Exception ex)
+        {
+            await MessageBoxHelper.InfoAsync(this, "Экспорт в PDF", "Ошибка экспорта: " + ex.Message);
+        }
     }
 
     // ---------- чек-лист (чистая реализация) ----------
@@ -1159,9 +1424,32 @@ public partial class TomeWindow : Window
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && _searchVisible) { e.Handled = true; SetSearchVisible(false); return; }
+        if (e.Key == Key.F3 && _tomeType == "markdown")
+        {
+            e.Handled = true;
+            if (!_searchVisible) SetSearchVisible(true);
+            FindNext(!e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+            return;
+        }
+
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         if (!ctrl) return;
         if (e.Key == Key.S) { e.Handled = true; Save(); }
+        else if (e.Key == Key.F && _tomeType == "markdown")
+        {
+            e.Handled = true;
+            SetSearchVisible(true);
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+        }
+        else if (e.Key == Key.H && _tomeType == "markdown")
+        {
+            e.Handled = true;
+            SetSearchVisible(true);
+            ReplaceBox.Focus();
+            ReplaceBox.SelectAll();
+        }
         else if (e.Key == Key.B && _tomeType == "markdown") { e.Handled = true; WrapSelection("**", "**", "жирный текст"); }
         else if (e.Key == Key.I && _tomeType == "markdown") { e.Handled = true; WrapSelection("*", "*", "курсив"); }
     }

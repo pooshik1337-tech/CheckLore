@@ -498,5 +498,28 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
   </Style>
 
+  <!-- Оглавление тома -->
+  <Style Selector="Button.toc-item">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Setter Property="Padding" Value="8,4"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Margin" Value="0"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="CornerRadius" Value="4"/>
+    <Setter Property="Cursor" Value="Hand"/>
+  </Style>
+  <Style Selector="Button.toc-item:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+  </Style>
+  <Style Selector="Button.toc-item:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppAccentDim}"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+  </Style>
+
 </Styles>
 
