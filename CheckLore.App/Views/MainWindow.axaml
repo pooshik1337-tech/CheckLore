@@ -3,7 +3,6 @@
         xmlns:vm="using:CheckLore.App.ViewModels"
         xmlns:views="using:CheckLore.App.Views"
          xmlns:fa="clr-namespace:Fluid.Avalonia.Acrylic;assembly=Fluid.Avalonia.Acrylic"
-         xmlns:ip="clr-namespace:IconPacks.Avalonia.Lucide;assembly=IconPacks.Avalonia.Lucide"
         x:Class="CheckLore.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="CheckLore"
@@ -49,45 +48,63 @@
 
           <Button Name="UndoButton" Classes="tb-btn" IsEnabled="False"
                   ToolTip.Tip="Отменить (Ctrl+Z)" Click="OnUndoClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.Undo2}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconUndo}"/>
+            </Viewbox>
           </Button>
           <Button Name="RedoButton" Classes="tb-btn" IsEnabled="False"
                   ToolTip.Tip="Вернуть (Ctrl+Y)" Click="OnRedoClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.Redo2}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconRedo}"/>
+            </Viewbox>
           </Button>
 
           <Border Classes="tb-divider"/>
 
           <Button Name="SearchButton" Classes="tb-btn" ToolTip.Tip="Поиск по доске (Ctrl+F)"
                   Click="OnSearchClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.Search}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconSearch}"/>
+            </Viewbox>
           </Button>
           <Button Classes="tb-btn" ToolTip.Tip="Поиск по томам (Ctrl+Shift+F)"
                   Click="OnGlobalSearchClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.FileSearch}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconBookSearch}"/>
+            </Viewbox>
           </Button>
           <Button Name="FilterButton" Classes="tb-btn" ToolTip.Tip="Фильтры"
                   Click="OnFilterClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.SlidersHorizontal}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconFilter}"/>
+            </Viewbox>
           </Button>
 
           <Border Classes="tb-divider"/>
 
           <Button Classes="tb-btn" ToolTip.Tip="Менеджер томов"
                   Click="OnTomeManagerClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.Library}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconLibrary}"/>
+            </Viewbox>
           </Button>
           <Button Classes="tb-btn" ToolTip.Tip="Экспорт доски (JSON)"
                   Click="OnExportBoardClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.FileDown}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconFileDown}"/>
+            </Viewbox>
           </Button>
           <Button Classes="tb-btn" ToolTip.Tip="Экспорт в PNG"
                   Click="OnExportPngClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.ImageDown}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconImageDown}"/>
+            </Viewbox>
           </Button>
           <Button Classes="tb-btn" ToolTip.Tip="Аналитика доски"
                   Click="OnAnalyticsClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.ChartColumn}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconChart}"/>
+            </Viewbox>
           </Button>
 
           <Border Classes="tb-divider"/>
@@ -109,20 +126,28 @@
 
           <Button Classes="tb-btn" ToolTip.Tip="Отдалить (Ctrl+-)"
                   Click="OnZoomOutClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.Minus}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconMinus}"/>
+            </Viewbox>
           </Button>
           <TextBlock Name="ZoomInfo" Classes="zoom-readout" Text="100%"/>
           <Button Classes="tb-btn" ToolTip.Tip="Приблизить (Ctrl+=)"
                   Click="OnZoomInClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.Plus}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconPlus}"/>
+            </Viewbox>
           </Button>
           <Button Classes="tb-btn" ToolTip.Tip="Сброс 100% (Ctrl+0)"
                   Click="OnZoomResetClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.RotateCcw}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconReset}"/>
+            </Viewbox>
           </Button>
           <Button Classes="tb-btn" ToolTip.Tip="Вписать (Ctrl+1)"
                   Click="OnFitClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.Maximize}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconFit}"/>
+            </Viewbox>
           </Button>
 
           <Border Classes="tb-divider"/>
@@ -131,25 +156,37 @@
                   ToolTip.Tip="Сохранить (Ctrl+S)" Click="OnSaveBoardClick"/>
           <Button Classes="tb-btn" ToolTip.Tip="Выбрать другую доску"
                   Click="OnSwitchBoardClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.FolderOpen}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconFolder}"/>
+            </Viewbox>
           </Button>
           <Button Classes="tb-btn" ToolTip.Tip="Настройки"
                   Click="OnSettingsClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.Settings}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconSettings}"/>
+            </Viewbox>
           </Button>
           <Button Classes="tb-btn" ToolTip.Tip="Справка (F1)"
                   Click="OnHelpClick">
-            <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.BadgeQuestionMark}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+              <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconHelp}"/>
+            </Viewbox>
           </Button>
 
           <StackPanel Orientation="Horizontal" Spacing="0">
             <Button Name="ThemeButton" Classes="tb-btn"
                     ToolTip.Tip="Сменить тему" Click="OnThemeCycleClick">
-              <ip:PackIconLucide Kind="{x:Static ip:PackIconLucideKind.Contrast}" Width="16" Height="16" Foreground="{DynamicResource AppText}"/>
+              <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconTheme}"/>
+              </Viewbox>
             </Button>
             <Button Name="ThemeCaretButton" Classes="tb-btn"
                     ToolTip.Tip="Выбрать тему" Click="OnThemeMenuClick"
-                    Padding="5,0" MinWidth="20"/>
+                    Padding="5,0" MinWidth="20">
+              <Viewbox Width="12" Height="12" VerticalAlignment="Center">
+                <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconChevronDown}"/>
+              </Viewbox>
+            </Button>
           </StackPanel>
 
           <!-- Управление окном -->

@@ -1,30 +1,58 @@
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
-using MsBox.Avalonia.Enums;
+using MsBox.Avalonia.Models;
 
 namespace CheckLore.App.Services;
 
+/// <summary>
+/// Единые окна подтверждения CheckLore: без системной рамки, с русскими кнопками
+/// и фоном текущей темы. MessageBox.Avalonia используется как движок окна.
+/// </summary>
 public static class MessageBoxHelper
 {
-    public static Task<ButtonResult> ConfirmAsync(Window owner, string title, string message)
-        => MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
+    public static async Task<bool> ConfirmAsync(Window owner, string title, string message)
+    {
+        var box = MessageBoxManager.GetMessageBoxCustom(new MessageBoxCustomParams
         {
             ContentTitle = title,
             ContentMessage = message,
-            ButtonDefinitions = ButtonEnum.YesNo,
+            ButtonDefinitions = new[]
+            {
+                new ButtonDefinition { Name = "Да", IsDefault = true },
+                new ButtonDefinition { Name = "Нет", IsCancel = true },
+            },
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            WindowDecorations = Avalonia.Controls.WindowDecorations.BorderOnly,
-        }).ShowWindowDialogAsync(owner);
+            WindowDecorations = WindowDecorations.BorderOnly,
+            Background = ResolveBrush("AppPanel"),
+        });
 
-    public static Task<ButtonResult> InfoAsync(Window owner, string title, string message)
-        => MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
+        return await box.ShowWindowDialogAsync(owner) == "Да";
+    }
+
+    public static async Task InfoAsync(Window owner, string title, string message)
+    {
+        var box = MessageBoxManager.GetMessageBoxCustom(new MessageBoxCustomParams
         {
             ContentTitle = title,
             ContentMessage = message,
-            ButtonDefinitions = ButtonEnum.Ok,
+            ButtonDefinitions = new[]
+            {
+                new ButtonDefinition { Name = "ОК", IsDefault = true, IsCancel = true },
+            },
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            WindowDecorations = Avalonia.Controls.WindowDecorations.BorderOnly,
-        }).ShowWindowDialogAsync(owner);
+            WindowDecorations = WindowDecorations.BorderOnly,
+            Background = ResolveBrush("AppPanel"),
+        });
+
+        await box.ShowWindowDialogAsync(owner);
+    }
+
+    private static IBrush? ResolveBrush(string key)
+        => Application.Current?.TryFindResource(key, out var value) == true
+            ? value as IBrush
+            : null;
 }

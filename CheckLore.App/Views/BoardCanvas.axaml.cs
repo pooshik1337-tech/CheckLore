@@ -16,7 +16,6 @@ using CheckLore.App.ViewModels;
 using CheckLore.App.Services;
 using CheckLore.Core.Models;
 using CheckLore.App.Services;
-using MsBox.Avalonia.Enums;
 
 namespace CheckLore.App.Views;
 
@@ -1588,7 +1587,7 @@ public partial class BoardCanvas : UserControl
                 var res = await MessageBoxHelper.ConfirmAsync(owner,
                     "Удалить область?",
                     "Содержимое области останется на доске, но сама область будет удалена.");
-                if (res != ButtonResult.Yes) return;
+                if (!res) return;
             }
             DeleteItemSilent(model);
             return;
@@ -1598,7 +1597,7 @@ public partial class BoardCanvas : UserControl
         {
             var title = string.IsNullOrWhiteSpace(model.Title) ? "карточку" : $"«{model.Title}»";
             var res = await MessageBoxHelper.ConfirmAsync(owner, "Удалить карточку?", $"Удалить {title}?");
-            if (res != ButtonResult.Yes) return;
+            if (!res) return;
         }
         DeleteItemSilent(model);
     }
@@ -1679,7 +1678,7 @@ public partial class BoardCanvas : UserControl
                 ? "Удалить выбранную карточку?"
                 : $"Удалить выбранные элементы ({items.Count})?";
             var res = await MessageBoxHelper.ConfirmAsync(owner, "Удаление", msg);
-            if (res != ButtonResult.Yes) return;
+            if (!res) return;
         }
 
         foreach (var item in items) DeleteItemSilent(item);

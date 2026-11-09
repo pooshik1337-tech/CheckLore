@@ -9,7 +9,6 @@ using Avalonia.Platform.Storage;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Services;
 using CheckLore.App.Services;
-using MsBox.Avalonia.Enums;
 
 namespace CheckLore.App.Views;
 
@@ -151,7 +150,7 @@ public partial class TomeManagerWindow : Window
         if (item == null) return;
 
         var res = await MessageBoxHelper.ConfirmAsync(this, "Удалить том?", $"Том «{item.Title}» будет удалён с диска.\n\nКарточки тома на досках останутся, но файл будет потерян.");
-        if (res != ButtonResult.Yes) return;
+        if (!res) return;
 
         _vm.TomeService.DeleteFile(item.FilePath);
         Load();
@@ -167,7 +166,7 @@ public partial class TomeManagerWindow : Window
         }
 
         var res = await MessageBoxHelper.ConfirmAsync(this, "Очистить пустые тома?", $"Найдено пустых томов без связей: {empty.Count}.\nУдалить их?");
-        if (res != ButtonResult.Yes) return;
+        if (!res) return;
 
         foreach (var t in empty) _vm.TomeService.DeleteFile(t.FilePath);
         Load();

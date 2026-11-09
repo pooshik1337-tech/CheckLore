@@ -347,6 +347,17 @@
     <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
   </Style>
+  <!-- Векторные иконки тулбара (Styles/Icons.axaml) -->
+  <Style Selector="Path.tb-icon">
+    <Setter Property="Stroke" Value="{DynamicResource AppText}"/>
+    <Setter Property="StrokeThickness" Value="2"/>
+    <Setter Property="StrokeLineCap" Value="Round"/>
+    <Setter Property="StrokeJoin" Value="Round"/>
+  </Style>
+  <Style Selector="Button.tb-btn:disabled Path.tb-icon">
+    <Setter Property="Stroke" Value="{DynamicResource AppTextFaint}"/>
+  </Style>
+
   <Style Selector="Button.tool-btn Path">
     <Setter Property="Stroke" Value="{DynamicResource AppTextDim}"/>
   </Style>

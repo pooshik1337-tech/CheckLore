@@ -8,6 +8,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://CheckLore.App/Styles/GlassResources.axaml"/>
+        <ResourceInclude Source="avares://CheckLore.App/Styles/Icons.axaml"/>
       </ResourceDictionary.MergedDictionaries>
       <!-- Базовые цвета темы (значения по умолчанию — тёмная тема).
            ThemeService перезаписывает их при запуске и при смене темы. -->
@@ -46,7 +47,6 @@
 
   <Application.Styles>
     <FluentTheme />
-    <StyleInclude Source="avares://IconPacks.Avalonia/Icons.axaml"/>
     <StyleInclude Source="avares://CheckLore.App/Styles/AppStyles.axaml"/>
   </Application.Styles>
 </Application>
