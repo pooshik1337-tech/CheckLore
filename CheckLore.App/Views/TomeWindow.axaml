@@ -24,16 +24,25 @@
                  Foreground="{DynamicResource AppText}"
                  FontSize="16" FontWeight="SemiBold"
                  VerticalAlignment="Center" PlaceholderText="Название тома"/>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="4,0">
-          <Button Name="SoundPlayBtn" Classes="editor-btn" Content="▶" Width="26" Height="24" Padding="0"
-                  ToolTip.Tip="Фоновый звук" Click="OnSoundPlayClick"/>
-          <ComboBox Name="SoundSelect" Width="130" Height="24" MinHeight="24" FontSize="13"
-                    PlaceholderText="Звук…" ToolTip.Tip="Выбор фонового звука"/>
-          <Slider Name="SoundVolume" Width="80" Minimum="0" Maximum="100" Value="15"
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0">
+          <Button Name="SoundPlayBtn" Classes="editor-btn" Width="28" Height="28" Padding="0"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="Фоновый звук" Click="OnSoundPlayClick">
+            <TextBlock Name="SoundPlayIcon" Text="▶" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0"/>
+          </Button>
+          <ComboBox Name="SoundSelect" Width="150" Height="28" MinHeight="28" FontSize="13"
+                    VerticalAlignment="Center" PlaceholderText="Звук…"
+                    ToolTip.Tip="Выбор фонового звука"/>
+          <Slider Name="SoundVolume" Width="72" Height="28" Minimum="0" Maximum="100" Value="15"
                   VerticalAlignment="Center" ToolTip.Tip="Громкость"/>
+          <Border Classes="editor-sep" Margin="2,0"/>
+          <ComboBox Name="EditorFontFamilyBox" Width="150" Height="28" MinHeight="28" FontSize="13"
+                    VerticalAlignment="Center" ToolTip.Tip="Шрифт редактора"/>
+          <ComboBox Name="EditorFontSizeBox" Width="72" Height="28" MinHeight="28" FontSize="13"
+                    VerticalAlignment="Center" ToolTip.Tip="Размер шрифта"/>
         </StackPanel>
         <ComboBox Grid.Column="3" Name="ModeBox" Classes="field-input"
-                  Width="190" Height="26" MinHeight="26" Margin="8,0"
+                  Width="170" Height="28" MinHeight="28" Margin="8,0"
                   VerticalAlignment="Center" ToolTip.Tip="Тип редактора">
           <ComboBoxItem Content="Простой текст" Tag="plain"/>
           <ComboBoxItem Content="Markdown" Tag="markdown"/>

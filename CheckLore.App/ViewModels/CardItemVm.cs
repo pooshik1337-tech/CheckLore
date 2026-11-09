@@ -89,9 +89,19 @@ public partial class CardItemVm : ObservableObject
     public bool HasPreview => !string.IsNullOrWhiteSpace(Preview);
 
     public bool IsChecklistTome => IsTome && string.Equals(TomeType, "checklist", StringComparison.OrdinalIgnoreCase);
+    public bool IsMarkdownTome => IsTome && string.Equals(TomeType, "markdown", StringComparison.OrdinalIgnoreCase);
+    public bool IsOutlineTome => IsTome && string.Equals(TomeType, "outline", StringComparison.OrdinalIgnoreCase);
+    public bool IsPlainTome => IsTome && string.Equals(TomeType, "plain", StringComparison.OrdinalIgnoreCase);
+    public string TomeTypeLabel => (TomeType ?? "markdown").Trim().ToLowerInvariant() switch
+    {
+        "checklist" => "☑ Чек-лист",
+        "outline" => "▸ План",
+        "plain" => "TXT Текст",
+        _ => "MD Markdown",
+    };
     public IReadOnlyList<ChecklistPreviewItem> ChecklistPreviewItems { get; private set; } = Array.Empty<ChecklistPreviewItem>();
     public bool HasChecklistPreview => IsChecklistTome && ChecklistPreviewItems.Count > 0;
-    public bool ShowTomeTextPreview => !HasChecklistPreview;
+    public bool ShowTomeTextPreview => IsTome && !HasChecklistPreview;
 
     public string MetaText
     {
@@ -336,16 +346,22 @@ public partial class CardItemVm : ObservableObject
         OnPropertyChanged(nameof(IsCollapsed));
         OnPropertyChanged(nameof(FrameHeight));
         ReloadChecklistPreview();
+        OnPropertyChanged(nameof(TomeType));
         OnPropertyChanged(nameof(IsChecklistTome));
+        OnPropertyChanged(nameof(IsMarkdownTome));
+        OnPropertyChanged(nameof(IsOutlineTome));
+        OnPropertyChanged(nameof(IsPlainTome));
+        OnPropertyChanged(nameof(TomeTypeLabel));
         OnPropertyChanged(nameof(ChecklistPreviewItems));
         OnPropertyChanged(nameof(HasChecklistPreview));
+        OnPropertyChanged(nameof(ShowTomeTextPreview));
         ReloadImage();
         SyncSize();
     }
 
     private void ReloadChecklistPreview()
     {
-        if (!IsChecklistTome)
+        if (!IsTome)
         {
             ChecklistPreviewItems = Array.Empty<ChecklistPreviewItem>();
             return;
@@ -353,19 +369,43 @@ public partial class CardItemVm : ObservableObject
 
         try
         {
-            var content = "";
             var path = Model.FilePath ?? "";
-            if (File.Exists(path))
-                content = File.ReadAllText(path);
-            else
+            if (!File.Exists(path))
             {
                 var tomesDir = new WorkspaceService().TomesDir;
                 var p2 = Path.Combine(tomesDir, path);
-                if (File.Exists(p2)) content = File.ReadAllText(p2);
+                path = File.Exists(p2) ? p2 : path;
+            }
+
+            var source = "";
+            if (File.Exists(path))
+            {
+                var json = File.ReadAllText(path);
+                try
+                {
+                    var tome = System.Text.Json.JsonSerializer.Deserialize<Tome>(json,
+                        new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    source = tome?.Content ?? "";
+                    // Подхватываем тип из файла, если карточка устарела.
+                    if (tome != null && !string.IsNullOrWhiteSpace(tome.TomeType) &&
+                        !string.Equals(Model.TomeType, tome.TomeType, StringComparison.OrdinalIgnoreCase))
+                        Model.TomeType = tome.TomeType;
+                }
+                catch
+                {
+                    source = json; // fallback: старый/нестандартный формат
+                }
+            }
+
+            var isChecklist = string.Equals(Model.TomeType, "checklist", StringComparison.OrdinalIgnoreCase);
+            if (!isChecklist)
+            {
+                ChecklistPreviewItems = Array.Empty<ChecklistPreviewItem>();
+                return;
             }
 
             var items = new List<ChecklistPreviewItem>();
-            foreach (var raw in (content ?? "").Replace("\r\n", "\n").Split('\n'))
+            foreach (var raw in (source ?? "").Replace("\r\n", "\n").Split('\n'))
             {
                 if (string.IsNullOrWhiteSpace(raw)) continue;
                 var t = raw.TrimStart();
@@ -376,8 +416,9 @@ public partial class CardItemVm : ObservableObject
                 { isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
                 else if (raw.Length > 0 && char.IsWhiteSpace(raw[0])) continue; // описание — пропускаем в превью
                 if (!isTask) continue;
-                var star = t.StartsWith("★") || t.StartsWith("⭐");
-                if (star) t = t[1..].TrimStart();
+                var star = t.StartsWith("★") || t.StartsWith("⭐") || t.StartsWith("[*]") || t.StartsWith("[!]");
+                if (t.StartsWith("★") || t.StartsWith("⭐")) t = t[1..].TrimStart();
+                else if (t.StartsWith("[*]") || t.StartsWith("[!]")) t = t[3..].TrimStart();
                 if (t.Length > 60) t = t[..60] + "…";
                 items.Add(new ChecklistPreviewItem(done, star, t));
                 if (items.Count >= 6) break;

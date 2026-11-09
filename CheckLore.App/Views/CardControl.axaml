@@ -303,33 +303,40 @@
         </Grid>
 
         <!-- ТОМ -->
-        <Grid IsVisible="{Binding IsTome}" RowDefinitions="Auto,Auto,*,Auto">
+        <Grid IsVisible="{Binding IsTome}" RowDefinitions="Auto,Auto,Auto,*,Auto">
           <Border Grid.Row="0" Classes="card-head-wrap" IsVisible="{Binding HasTitle}">
             <TextBlock Classes="card-head" Text="{Binding Title}"/>
           </Border>
-          <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}">
-            <TextBlock Text="{Binding Tag}"/>
-          </Border>
-          <Grid Grid.Row="2">
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
+            <Border Background="{DynamicResource AppPanel3}" BorderBrush="{DynamicResource AppBorderSoft}"
+                    BorderThickness="1" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+              <TextBlock Text="{Binding TomeTypeLabel}" FontSize="11" FontWeight="SemiBold"
+                         Foreground="{DynamicResource AppAccent}"/>
+            </Border>
+            <Border Classes="card-tag" IsVisible="{Binding HasTag}" Margin="0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Tag}"/>
+            </Border>
+          </StackPanel>
+          <Grid Grid.Row="3">
             <!-- чек-лист: показываем список задач -->
             <ItemsControl ItemsSource="{Binding ChecklistPreviewItems}" IsVisible="{Binding HasChecklistPreview}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
                     <TextBlock Text="{Binding Done, Converter={x:Static ObjectConverters.IsNull}}" IsVisible="False"/>
-                    <TextBlock Text="☑" FontSize="13" IsVisible="{Binding Done}" Foreground="{DynamicResource AppAccent}" VerticalAlignment="Top"/>
-                    <TextBlock Text="☐" FontSize="13" IsVisible="{Binding NotDone}" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Top"/>
+                    <TextBlock Text="☑" FontSize="14" IsVisible="{Binding Done}" Foreground="{DynamicResource AppAccent}" VerticalAlignment="Top"/>
+                    <TextBlock Text="☐" FontSize="14" IsVisible="{Binding NotDone}" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Top"/>
                     <TextBlock Text="★" FontSize="12" IsVisible="{Binding Star}" Foreground="#f59e0b" VerticalAlignment="Top" Margin="-2,1,0,0"/>
-                    <TextBlock Text="{Binding Text}" FontSize="13" Foreground="{DynamicResource AppTextDim}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                    <TextBlock Text="{Binding Text}" FontSize="13" Foreground="{DynamicResource AppText}" Opacity="0.9" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="1"/>
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <!-- обычный том: текстовое превью -->
-            <TextBlock Classes="card-body" Text="{Binding Preview}" MaxLines="5"
+            <TextBlock Classes="card-body" Text="{Binding Preview}" MaxLines="6" FontSize="13"
                        IsVisible="{Binding ShowTomeTextPreview}"/>
           </Grid>
-          <TextBlock Grid.Row="3" Classes="card-meta" Text="Двойной клик — открыть редактор"/>
+          <TextBlock Grid.Row="4" Classes="card-meta" Text="Двойной клик — открыть" Margin="0,4,0,0"/>
         </Grid>
 
         <!-- ССЫЛКА -->

@@ -1488,6 +1488,48 @@ public partial class BoardCanvas : UserControl
         if (vm != null) await OpenTomeAsync(vm);
     }
 
+    private static string BuildTomePreview(string content, string? tomeType)
+    {
+        var type = (tomeType ?? "markdown").Trim().ToLowerInvariant();
+        if (type == "checklist")
+        {
+            var items = new List<string>();
+            foreach (var raw in (content ?? "").Replace("\r\n", "\n").Split('\n'))
+            {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                var t = raw.TrimStart();
+                bool done = false, isTask = false;
+                if (t.StartsWith("- [x]", StringComparison.OrdinalIgnoreCase) || t.StartsWith("* [x]", StringComparison.OrdinalIgnoreCase))
+                { done = true; isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
+                else if (t.StartsWith("- [ ]", StringComparison.Ordinal) || t.StartsWith("* [ ]", StringComparison.Ordinal))
+                { isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
+                if (!isTask) continue;
+                if (t.StartsWith("★") || t.StartsWith("⭐")) t = t[1..].TrimStart();
+                if (t.Length > 42) t = t[..42] + "…";
+                items.Add((done ? "☑ " : "☐ ") + t);
+                if (items.Count >= 6) break;
+            }
+            return items.Count > 0 ? string.Join("\n", items) : "Пустой чек-лист";
+        }
+
+        if (type == "outline")
+        {
+            var lines = (content ?? "").Replace("\r\n", "\n").Split('\n')
+                .Select(l => l.TrimEnd())
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .Take(6)
+                .Select(l =>
+                {
+                    var s = l.TrimStart('-', '*', '•', ' ').Trim();
+                    return s.Length > 48 ? "• " + s[..48] + "…" : "• " + s;
+                });
+            var text = string.Join("\n", lines);
+            return text.Length > 0 ? text : "Пустой план";
+        }
+
+        return Core.Services.TomeService.PlainText(content, 220);
+    }
+
     private async Task OpenTomeAsync(CardItemVm vm)
     {
         if (_appVm == null) return;
@@ -1509,7 +1551,8 @@ public partial class BoardCanvas : UserControl
         win.Saved += (_, e) =>
         {
             vm.Model.Title = e.Title;
-            vm.Model.Preview = Core.Services.TomeService.PlainText(e.Content, 220);
+            vm.Model.TomeType = string.IsNullOrWhiteSpace(e.TomeType) ? (vm.Model.TomeType ?? "markdown") : e.TomeType;
+            vm.Model.Preview = BuildTomePreview(e.Content, vm.Model.TomeType);
             vm.Refresh();
             if (_controlsById.TryGetValue(vm.Id, out var ctl) && ctl is CardControl card)
                 card.ApplyState();

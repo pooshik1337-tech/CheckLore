@@ -486,9 +486,32 @@
     <Setter Property="Foreground" Value="White"/>
   </Style>
 
-  <!-- Слайдер в цвет темы -->
+  <!-- Слайдер: аккуратный строгий вид -->
   <Style Selector="Slider">
     <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
+    <Setter Property="MinHeight" Value="20"/>
+  </Style>
+  <Style Selector="Slider /template/ Thumb">
+    <Setter Property="Width" Value="12"/>
+    <Setter Property="Height" Value="12"/>
+    <Setter Property="Background" Value="{DynamicResource AppText}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="2"/>
+  </Style>
+  <Style Selector="Slider /template/ Thumb:pointerover">
+    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
+  </Style>
+  <Style Selector="Slider /template/ RepeatButton#PART_DecreaseButton /template/ Border">
+    <Setter Property="Height" Value="3"/>
+    <Setter Property="CornerRadius" Value="2"/>
+    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+  </Style>
+  <Style Selector="Slider /template/ RepeatButton#PART_IncreaseButton /template/ Border">
+    <Setter Property="Height" Value="3"/>
+    <Setter Property="CornerRadius" Value="2"/>
+    <Setter Property="Background" Value="{DynamicResource AppBorderSoft}"/>
   </Style>
 
   <!-- Улучшение читаемости: тултипы в цветах темы -->

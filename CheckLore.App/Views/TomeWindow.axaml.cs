@@ -24,6 +24,7 @@ public sealed class TomeSavedEventArgs : EventArgs
 {
     public string Title { get; init; } = "";
     public string Content { get; init; } = "";
+    public string TomeType { get; init; } = "markdown";
 }
 
 public partial class TomeWindow : Window
@@ -139,6 +140,7 @@ public partial class TomeWindow : Window
         WireFilterBtn(FilterNoStarOnlyBtn, () => _filterNoStarOnly, v => _filterNoStarOnly = v, () => _filterStarOnly, v => _filterStarOnly = v);
         UpdateFilterBtnStyles();
         InitSoundBar();
+        InitTypographyControls();
         ModeBox.SelectionChanged += (_, _) =>
         {
             if (_loading) return;
@@ -1133,6 +1135,7 @@ public partial class TomeWindow : Window
             var selected = idx == _outlineSelected;
             var marker = item.Level == 0 ? "▸" : "•";
 
+            var baseSize = GetEditorFontSize(item.Level == 0 ? 15 : 14);
             var tb = new TextBox
             {
                 Text = item.Text,
@@ -1140,7 +1143,8 @@ public partial class TomeWindow : Window
                 BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,
                 Foreground = Brush(item.Level == 0 ? "AppText" : "AppTextDim", "#d6d6d6"),
-                FontSize = item.Level == 0 ? 15 : 14,
+                FontSize = baseSize,
+                FontFamily = GetEditorFontFamily(FontFamily.Default),
                 FontWeight = item.Level == 0 ? FontWeight.SemiBold : FontWeight.Normal,
                 TextWrapping = TextWrapping.Wrap,
                 Padding = new Thickness(4, 3),
@@ -1148,6 +1152,28 @@ public partial class TomeWindow : Window
             };
             tb.TextChanged += (_, _) => { if (!_loading && idx < _outline.Count) { _outline[idx].Text = tb.Text ?? ""; MarkDirty(); UpdateStats(); } };
             tb.GotFocus += (_, _) => { _outlineSelected = idx; HighlightOutlineSelection(); };
+            tb.KeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Enter)
+                {
+                    e.Handled = true;
+                    _outlineSelected = idx;
+                    var level = idx >= 0 && idx < _outline.Count ? _outline[idx].Level : 0;
+                    var insert = Math.Clamp(idx + 1, 0, _outline.Count);
+                    _outline.Insert(insert, new OutlineItem { Level = level, Text = "" });
+                    _outlineSelected = insert;
+                    RenderOutline(_outline.ToList());
+                    MarkDirty(); UpdateStats();
+                    FocusOutlineSelected();
+                }
+                else if (e.Key == Key.Tab)
+                {
+                    e.Handled = true;
+                    _outlineSelected = idx;
+                    if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) OnOutlineOutdent(null, null!);
+                    else OnOutlineIndent(null, null!);
+                }
+            };
 
             var row = new Border
             {
@@ -1283,7 +1309,7 @@ public partial class TomeWindow : Window
         {
             _dirty = false;
             SaveStatus.Text = $"Сохранено в {DateTime.Now:HH:mm:ss}";
-            Saved?.Invoke(this, new TomeSavedEventArgs { Title = title, Content = content });
+            Saved?.Invoke(this, new TomeSavedEventArgs { Title = title, Content = content, TomeType = _tomeType });
             BackupIfNeeded(force: false);
         }
         else SaveStatus.Text = "Ошибка сохранения";
@@ -1388,7 +1414,9 @@ public partial class TomeWindow : Window
     {
         try
         {
-            if (SoundPlayBtn != null) SoundPlayBtn.Content = _sound.IsPlaying ? "⏸" : "▶";
+            var icon = _sound.IsPlaying ? "⏸" : "▶";
+            if (SoundPlayIcon != null) { SoundPlayIcon.Text = icon; SoundPlayIcon.Margin = _sound.IsPlaying ? new Thickness(0) : new Thickness(2, 0, 0, 0); }
+            else if (SoundPlayBtn != null) SoundPlayBtn.Content = icon;
             if (SoundSelect != null && !string.IsNullOrEmpty(_sound.CurrentFile))
             {
                 var idx = -1;
@@ -1411,8 +1439,15 @@ public partial class TomeWindow : Window
     private void OnTopbarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (e.Source is Control c && c.FindAncestorOfType<Button>() != null) return;
-        if (e.Source is TextBox or ComboBox) return;
+        if (e.Source is Control c)
+        {
+            // Не перехватываем клики по интерактивным элементам (включая внутренности ComboBox/Slider).
+            if (c.FindAncestorOfType<Button>() != null) return;
+            if (c.FindAncestorOfType<TextBox>() != null) return;
+            if (c.FindAncestorOfType<ComboBox>() != null) return;
+            if (c.FindAncestorOfType<Slider>() != null) return;
+            if (c is TextBox or ComboBox or Slider) return;
+        }
         BeginMoveDrag(e);
     }
 
@@ -1500,13 +1535,26 @@ public partial class TomeWindow : Window
         var start = Math.Min(editor.SelectionStart, editor.SelectionEnd);
         var end = Math.Max(editor.SelectionStart, editor.SelectionEnd);
         if (start < 0) start = 0; if (end > text.Length) end = text.Length;
+        var hadSelection = start != end;
         var lineStart = text.LastIndexOf('\n', Math.Max(0, start - 1)) + 1;
         var lineEnd = text.IndexOf('\n', end); if (lineEnd < 0) lineEnd = text.Length;
         var block = text[lineStart..lineEnd];
         var replaced = string.Join("\n", block.Split('\n').Select(l => prefix + l));
         editor.Text = text[..lineStart] + replaced + text[lineEnd..];
-        editor.SelectionStart = lineStart;
-        editor.SelectionEnd = lineStart + replaced.Length;
+
+        if (hadSelection)
+        {
+            // Сохраняем выделение преобразованного блока для повторного форматирования.
+            editor.SelectionStart = lineStart;
+            editor.SelectionEnd = lineStart + replaced.Length;
+        }
+        else
+        {
+            // Без выделения: вставляем префикс и ставим каретку после него, чтобы ввод не стирал символы.
+            var caret = Math.Clamp(lineStart + prefix.Length, 0, editor.Text?.Length ?? 0);
+            editor.SelectionStart = caret;
+            editor.SelectionEnd = caret;
+        }
         editor.Focus(); MarkDirty();
     }
 
@@ -1522,4 +1570,99 @@ public partial class TomeWindow : Window
         Foreground = Brush("AppTextFaint", "#5c5c5c"),
         TextWrapping = TextWrapping.Wrap,
     };
+
+    // ---------- типографика редактора ----------
+
+    private static readonly string[] EditorFontFamilies =
+    {
+        "Segoe UI", "Inter", "Arial", "Georgia", "Cambria", "Times New Roman",
+        "Cascadia Code", "Consolas", "Courier New", "Verdana", "Tahoma",
+    };
+
+    private static readonly int[] EditorFontSizes = { 12, 13, 14, 15, 16, 18, 20, 22, 24 };
+
+    private void InitTypographyControls()
+    {
+        if (EditorFontFamilyBox == null || EditorFontSizeBox == null) return;
+
+        var families = EditorFontFamilies.ToList();
+        var savedFamily = (_settings?.EditorFontFamily ?? "").Trim();
+        if (savedFamily.Length > 0 && !families.Contains(savedFamily, StringComparer.OrdinalIgnoreCase))
+            families.Insert(0, savedFamily);
+        EditorFontFamilyBox.ItemsSource = families;
+
+        EditorFontSizeBox.ItemsSource = EditorFontSizes.Select(s => s.ToString()).ToList();
+
+        var familyIdx = families.FindIndex(f => string.Equals(f, _settings?.EditorFontFamily, StringComparison.OrdinalIgnoreCase));
+        EditorFontFamilyBox.SelectedIndex = familyIdx >= 0 ? familyIdx : Math.Max(0, families.IndexOf("Segoe UI"));
+
+        var sizeStr = Math.Clamp(_settings?.EditorFontSize ?? 16, 10, 48).ToString();
+        var sizeIdx = EditorFontSizes.ToList().FindIndex(s => s.ToString() == sizeStr);
+        EditorFontSizeBox.SelectedIndex = sizeIdx >= 0 ? sizeIdx : 4; // 16
+
+        ApplyEditorTypography();
+
+        EditorFontFamilyBox.SelectionChanged += (_, _) => { if (!_loading) { SaveTypographySettings(); ApplyEditorTypography(); } };
+        EditorFontSizeBox.SelectionChanged += (_, _) => { if (!_loading) { SaveTypographySettings(); ApplyEditorTypography(); } };
+    }
+
+    private void SaveTypographySettings()
+    {
+        try
+        {
+            var s = _appVm?.SettingsService.Load() ?? _settings;
+            if (EditorFontFamilyBox?.SelectedItem is string f && f.Length > 0) s.EditorFontFamily = f;
+            if (EditorFontSizeBox?.SelectedItem is string sz && int.TryParse(sz, out var n) && n > 0) s.EditorFontSize = n;
+            _appVm?.SettingsService.Save(s);
+            _settings.EditorFontFamily = s.EditorFontFamily;
+            _settings.EditorFontSize = s.EditorFontSize;
+        }
+        catch { }
+    }
+
+    private FontFamily GetEditorFontFamily(FontFamily fallback)
+    {
+        var name = (_settings?.EditorFontFamily ?? "").Trim();
+        if (name.Length == 0) return fallback;
+        try { return new FontFamily(name); } catch { return fallback; }
+    }
+
+    private double GetEditorFontSize(double fallback)
+    {
+        var n = _settings?.EditorFontSize ?? 0;
+        return n >= 10 && n <= 72 ? n : fallback;
+    }
+
+    private void ApplyEditorTypography()
+    {
+        try
+        {
+            var plainFallback = new FontFamily("Georgia, Cambria, Segoe UI, serif");
+            var mdFallback = new FontFamily("Cascadia Code, Consolas, monospace");
+            var family = GetEditorFontFamily(plainFallback);
+            var mdFamily = GetEditorFontFamily(mdFallback);
+            var size = GetEditorFontSize(18);
+            var mdSize = GetEditorFontSize(16);
+
+            if (PlainBox != null)
+            {
+                PlainBox.FontFamily = family;
+                PlainBox.FontSize = size;
+                PlainBox.LineHeight = Math.Round(size * 1.55);
+            }
+            if (MarkdownBox != null)
+            {
+                // Для markdown по умолчанию моноширинный, но уважаем явный выбор пользователя.
+                MarkdownBox.FontFamily = mdFamily;
+                MarkdownBox.FontSize = mdSize;
+            }
+            if (_tomeType == "outline" && !_loading)
+            {
+                var items = _outline.ToList();
+                RenderOutline(items);
+                MarkDirty();
+            }
+        }
+        catch { }
+    }
 }
