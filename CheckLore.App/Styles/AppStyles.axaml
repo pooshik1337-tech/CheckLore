@@ -65,40 +65,36 @@
     <Setter Property="Background" Value="Transparent"/>
   </Style>
 
-  <!-- Стеклянная центральная карточка -->
-  <Style Selector="Border.welcome-glass-card">
-    <Setter Property="Background" Value="#1AFFFFFF"/>
-    <Setter Property="BorderBrush" Value="#30FFFFFF"/>
+  <!-- Aurora: стеклянная карточка действий -->
+  <Style Selector="Border.welcome-aurora-card">
+    <Setter Property="Background" Value="#12FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#38FFFFFF"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="24"/>
-    <Setter Property="Padding" Value="44,36,44,40"/>
-    <Setter Property="BoxShadow" Value="0 10 30 0 #40000000"/>
-    <Setter Property="HorizontalAlignment" Value="Center"/>
-    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="CornerRadius" Value="20"/>
+    <Setter Property="Padding" Value="22"/>
+    <Setter Property="BoxShadow" Value="0 18 40 0 #30000000"/>
   </Style>
 
-  <!-- Логотип -->
-  <Style Selector="TextBlock.welcome-mark-new">
-    <Setter Property="FontSize" Value="56"/>
-    <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
-    <Setter Property="HorizontalAlignment" Value="Center"/>
-  </Style>
-
-  <!-- Заголовок -->
-  <Style Selector="TextBlock.welcome-title-new">
-    <Setter Property="FontSize" Value="32"/>
-    <Setter Property="FontWeight" Value="Bold"/>
-    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
-    <Setter Property="HorizontalAlignment" Value="Center"/>
-    <Setter Property="Margin" Value="0,4,0,6"/>
-  </Style>
-
-  <!-- Подзаголовок -->
-  <Style Selector="TextBlock.welcome-sub-new">
+  <Style Selector="Button.welcome-aurora-primary">
+    <Setter Property="Height" Value="44"/>
     <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeL}"/>
-    <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
-    <Setter Property="HorizontalAlignment" Value="Center"/>
-    <Setter Property="Margin" Value="0,0,0,28"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="CornerRadius" Value="10"/>
+  </Style>
+
+  <Style Selector="Button.welcome-aurora-ghost">
+    <Setter Property="Height" Value="42"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="CornerRadius" Value="10"/>
+  </Style>
+
+  <Style Selector="Border.welcome-lang-pill">
+    <Setter Property="Background" Value="#14FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="14"/>
+    <Setter Property="Padding" Value="8,4"/>
   </Style>
 
   <!-- Кнопки welcome: базовая геометрия -->
