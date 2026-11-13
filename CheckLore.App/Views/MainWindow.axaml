@@ -480,19 +480,22 @@
       <Canvas Name="DragOverlay" Grid.ColumnSpan="3" IsHitTestVisible="False" ZIndex="999"/>
 
       <!-- Неразмещённые карточки (созданы из календаря/канбана) -->
-      <Button Name="InboxButton" Grid.ColumnSpan="3" IsVisible="False" ZIndex="910"
-              HorizontalAlignment="Left" VerticalAlignment="Bottom"
-              Margin="56,0,0,16" Width="52" Height="52" CornerRadius="26"
-              Background="{DynamicResource AppAccent}" BorderThickness="0"
-              Click="OnInboxButtonClick" ToolTip.Tip="{loc:Tr inbox_title}">
-        <Grid Width="52" Height="52">
-          <Ellipse Name="InboxPulse" Width="52" Height="52" Fill="{DynamicResource AppAccent}" Opacity="0.35" IsHitTestVisible="False"/>
-          <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <Path Data="M4 4 H20 V16 H5 L4 20 Z M8 8 H16 M8 12 H13"
+      <Grid Name="InboxButtonHost" Grid.ColumnSpan="3" IsVisible="False" ZIndex="910"
+            HorizontalAlignment="Left" VerticalAlignment="Bottom"
+            Margin="44,0,0,8" Width="88" Height="88" ClipToBounds="False">
+        <Ellipse Name="InboxPulse" Width="56" Height="56" Fill="{DynamicResource AppAccent}" Opacity="0.28"
+                 IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <Button Name="InboxButton" Width="56" Height="56" CornerRadius="28"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{DynamicResource AppAccent}" BorderThickness="0"
+                Click="OnInboxButtonClick" ToolTip.Tip="{loc:Tr inbox_title}"
+                RenderTransformOrigin="0.5,0.5">
+          <Viewbox Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Path Data="M14 2 H6 A2 2 0 0 0 4 4 V20 A2 2 0 0 0 6 22 H18 A2 2 0 0 0 20 20 V8 Z M14 2 V8 H20 M12 11 V17 M9 14 H15"
                   Stroke="White" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
           </Viewbox>
-        </Grid>
-      </Button>
+        </Button>
+      </Grid>
 
       <Border Name="InboxPanel" Grid.ColumnSpan="3" IsVisible="False" ZIndex="900"
               HorizontalAlignment="Left" VerticalAlignment="Bottom"

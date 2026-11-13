@@ -144,13 +144,14 @@ public partial class MainWindow : Window
     private void RefreshInboxUi()
     {
         var canvas = FindCanvas();
+        var host = this.FindControl<Control>("InboxButtonHost");
         var btn = this.FindControl<Button>("InboxButton");
         var panel = this.FindControl<Border>("InboxPanel");
-        if (btn == null) return;
+        if (host == null || btn == null) return;
         var pending = canvas?.GetPendingPlacementItems() ?? Array.Empty<CardItem>();
-        btn.IsVisible = pending.Count > 0;
+        host.IsVisible = pending.Count > 0;
         if (pending.Count == 0 && panel != null) panel.IsVisible = false;
-        if (btn.IsVisible) StartInboxPulse(); else StopInboxPulse();
+        if (host.IsVisible) StartInboxPulse(); else StopInboxPulse();
         if (panel?.IsVisible == true) RenderInboxList();
     }
 
@@ -160,13 +161,23 @@ public partial class MainWindow : Window
         _inboxPulseHooked = true;
         _inboxPulseTimer.Tick += (_, _) =>
         {
-            _inboxPulsePhase += 0.18;
+            _inboxPulsePhase += 0.12;
             var pulse = this.FindControl<Avalonia.Controls.Shapes.Ellipse>("InboxPulse");
-            if (pulse == null) return;
-            pulse.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
-            var s = 1.0 + 0.18 * Math.Sin(_inboxPulsePhase);
-            pulse.RenderTransform = new ScaleTransform(s, s);
-            pulse.Opacity = 0.25 + 0.2 * (0.5 + 0.5 * Math.Sin(_inboxPulsePhase));
+            var btn = this.FindControl<Button>("InboxButton");
+            var wave = 0.5 + 0.5 * Math.Sin(_inboxPulsePhase);
+            if (pulse != null)
+            {
+                pulse.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
+                var ps = 1.0 + 0.22 * wave;
+                pulse.RenderTransform = new ScaleTransform(ps, ps);
+                pulse.Opacity = 0.18 + 0.18 * wave;
+            }
+            if (btn != null)
+            {
+                btn.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
+                var bs = 1.0 + 0.04 * Math.Sin(_inboxPulsePhase);
+                btn.RenderTransform = new ScaleTransform(bs, bs);
+            }
         };
         _inboxPulseTimer.Start();
     }
@@ -175,7 +186,9 @@ public partial class MainWindow : Window
     {
         _inboxPulseTimer.Stop();
         var pulse = this.FindControl<Avalonia.Controls.Shapes.Ellipse>("InboxPulse");
-        if (pulse != null) { pulse.RenderTransform = null; pulse.Opacity = 0.35; }
+        var btn = this.FindControl<Button>("InboxButton");
+        if (pulse != null) { pulse.RenderTransform = null; pulse.Opacity = 0.28; }
+        if (btn != null) btn.RenderTransform = null;
     }
 
     private void RenderInboxList()
