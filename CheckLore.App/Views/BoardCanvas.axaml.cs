@@ -1118,10 +1118,38 @@ public partial class BoardCanvas : UserControl
                     }
                     _vms.RemoveAll(v => v.Id == item.Id);
                     RefreshFolderPreviews();
+                    RefreshOpenFolderWindows();
                     UpdateLinks();
                     NotifySelectionChanged();
                     MarkChanged();
-                    win.RefreshContents();
+                    return true;
+                }
+            }
+            catch { }
+        }
+        return false;
+    }
+
+    public bool TryMoveFolderItemToOpenFolderWindow(string sourceFolderId, string itemId, PixelPoint screenPoint)
+    {
+        if (_board == null) return false;
+        var item = _board.Items.FirstOrDefault(i => i.Id == itemId && i.FolderId == sourceFolderId);
+        if (item == null) return false;
+
+        foreach (var (fid, win) in _openFolderWindows.ToList())
+        {
+            if (fid == sourceFolderId) continue;
+            try
+            {
+                var pos = win.Position;
+                var rect = new PixelRect(pos.X, pos.Y, (int)Math.Max(1, win.Width), (int)Math.Max(1, win.Height));
+                if (rect.Contains(screenPoint))
+                {
+                    item.FolderId = fid;
+                    item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    RefreshFolderPreviews();
+                    RefreshOpenFolderWindows();
+                    MarkChanged();
                     return true;
                 }
             }

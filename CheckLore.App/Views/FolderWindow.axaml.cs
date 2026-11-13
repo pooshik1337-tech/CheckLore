@@ -302,6 +302,13 @@ public partial class FolderWindow : Window
 
         if (extract)
         {
+            if (_canvas.TryMoveFolderItemToOpenFolderWindow(_folder.Id, id, screenPos))
+            {
+                Render();
+                e.Handled = true;
+                return;
+            }
+
             Point? boardPt = null;
             try
             {
@@ -311,7 +318,6 @@ public partial class FolderWindow : Window
             }
             catch { }
 
-            // если отпущено над окном папки (какой-либо) — трактуем как возврат/не вынос наружу? нет, это вынос из этой папки
             if (boardPt == null)
                 boardPt = new Point(_folder.X + _folder.W + 30, _folder.Y + 30);
 
