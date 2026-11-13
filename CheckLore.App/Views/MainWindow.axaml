@@ -422,31 +422,99 @@
       </Border>
 
       <!-- Экран приветствия -->
-      <Border Grid.ColumnSpan="3" Classes="welcome-overlay"
-              IsVisible="{Binding IsWelcomeVisible}" ZIndex="100">
-        <Border Classes="welcome-box">
-          <StackPanel Spacing="0">
-            <TextBlock Classes="welcome-mark" Text="◇"/>
-            <TextBlock Classes="welcome-title" Text="CheckLore"/>
-            <TextBlock Classes="welcome-sub" Text="{loc:Tr welcome_sub}"/>
+      <Grid Grid.ColumnSpan="3" IsVisible="{Binding IsWelcomeVisible}" ZIndex="100" ClipToBounds="True">
+        <!-- Фон: базовый цвет -->
+        <Border Background="{DynamicResource AppBg}"/>
 
-            <StackPanel Spacing="8">
-              <Button Classes="welcome-btn primary" Content="{loc:Tr btn_create_board}"
+        <!-- Фон: бесшовный паттерн (волны), очень бледный -->
+        <Border Opacity="0.05" IsHitTestVisible="False">
+          <Border.Background>
+            <VisualBrush TileMode="Tile"
+                         SourceRect="0,0,320,320"
+                         DestinationRect="0,0,320,320"
+                         Stretch="None">
+              <VisualBrush.Visual>
+                <Canvas Width="320" Height="320">
+                  <Path Stroke="{DynamicResource AppText}" StrokeThickness="1.2" Opacity="0.9"
+                        Data="M0 40 C40 10, 80 70, 120 40 S200 10, 240 40 S300 70, 320 40
+                              M0 100 C40 70, 80 130, 120 100 S200 70, 240 100 S300 130, 320 100
+                              M0 160 C40 130, 80 190, 120 160 S200 130, 240 160 S300 190, 320 160
+                              M0 220 C40 190, 80 250, 120 220 S200 190, 240 220 S300 250, 320 220
+                              M0 280 C40 250, 80 310, 120 280 S200 250, 240 280 S300 310, 320 280"/>
+                </Canvas>
+              </VisualBrush.Visual>
+            </VisualBrush>
+          </Border.Background>
+        </Border>
+
+        <!-- Фон: радиальный градиент (фокус в центре) -->
+        <Border IsHitTestVisible="False">
+          <Border.Background>
+            <RadialGradientBrush Center="50%,45%" GradientOrigin="50%,45%" RadiusX="0.75" RadiusY="0.75">
+              <GradientStop Color="#18FFFFFF" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="0.55"/>
+              <GradientStop Color="#22000000" Offset="1"/>
+            </RadialGradientBrush>
+          </Border.Background>
+        </Border>
+
+        <!-- Центральная стеклянная карточка -->
+        <Border Classes="welcome-glass-card" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Border.Styles>
+            <Style Selector="Border.welcome-glass-card">
+              <Style.Animations>
+                <Animation Duration="0:0:0.45" IterationCount="1" FillMode="Forward" Easing="CubicEaseOut">
+                  <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0"/>
+                    <Setter Property="TranslateTransform.Y" Value="18"/>
+                  </KeyFrame>
+                  <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1"/>
+                    <Setter Property="TranslateTransform.Y" Value="0"/>
+                  </KeyFrame>
+                </Animation>
+              </Style.Animations>
+            </Style>
+          </Border.Styles>
+          <Border.RenderTransform>
+            <TranslateTransform Y="0"/>
+          </Border.RenderTransform>
+
+          <StackPanel Spacing="0" Width="420">
+            <!-- Логотип с акцентным свечением -->
+            <Grid HorizontalAlignment="Center" Margin="0,0,0,6">
+              <TextBlock Text="◇" FontSize="56" Foreground="{DynamicResource AppAccent}"
+                         Opacity="0.35" HorizontalAlignment="Center">
+                <TextBlock.Effect>
+                  <BlurEffect Radius="18"/>
+                </TextBlock.Effect>
+              </TextBlock>
+              <TextBlock Classes="welcome-mark-new" Text="◇" HorizontalAlignment="Center"/>
+            </Grid>
+
+            <TextBlock Classes="welcome-title-new" Text="CheckLore"/>
+            <TextBlock Classes="welcome-sub-new" Text="{loc:Tr welcome_sub}"/>
+
+            <StackPanel Spacing="12" Margin="0,8,0,0">
+              <Button Classes="welcome-btn primary welcome-btn-new" Content="{loc:Tr btn_create_board}"
                       Click="OnCreateBoardClick"/>
-              <Button Classes="welcome-btn" Content="{loc:Tr btn_browse_boards}"
+              <Button Classes="welcome-btn ghost welcome-btn-new" Content="{loc:Tr btn_browse_boards}"
                       Click="OnBrowseBoardsClick"/>
-              <Button Classes="welcome-btn" Content="{loc:Tr btn_resume_last}"
+              <Button Classes="welcome-btn ghost welcome-btn-new" Content="{loc:Tr btn_resume_last}"
                       Click="OnResumeLastClick"/>
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal"
-                        HorizontalAlignment="Center" Margin="0,20,0,0">
-              <Button Classes="lang-btn" Content="RU" Click="OnRussianClick"/>
-              <Button Classes="lang-btn" Content="EN" Click="OnEnglishClick"/>
             </StackPanel>
           </StackPanel>
         </Border>
-      </Border>
+
+        <!-- Переключатель языка — правый нижний угол -->
+        <StackPanel Orientation="Horizontal" Spacing="4"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Margin="0,0,24,20">
+          <Button Classes="welcome-lang-link" Content="RU" Click="OnRussianClick"/>
+          <TextBlock Text="·" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center" Opacity="0.6"/>
+          <Button Classes="welcome-lang-link" Content="EN" Click="OnEnglishClick"/>
+        </StackPanel>
+      </Grid>
 
       <!-- Оверлей для перетаскивания задач чек-листа по всему окну -->
       <Canvas Name="DragOverlay" Grid.ColumnSpan="3" IsHitTestVisible="False" ZIndex="999"/>

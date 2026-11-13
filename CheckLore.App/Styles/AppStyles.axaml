@@ -62,75 +62,106 @@
   </Style>
 
   <Style Selector="Border.welcome-overlay">
-    <Setter Property="Background" Value="{DynamicResource AppBg}"/>
+    <Setter Property="Background" Value="Transparent"/>
   </Style>
 
-  <Style Selector="Border.welcome-box">
-    <Setter Property="Background" Value="{DynamicResource AppPanel}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
+  <!-- Стеклянная центральная карточка -->
+  <Style Selector="Border.welcome-glass-card">
+    <Setter Property="Background" Value="#1AFFFFFF"/>
+    <Setter Property="BorderBrush" Value="#30FFFFFF"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="Padding" Value="40,40"/>
-    <Setter Property="BoxShadow" Value="0 8 24 0 #66000000"/>
+    <Setter Property="CornerRadius" Value="24"/>
+    <Setter Property="Padding" Value="44,36,44,40"/>
+    <Setter Property="BoxShadow" Value="0 10 30 0 #40000000"/>
     <Setter Property="HorizontalAlignment" Value="Center"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
-    <Setter Property="Width" Value="420"/>
   </Style>
 
-  <Style Selector="TextBlock.welcome-mark">
-    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeIcon}"/>
+  <!-- Логотип -->
+  <Style Selector="TextBlock.welcome-mark-new">
+    <Setter Property="FontSize" Value="56"/>
     <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
     <Setter Property="HorizontalAlignment" Value="Center"/>
   </Style>
 
-  <Style Selector="TextBlock.welcome-title">
-    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeHero}"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
+  <!-- Заголовок -->
+  <Style Selector="TextBlock.welcome-title-new">
+    <Setter Property="FontSize" Value="32"/>
+    <Setter Property="FontWeight" Value="Bold"/>
     <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
     <Setter Property="HorizontalAlignment" Value="Center"/>
-    <Setter Property="Margin" Value="0,8,0,4"/>
+    <Setter Property="Margin" Value="0,4,0,6"/>
   </Style>
 
-  <Style Selector="TextBlock.welcome-sub">
-    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
+  <!-- Подзаголовок -->
+  <Style Selector="TextBlock.welcome-sub-new">
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeL}"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
     <Setter Property="HorizontalAlignment" Value="Center"/>
-    <Setter Property="Margin" Value="0,0,0,24"/>
+    <Setter Property="Margin" Value="0,0,0,28"/>
   </Style>
 
-  <Style Selector="Button.welcome-btn">
-    <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
-    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="Height" Value="34"/>
+  <!-- Кнопки welcome: базовая геометрия -->
+  <Style Selector="Button.welcome-btn-new">
+    <Setter Property="Height" Value="42"/>
     <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeL}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="CornerRadius" Value="8"/>
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
-  </Style>
-  <Style Selector="Button.welcome-btn:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="BorderThickness" Value="1"/>
   </Style>
 
-  <Style Selector="Button.welcome-btn.primary">
+  <!-- Primary: акцентная, заметная -->
+  <Style Selector="Button.welcome-btn-new.primary">
     <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
     <Setter Property="Foreground" Value="White"/>
     <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
   </Style>
-  <Style Selector="Button.welcome-btn.primary:pointerover /template/ ContentPresenter">
+  <Style Selector="Button.welcome-btn-new.primary:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+  </Style>
+  <Style Selector="Button.welcome-btn-new.primary:pointerover">
+    <Setter Property="Opacity" Value="0.9"/>
+  </Style>
+  <Style Selector="Button.welcome-btn-new.primary:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+  </Style>
+  <Style Selector="Button.welcome-btn-new.primary:pressed">
+    <Setter Property="Opacity" Value="0.82"/>
   </Style>
 
-  <Style Selector="Button.lang-btn">
-    <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
+  <!-- Ghost: вторичные, прозрачные -->
+  <Style Selector="Button.welcome-btn-new.ghost">
+    <Setter Property="Background" Value="Transparent"/>
     <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="Padding" Value="16,6"/>
-    <Setter Property="Margin" Value="4,0"/>
-    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
   </Style>
-  <Style Selector="Button.lang-btn:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+  <Style Selector="Button.welcome-btn-new.ghost:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
+  </Style>
+  <Style Selector="Button.welcome-btn-new.ghost:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+  </Style>
+
+  <!-- Язык в углу: компактные текстовые ссылки -->
+  <Style Selector="Button.welcome-lang-link">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeS}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Padding" Value="6,4"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="MinHeight" Value="0"/>
+  </Style>
+  <Style Selector="Button.welcome-lang-link:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.welcome-lang-link:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
   </Style>
 
   <!-- ContextMenu -->
