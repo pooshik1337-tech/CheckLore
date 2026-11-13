@@ -129,17 +129,17 @@ public static class TomePdfExporter
                 break;
 
             case QuoteBlock quote:
-            {
-                var inner = new List<Block>();
-                foreach (var child in quote) inner.Add(child);
-                column.Item().PaddingLeft(10).BorderLeft(3).BorderColor(Colors.Grey.Lighten1)
-                    .PaddingVertical(2).Column(col =>
-                    {
-                        col.Spacing(4);
-                        foreach (var child in inner) ComposeBlock(col, child);
-                    });
-                break;
-            }
+                {
+                    var inner = new List<Block>();
+                    foreach (var child in quote) inner.Add(child);
+                    column.Item().PaddingLeft(10).BorderLeft(3).BorderColor(Colors.Grey.Lighten1)
+                        .PaddingVertical(2).Column(col =>
+                        {
+                            col.Spacing(4);
+                            foreach (var child in inner) ComposeBlock(col, child);
+                        });
+                    break;
+                }
 
             case FencedCodeBlock fenced:
                 ComposeCode(column, string.Join("\n", fenced.Lines.Lines.Select(l => l.ToString())));
@@ -318,31 +318,31 @@ public static class TomePdfExporter
                     break;
 
                 case EmphasisInline emphasis:
-                {
-                    var bold = emphasis.DelimiterCount >= 2;
-                    var italic = emphasis.DelimiterCount == 1;
-                    AppendStyled(text, emphasis, bold, italic);
-                    break;
-                }
+                    {
+                        var bold = emphasis.DelimiterCount >= 2;
+                        var italic = emphasis.DelimiterCount == 1;
+                        AppendStyled(text, emphasis, bold, italic);
+                        break;
+                    }
 
                 case CodeInline code:
                     text.Span(code.Content).FontFamily(MonoFont).FontColor(Colors.Blue.Darken2);
                     break;
 
                 case LinkInline link:
-                {
-                    if (link.IsImage)
                     {
-                        text.Span(InlineText(link) is { Length: > 0 } alt ? $"[{alt}]" : "")
-                            .FontColor(Colors.Grey.Medium);
+                        if (link.IsImage)
+                        {
+                            text.Span(InlineText(link) is { Length: > 0 } alt ? $"[{alt}]" : "")
+                                .FontColor(Colors.Grey.Medium);
+                            break;
+                        }
+
+                        AppendStyled(text, link, false, false, underline: true, color: Colors.Blue.Darken1);
+                        if (!string.IsNullOrWhiteSpace(link.Url))
+                            text.Span($" ({link.Url})").FontSize(8.5f).FontColor(Colors.Grey.Medium);
                         break;
                     }
-
-                    AppendStyled(text, link, false, false, underline: true, color: Colors.Blue.Darken1);
-                    if (!string.IsNullOrWhiteSpace(link.Url))
-                        text.Span($" ({link.Url})").FontSize(8.5f).FontColor(Colors.Grey.Medium);
-                    break;
-                }
 
                 case AutolinkInline autolink:
                     text.Span(autolink.Url).FontColor(Colors.Blue.Darken1).Underline();
@@ -375,30 +375,30 @@ public static class TomePdfExporter
             switch (inline)
             {
                 case LiteralInline literal:
-                {
-                    var span = text.Span(literal.Content.ToString());
-                    if (bold) span.Bold();
-                    if (italic) span.Italic();
-                    if (underline) span.Underline();
-                    if (color != null) span.FontColor(color);
-                    break;
-                }
+                    {
+                        var span = text.Span(literal.Content.ToString());
+                        if (bold) span.Bold();
+                        if (italic) span.Italic();
+                        if (underline) span.Underline();
+                        if (color != null) span.FontColor(color);
+                        break;
+                    }
 
                 case EmphasisInline emphasis:
-                {
-                    var nestedBold = bold || emphasis.DelimiterCount >= 2;
-                    var nestedItalic = italic || emphasis.DelimiterCount == 1;
-                    AppendStyled(text, emphasis, nestedBold, nestedItalic, underline, color);
-                    break;
-                }
+                    {
+                        var nestedBold = bold || emphasis.DelimiterCount >= 2;
+                        var nestedItalic = italic || emphasis.DelimiterCount == 1;
+                        AppendStyled(text, emphasis, nestedBold, nestedItalic, underline, color);
+                        break;
+                    }
 
                 case CodeInline code:
-                {
-                    var span = text.Span(code.Content).FontFamily(MonoFont);
-                    if (underline) span.Underline();
-                    if (color != null) span.FontColor(color);
-                    break;
-                }
+                    {
+                        var span = text.Span(code.Content).FontFamily(MonoFont);
+                        if (underline) span.Underline();
+                        if (color != null) span.FontColor(color);
+                        break;
+                    }
 
                 case LineBreakInline:
                     text.Span(" ");

@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Diagnostics;
+using System.Text.Json;
 using CheckLore.Core.Models;
 
 namespace CheckLore.Core.Services;
@@ -26,8 +27,9 @@ public sealed class SettingsService
             s.Ai ??= new AiSettings();
             return s;
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"[SettingsService.Load] {ex}");
             return new AppSettings();
         }
     }

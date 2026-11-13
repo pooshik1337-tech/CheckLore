@@ -123,22 +123,22 @@ public partial class BoardCanvas : UserControl
     {
         InitializeComponent();
 
-        _canvasRoot   = this.FindControl<Canvas>("CanvasRoot")!;
-        _framesLayer  = this.FindControl<Canvas>("FramesLayer")!;
-        _cardsLayer   = this.FindControl<Canvas>("CardsLayer")!;
-        _linksLayer   = this.FindControl<LinksLayer>("LinksLayerEl")!;
-        _marqueeRect  = this.FindControl<Border>("MarqueeRect")!;
+        _canvasRoot = this.FindControl<Canvas>("CanvasRoot")!;
+        _framesLayer = this.FindControl<Canvas>("FramesLayer")!;
+        _cardsLayer = this.FindControl<Canvas>("CardsLayer")!;
+        _linksLayer = this.FindControl<LinksLayer>("LinksLayerEl")!;
+        _marqueeRect = this.FindControl<Border>("MarqueeRect")!;
         _boardSurface = this.FindControl<Border>("BoardSurface")!;
         _patternLayer = this.FindControl<Border>("PatternLayer");
 
         Focusable = true;
 
-        PointerPressed      += OnPointerPressed;
-        PointerMoved        += OnPointerMoved;
-        PointerReleased     += OnPointerReleased;
-        PointerCaptureLost  += OnPointerCaptureLost;
+        PointerPressed += OnPointerPressed;
+        PointerMoved += OnPointerMoved;
+        PointerReleased += OnPointerReleased;
+        PointerCaptureLost += OnPointerCaptureLost;
         PointerWheelChanged += OnPointerWheel;
-        KeyDown             += OnKeyDown;
+        KeyDown += OnKeyDown;
 
         _canvasRoot.ContextRequested += OnContextRequested;
 
@@ -492,7 +492,7 @@ public partial class BoardCanvas : UserControl
         BoardChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    
+
     private void UpdateCollapsedFrameVisibility()
     {
         // Для папок содержимое не лежит на холсте (FolderId), геометрическое скрытие не используется.
@@ -683,7 +683,10 @@ public partial class BoardCanvas : UserControl
             {
                 Id = id,
                 Type = "tome",
-                X = 0, Y = 0, W = w, H = type == "checklist" ? 170 : 150,
+                X = 0,
+                Y = 0,
+                W = w,
+                H = type == "checklist" ? 170 : 150,
                 Title = title,
                 Preview = type == "checklist" ? Loc.T("empty_checklist_preview") : Loc.T("empty_tome_preview"),
                 FilePath = filePath,
@@ -700,7 +703,10 @@ public partial class BoardCanvas : UserControl
             {
                 Id = "i" + Guid.NewGuid().ToString("N")[..8],
                 Type = type == "image" ? "image" : type,
-                X = 0, Y = 0, W = w, H = h,
+                X = 0,
+                Y = 0,
+                W = w,
+                H = h,
                 Title = type switch
                 {
                     "note" => Loc.T("new_note_title"),
@@ -888,13 +894,13 @@ public partial class BoardCanvas : UserControl
 
             switch (tool)
             {
-                case BoardTool.Note:      CreateCard("note", boardPoint); break;
+                case BoardTool.Note: CreateCard("note", boardPoint); break;
                 case BoardTool.Paragraph: CreateCard("paragraph", boardPoint); break;
-                case BoardTool.Link:      CreateCard("link", boardPoint); break;
-                case BoardTool.Frame:     CreateCard("folder", boardPoint); break;
-                case BoardTool.Tome:      _ = CreateTomeAsync(boardPoint); break;
+                case BoardTool.Link: CreateCard("link", boardPoint); break;
+                case BoardTool.Frame: CreateCard("folder", boardPoint); break;
+                case BoardTool.Tome: _ = CreateTomeAsync(boardPoint); break;
                 case BoardTool.Checklist: _ = CreateChecklistAsync(boardPoint); break;
-                case BoardTool.Image:     _ = AddImageAsync(boardPoint); break;
+                case BoardTool.Image: _ = AddImageAsync(boardPoint); break;
             }
 
             e.Handled = true;
@@ -1775,18 +1781,18 @@ public partial class BoardCanvas : UserControl
     private void ShowCanvasContextMenu(Point boardPoint)
     {
         var menu = new ContextMenu();
-        AddMenu(menu, Loc.T("ctx_new_note"),      () => CreateCard("note", boardPoint));
-        AddMenu(menu, Loc.T("ctx_new_para"),      () => CreateCard("paragraph", boardPoint));
-        AddMenu(menu, Loc.T("ctx_new_tome"),      () => _ = CreateTomeAsync(boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_note"), () => CreateCard("note", boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_para"), () => CreateCard("paragraph", boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_tome"), () => _ = CreateTomeAsync(boardPoint));
         AddMenu(menu, Loc.T("ctx_new_checklist"), () => _ = CreateChecklistAsync(boardPoint));
-        AddMenu(menu, Loc.T("ctx_new_link"),      () => CreateCard("link", boardPoint));
-        AddMenu(menu, Loc.T("ctx_new_image"),    () => _ = AddImageAsync(boardPoint));
-        AddMenu(menu, Loc.T("type_image") + "…",  () => CreateCard("image", boardPoint, blankImage: true));
+        AddMenu(menu, Loc.T("ctx_new_link"), () => CreateCard("link", boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_image"), () => _ = AddImageAsync(boardPoint));
+        AddMenu(menu, Loc.T("type_image") + "…", () => CreateCard("image", boardPoint, blankImage: true));
         AddMenu(menu, "——", null);
-        AddMenu(menu, Loc.T("ctx_new_frame"),    () => CreateCard("folder", boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_frame"), () => CreateCard("folder", boardPoint));
         AddMenu(menu, "——", null);
-        AddMenu(menu, Loc.T("menu_fit"),          () => FitToView());
-        AddMenu(menu, Loc.T("menu_zoom_100"),     ZoomReset);
+        AddMenu(menu, Loc.T("menu_fit"), () => FitToView());
+        AddMenu(menu, Loc.T("menu_zoom_100"), ZoomReset);
         menu.Open(this);
     }
 
@@ -1852,7 +1858,7 @@ public partial class BoardCanvas : UserControl
         if (vm.IsTome || vm.IsLink || vm.IsImage)
             AddMenu(menu, Loc.T("ctx_open"), () => _ = OpenItemAsync(vm));
 
-        AddMenu(menu, Loc.T("ctx_edit"),      () => _ = EditItemAsync(vm));
+        AddMenu(menu, Loc.T("ctx_edit"), () => _ = EditItemAsync(vm));
         AddMenu(menu, Loc.T("ctx_duplicate"), () => DuplicateItem(item));
 
         // Статус (подменю)
@@ -1882,7 +1888,7 @@ public partial class BoardCanvas : UserControl
         }
 
         AddMenu(menu, "——", null);
-        AddMenu(menu, Loc.T("ctx_delete"),    () => DeleteItem(item));
+        AddMenu(menu, Loc.T("ctx_delete"), () => DeleteItem(item));
         menu.Open(anchor);
     }
 
@@ -2816,7 +2822,9 @@ public partial class BoardCanvas : UserControl
 
             await using (var stream = await file.OpenWriteAsync())
             {
+#pragma warning disable CS0618 // Avalonia API migration; current overload works in 11.3
                 rtb.Save(stream);
+#pragma warning restore CS0618
             }
 
             var path = file.TryGetLocalPath();

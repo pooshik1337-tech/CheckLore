@@ -82,7 +82,7 @@ public sealed class TomeService
         {
             if (!File.Exists(filePath)) return false;
             var name = Path.GetFileNameWithoutExtension(filePath);
-            var ext  = Path.GetExtension(filePath);
+            var ext = Path.GetExtension(filePath);
             var stamp = DateTime.UtcNow.ToString("yyyy-MM-ddTHH-mm-ss-fff");
             var dest = Path.Combine(_ws.BackupsDir, $"{name}-{stamp}{ext}");
             File.Copy(filePath, dest);

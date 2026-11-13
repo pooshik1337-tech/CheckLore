@@ -27,6 +27,7 @@ public partial class KanbanView : UserControl
     };
 
     private MainWindowViewModel? _vm;
+    private readonly Action _locHandler;
 
     // custom drag (как в чек-листе): призрак + подсветка колонки
     private bool _dragging;
@@ -44,6 +45,7 @@ public partial class KanbanView : UserControl
     public KanbanView()
     {
         InitializeComponent();
+        _locHandler = () => Avalonia.Threading.Dispatcher.UIThread.Post(Render);
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainWindowViewModel vm)
@@ -56,6 +58,8 @@ public partial class KanbanView : UserControl
         };
         AttachedToVisualTree += (_, _) =>
         {
+            Loc.LanguageChanged -= _locHandler;
+            Loc.LanguageChanged += _locHandler;
             Render();
             var outer = this.FindControl<ScrollViewer>("OuterScroll");
             if (outer != null)
@@ -64,7 +68,7 @@ public partial class KanbanView : UserControl
                 outer.AddHandler(InputElement.PointerWheelChangedEvent, OnOuterWheel, RoutingStrategies.Tunnel);
             }
         };
-        Loc.LanguageChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(Render);
+        DetachedFromVisualTree += (_, _) => Loc.LanguageChanged -= _locHandler;
     }
 
 

@@ -90,7 +90,12 @@ public partial class MainWindow : Window
             }
         };
 
-        Opened += (_, _) => RestoreWindowState();
+        Opened += (_, _) =>
+        {
+            RestoreWindowState();
+            WireCanvasEvents();
+            RefreshInboxUi();
+        };
         Closing += OnWindowClosing;
         KeyDown += OnWindowKeyDown;
 
@@ -101,12 +106,10 @@ public partial class MainWindow : Window
                 ZoomInfo.Text = $"{Math.Round(zoom * 100)}%";
         };
 
-        WireCanvasEvents();
         WireSearchUi();
 
         UpdateHistoryButtons();
         UpdatePropsPanel();
-        Opened += (_, _) => { WireCanvasEvents(); RefreshInboxUi(); };
     }
 
     private void WireCanvasEvents()
@@ -1518,7 +1521,8 @@ public partial class MainWindow : Window
         ThemeService.Apply(dlg.ResultSettings.Theme, dlg.ResultSettings.GlassOpacity);
         ThemeService.ApplyFontSize(dlg.ResultSettings.UiFontSize);
         Loc.SetLanguage(dlg.ResultSettings.Language);
-        AutostartService.Apply(dlg.ResultSettings.AutostartMode);
+        if (OperatingSystem.IsWindows())
+            AutostartService.Apply(dlg.ResultSettings.AutostartMode);
         ApplyLocalization();
     }
 
@@ -1830,9 +1834,11 @@ public partial class MainWindow : Window
                         Width = ghostW,
                         Background = ResBrush("AppPanel2", Color.Parse("#2f2f2f")),
                         BorderBrush = ResBrush("AppAccent", Color.Parse("#4c8dff")),
-                        BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(4),
                         Padding = new Thickness(10, 7),
-                        Opacity = 0.98, IsHitTestVisible = false,
+                        Opacity = 0.98,
+                        IsHitTestVisible = false,
                         BoxShadow = new BoxShadows(new BoxShadow { Blur = 20, OffsetY = 9, Color = Color.FromArgb(0x88, 0, 0, 0) }),
                         RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
                         RenderTransform = new TransformGroup { Children = { new RotateTransform() } },

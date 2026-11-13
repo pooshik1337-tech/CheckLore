@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Diagnostics;
+using System.Text.Json;
 using CheckLore.Core.Models;
 
 namespace CheckLore.Core.Services;
@@ -39,7 +40,10 @@ public sealed class BoardService
                     stat.LastWriteTimeUtc.Ticks,
                     data?.Items?.Count ?? 0));
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[BoardService.List] {file}: {ex.Message}");
+            }
         }
         return result.OrderByDescending(b => b.UpdatedAt).ToList();
     }
@@ -54,7 +58,11 @@ public sealed class BoardService
             board?.Normalize();
             return board;
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[BoardService.Load] {id}: {ex}");
+            return null;
+        }
     }
 
     private static string NewId() =>
@@ -80,7 +88,11 @@ public sealed class BoardService
             AtomicFile.WriteAllText(path, JsonSerializer.Serialize(board, JsonOpts));
             return true;
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[BoardService.Save] {id}: {ex}");
+            return false;
+        }
     }
 
     public bool Delete(string id)
@@ -113,7 +125,11 @@ public sealed class BoardService
             AtomicFile.WriteAllText(destinationPath, JsonSerializer.Serialize(board, JsonOpts));
             return true;
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[BoardService.Export] {id}: {ex}");
+            return false;
+        }
     }
 
     public (string Id, Board Board)? Import(string sourcePath, string? nameOverride = null)
@@ -131,6 +147,10 @@ public sealed class BoardService
             Save(id, board);
             return (id, board);
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[BoardService.Import] {sourcePath}: {ex}");
+            return null;
+        }
     }
 }

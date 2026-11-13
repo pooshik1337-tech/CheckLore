@@ -21,11 +21,11 @@ public sealed class StatusToColorConverter : IValueConverter
         var status = value?.ToString() ?? "";
         return status switch
         {
-            "todo"        => "#6b7280",
+            "todo" => "#6b7280",
             "in_progress" => "#3b82f6",
-            "done"        => "#16a34a",
-            "cancelled"   => "#b91c1c",
-            _             => "#8b5cf6",
+            "done" => "#16a34a",
+            "cancelled" => "#b91c1c",
+            _ => "#8b5cf6",
         };
     }
 
@@ -49,11 +49,11 @@ public sealed class StatusToLabelConverter : IValueConverter
         var status = value?.ToString() ?? "";
         return status switch
         {
-            "todo"        => Loc.T("status_todo").ToUpperInvariant(),
+            "todo" => Loc.T("status_todo").ToUpperInvariant(),
             "in_progress" => Loc.T("status_in_progress").ToUpperInvariant(),
-            "done"        => Loc.T("status_done").ToUpperInvariant(),
-            "cancelled"   => Loc.T("status_cancelled").ToUpperInvariant(),
-            _             => status.ToUpperInvariant(),
+            "done" => Loc.T("status_done").ToUpperInvariant(),
+            "cancelled" => Loc.T("status_cancelled").ToUpperInvariant(),
+            _ => status.ToUpperInvariant(),
         };
     }
 

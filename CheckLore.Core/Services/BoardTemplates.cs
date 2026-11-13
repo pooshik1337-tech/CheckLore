@@ -19,30 +19,30 @@ public static class BoardTemplates
 
         switch (template)
         {
-            case "writer":                 FillWriter(b);     break;
+            case "writer": FillWriter(b); break;
             case "smm":
-            case "marketing":              FillSmm(b);        break;
+            case "marketing": FillSmm(b); break;
             case "artist":
-            case "photo":                  FillArtist(b);     break;
-            case "gamedev":                FillGameDev(b);    break;
+            case "photo": FillArtist(b); break;
+            case "gamedev": FillGameDev(b); break;
             case "student":
-            case "science":                FillStudent(b);    break;
+            case "science": FillStudent(b); break;
             case "crypto":
-            case "finance":                FillCrypto(b);     break;
+            case "finance": FillCrypto(b); break;
             case "event":
-            case "wedding":                FillEvent(b);      break;
-            case "hr":                     FillHr(b);         break;
-            case "renovation":             FillRenovation(b); break;
-            case "recipe":                 FillRecipe(b);     break;
+            case "wedding": FillEvent(b); break;
+            case "hr": FillHr(b); break;
+            case "renovation": FillRenovation(b); break;
+            case "recipe": FillRecipe(b); break;
             case "dnd":
-            case "world":                  FillDnd(b);        break;
+            case "world": FillDnd(b); break;
             case "music":
-            case "video":                  FillMusic(b);      break;
-            case "travel":                 FillTravel(b);     break;
-            case "fitness":                FillFitness(b);    break;
-            case "goals":                  FillGoals(b);      break;
-            case "startup":                FillStartup(b);    break;
-            default:                       FillDefault(b);    break;
+            case "video": FillMusic(b); break;
+            case "travel": FillTravel(b); break;
+            case "fitness": FillFitness(b); break;
+            case "goals": FillGoals(b); break;
+            case "startup": FillStartup(b); break;
+            default: FillDefault(b); break;
         }
 
         b.Normalize();
@@ -59,8 +59,12 @@ public static class BoardTemplates
     {
         var c = new CardItem
         {
-            Id = id, Type = "frame",
-            X = x, Y = y, W = w, H = h,
+            Id = id,
+            Type = "frame",
+            X = x,
+            Y = y,
+            W = w,
+            H = h,
             Title = title,
             Collapsed = false,
         };
@@ -75,10 +79,16 @@ public static class BoardTemplates
     {
         var c = new CardItem
         {
-            Id = id, Type = "note",
-            X = x, Y = y, W = 240, H = 160,
-            Title = title, Content = content,
-            Status = status, Tag = tag,
+            Id = id,
+            Type = "note",
+            X = x,
+            Y = y,
+            W = 240,
+            H = 160,
+            Title = title,
+            Content = content,
+            Status = status,
+            Tag = tag,
             Labels = labels?.ToList() ?? new(),
             Deadline = deadline,
             CreatedAt = Now(),
@@ -94,10 +104,16 @@ public static class BoardTemplates
     {
         return new CardItem
         {
-            Id = id, Type = "paragraph",
-            X = x, Y = y, W = w, H = h,
-            Title = title, Content = content,
-            Tag = tag, Status = status,
+            Id = id,
+            Type = "paragraph",
+            X = x,
+            Y = y,
+            W = w,
+            H = h,
+            Title = title,
+            Content = content,
+            Tag = tag,
+            Status = status,
             CreatedAt = Now(),
             AutoSize = true,
         };
@@ -108,9 +124,15 @@ public static class BoardTemplates
     {
         return new CardItem
         {
-            Id = id, Type = "link",
-            X = x, Y = y, W = 220, H = 100,
-            Title = title, Url = url, Tag = tag,
+            Id = id,
+            Type = "link",
+            X = x,
+            Y = y,
+            W = 220,
+            H = 100,
+            Title = title,
+            Url = url,
+            Tag = tag,
             CreatedAt = Now(),
             AutoSize = true,
         };
@@ -121,9 +143,15 @@ public static class BoardTemplates
     {
         return new CardItem
         {
-            Id = id, Type = "image",
-            X = x, Y = y, W = w, H = h,
-            Src = "", Title = title, Tag = tag,
+            Id = id,
+            Type = "image",
+            X = x,
+            Y = y,
+            W = w,
+            H = h,
+            Src = "",
+            Title = title,
+            Tag = tag,
             CreatedAt = Now(),
             AutoSize = false,
         };
@@ -134,10 +162,16 @@ public static class BoardTemplates
     {
         return new CardItem
         {
-            Id = id, Type = "tome",
-            X = x, Y = y, W = 260, H = 150,
-            Title = title, Preview = preview,
-            FilePath = "", TomeType = "markdown",
+            Id = id,
+            Type = "tome",
+            X = x,
+            Y = y,
+            W = 260,
+            H = 150,
+            Title = title,
+            Preview = preview,
+            FilePath = "",
+            TomeType = "markdown",
             Tag = tag,
             CreatedAt = Now(),
             AutoSize = false,

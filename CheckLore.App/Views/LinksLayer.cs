@@ -25,6 +25,7 @@ public sealed class LinksLayer : Control
             _dashOffset = (_dashOffset + 1) % 12;
             InvalidateVisual();
         };
+        DetachedFromVisualTree += (_, _) => _animTimer.Stop();
     }
 
     public void Update(IReadOnlyList<CardItem> items, IReadOnlyList<CardLink> links, string color)
@@ -58,7 +59,7 @@ public sealed class LinksLayer : Control
         foreach (var link in _links)
         {
             var from = _items.FirstOrDefault(i => i.Id == link.From);
-            var to   = _items.FirstOrDefault(i => i.Id == link.To);
+            var to = _items.FirstOrDefault(i => i.Id == link.To);
             if (from == null || to == null) continue;
             if (from.Type == "frame" || from.Type == "folder" || to.Type == "frame" || to.Type == "folder") continue;
             if (!string.IsNullOrWhiteSpace(from.FolderId) || !string.IsNullOrWhiteSpace(to.FolderId)) continue;

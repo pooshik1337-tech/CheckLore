@@ -73,60 +73,60 @@ public static class MarkdownPreview
         switch (block)
         {
             case HeadingBlock heading:
-            {
-                var size = heading.Level switch
                 {
-                    1 => 26.0,
-                    2 => 21.0,
-                    3 => 18.0,
-                    4 => 16.0,
-                    _ => 14.0,
-                };
-                var tb = new TextBlock
-                {
-                    FontSize = size,
-                    FontWeight = FontWeight.Bold,
-                    Foreground = Res("AppText", "#d6d6d6"),
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(0, heading.Level == 1 ? 8 : 4, 0, 2),
-                    Tag = heading.Span.Start,
-                };
-                AppendInlines(tb.Inlines, heading.Inline);
-                return tb;
-            }
+                    var size = heading.Level switch
+                    {
+                        1 => 26.0,
+                        2 => 21.0,
+                        3 => 18.0,
+                        4 => 16.0,
+                        _ => 14.0,
+                    };
+                    var tb = new TextBlock
+                    {
+                        FontSize = size,
+                        FontWeight = FontWeight.Bold,
+                        Foreground = Res("AppText", "#d6d6d6"),
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(0, heading.Level == 1 ? 8 : 4, 0, 2),
+                        Tag = heading.Span.Start,
+                    };
+                    if (tb.Inlines != null) AppendInlines(tb.Inlines, heading.Inline);
+                    return tb;
+                }
 
             case ParagraphBlock paragraph:
-            {
-                var tb = new TextBlock
                 {
-                    FontSize = 14,
-                    LineHeight = 22,
-                    Foreground = Res("AppText", "#d6d6d6"),
-                    TextWrapping = TextWrapping.Wrap,
-                };
-                AppendInlines(tb.Inlines, paragraph.Inline);
-                return tb;
-            }
+                    var tb = new TextBlock
+                    {
+                        FontSize = 14,
+                        LineHeight = 22,
+                        Foreground = Res("AppText", "#d6d6d6"),
+                        TextWrapping = TextWrapping.Wrap,
+                    };
+                    if (tb.Inlines != null) AppendInlines(tb.Inlines, paragraph.Inline);
+                    return tb;
+                }
 
             case ListBlock list:
                 return RenderList(list);
 
             case QuoteBlock quote:
-            {
-                var inner = new StackPanel { Spacing = 6 };
-                foreach (var child in quote)
                 {
-                    var c = RenderBlock(child);
-                    if (c != null) inner.Children.Add(c);
+                    var inner = new StackPanel { Spacing = 6 };
+                    foreach (var child in quote)
+                    {
+                        var c = RenderBlock(child);
+                        if (c != null) inner.Children.Add(c);
+                    }
+                    return new Border
+                    {
+                        BorderBrush = Res("AppAccent", "#4c8dff"),
+                        BorderThickness = new Thickness(3, 0, 0, 0),
+                        Padding = new Thickness(12, 2, 0, 2),
+                        Child = inner,
+                    };
                 }
-                return new Border
-                {
-                    BorderBrush = Res("AppAccent", "#4c8dff"),
-                    BorderThickness = new Thickness(3, 0, 0, 0),
-                    Padding = new Thickness(12, 2, 0, 2),
-                    Child = inner,
-                };
-            }
 
             case FencedCodeBlock fenced:
                 return RenderCode(string.Join("\n", fenced.Lines.Lines.Select(l => l.ToString())));
@@ -155,15 +155,15 @@ public static class MarkdownPreview
                 return RenderTable(table);
 
             case ContainerBlock container:
-            {
-                var panel = new StackPanel { Spacing = 6 };
-                foreach (var child in container)
                 {
-                    var c = RenderBlock(child);
-                    if (c != null) panel.Children.Add(c);
+                    var panel = new StackPanel { Spacing = 6 };
+                    foreach (var child in container)
+                    {
+                        var c = RenderBlock(child);
+                        if (c != null) panel.Children.Add(c);
+                    }
+                    return panel;
                 }
-                return panel;
-            }
 
             default:
                 return null;
@@ -302,42 +302,42 @@ public static class MarkdownPreview
                     break;
 
                 case EmphasisInline emphasis:
-                {
-                    var span = emphasis.DelimiterCount >= 2
-                        ? (Span)new Bold()
-                        : new Italic();
-                    AppendInlines(span.Inlines, emphasis);
-                    target.Add(span);
-                    break;
-                }
+                    {
+                        var span = emphasis.DelimiterCount >= 2
+                            ? (Span)new Bold()
+                            : new Italic();
+                        AppendInlines(span.Inlines, emphasis);
+                        target.Add(span);
+                        break;
+                    }
 
                 case CodeInline code:
-                {
-                    var run = new Run(code.Content)
                     {
-                        FontFamily = new FontFamily("Cascadia Code, Consolas, monospace"),
-                        Foreground = Res("AppAccent", "#4c8dff"),
-                    };
-                    target.Add(run);
-                    break;
-                }
+                        var run = new Run(code.Content)
+                        {
+                            FontFamily = new FontFamily("Cascadia Code, Consolas, monospace"),
+                            Foreground = Res("AppAccent", "#4c8dff"),
+                        };
+                        target.Add(run);
+                        break;
+                    }
 
                 case LinkInline link:
-                {
-                    var span = new Span
                     {
-                        Foreground = Res("AppAccent", "#4c8dff"),
-                    };
-                    AppendInlines(span.Inlines, link);
-                    target.Add(span);
-                    if (!string.IsNullOrWhiteSpace(link.Url))
-                        target.Add(new Run($" ({link.Url})")
+                        var span = new Span
                         {
-                            Foreground = Res("AppTextFaint", "#5c5c5c"),
-                            FontSize = 11,
-                        });
-                    break;
-                }
+                            Foreground = Res("AppAccent", "#4c8dff"),
+                        };
+                        AppendInlines(span.Inlines, link);
+                        target.Add(span);
+                        if (!string.IsNullOrWhiteSpace(link.Url))
+                            target.Add(new Run($" ({link.Url})")
+                            {
+                                Foreground = Res("AppTextFaint", "#5c5c5c"),
+                                FontSize = 11,
+                            });
+                        break;
+                    }
 
                 case AutolinkInline autolink:
                     target.Add(new Run(autolink.Url)

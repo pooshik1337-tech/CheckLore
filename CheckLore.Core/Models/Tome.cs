@@ -8,7 +8,7 @@ namespace CheckLore.Core.Models;
 /// </summary>
 public sealed class Tome
 {
-    [JsonPropertyName("title")]    public string Title { get; set; } = "";
-    [JsonPropertyName("content")]  public string Content { get; set; } = "";
+    [JsonPropertyName("title")] public string Title { get; set; } = "";
+    [JsonPropertyName("content")] public string Content { get; set; } = "";
     [JsonPropertyName("tomeType")] public string TomeType { get; set; } = "markdown";
 }

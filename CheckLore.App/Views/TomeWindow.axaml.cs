@@ -37,6 +37,7 @@ public partial class TomeWindow : Window
     private readonly DispatcherTimer _backupTimer;
     private readonly DispatcherTimer _previewTimer;
     private readonly SoundService _sound = new();
+    private EventHandler? _soundStateHandler;
 
     private bool _dirty;
     private bool _closing;
@@ -676,7 +677,9 @@ public partial class TomeWindow : Window
             {
                 Content = item.Star ? "★" : "☆",
                 Classes = { "tb-btn" },
-                MinWidth = 28, Height = 26, Padding = new Thickness(0),
+                MinWidth = 28,
+                Height = 26,
+                Padding = new Thickness(0),
                 Foreground = item.Star ? new SolidColorBrush(Color.Parse("#f59e0b")) : Brush("AppTextDim", "#8a8a8a"),
                 VerticalAlignment = VerticalAlignment.Top,
             };
@@ -1379,7 +1382,8 @@ public partial class TomeWindow : Window
         {
             s.TomeWindowState = new WindowBounds
             {
-                Width = Width, Height = Height,
+                Width = Width,
+                Height = Height,
                 Maximized = WindowState == WindowState.Maximized,
                 X = WindowState == WindowState.Maximized ? null : Position.X,
                 Y = WindowState == WindowState.Maximized ? null : Position.Y,
@@ -1392,6 +1396,7 @@ public partial class TomeWindow : Window
         if (_closing) return;
         _closing = true;
         _autosaveTimer.Stop(); _backupTimer.Stop(); _previewTimer.Stop();
+        if (_soundStateHandler != null) _sound.StateChanged -= _soundStateHandler;
         try { _sound.Dispose(); } catch { }
         if (_dirty) Save();
         SaveWindowState();
@@ -1421,7 +1426,8 @@ public partial class TomeWindow : Window
                         _sound.SetVolume((float)(SoundVolume.Value / 100.0));
                 };
             }
-            _sound.StateChanged += (_, _) => Dispatcher.UIThread.Post(UpdateSoundUi);
+            _soundStateHandler = (_, _) => Dispatcher.UIThread.Post(UpdateSoundUi);
+            _sound.StateChanged += _soundStateHandler;
             UpdateSoundUi();
         }
         catch { }
@@ -1583,7 +1589,8 @@ public partial class TomeWindow : Window
 
     private static Control Hint(string text) => new TextBlock
     {
-        Text = text, FontSize = 13,
+        Text = text,
+        FontSize = 13,
         Foreground = Brush("AppTextFaint", "#5c5c5c"),
         TextWrapping = TextWrapping.Wrap,
     };

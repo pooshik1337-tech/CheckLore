@@ -22,6 +22,8 @@ public partial class CalendarView : UserControl
     private MainWindowViewModel? _vm;
     private DateTime _anchor = DateTime.Today;
     private bool _weekMode;
+    private readonly Action _locHandler;
+    private readonly Action _themeHandler;
 
     // drag card between days
     private bool _dragging;
@@ -38,6 +40,8 @@ public partial class CalendarView : UserControl
     public CalendarView()
     {
         InitializeComponent();
+        _locHandler = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { ApplyLocalization(); Render(); });
+        _themeHandler = () => Avalonia.Threading.Dispatcher.UIThread.Post(Render);
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainWindowViewModel vm)
@@ -48,9 +52,21 @@ public partial class CalendarView : UserControl
                 Render();
             }
         };
-        AttachedToVisualTree += (_, _) => { ApplyLocalization(); Render(); };
-        Loc.LanguageChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { ApplyLocalization(); Render(); });
-        ThemeService.ThemeChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(Render);
+        AttachedToVisualTree += (_, _) =>
+        {
+            Loc.LanguageChanged -= _locHandler;
+            Loc.LanguageChanged += _locHandler;
+            ThemeService.ThemeChanged -= _themeHandler;
+            ThemeService.ThemeChanged += _themeHandler;
+            ApplyLocalization();
+            Render();
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            Loc.LanguageChanged -= _locHandler;
+            ThemeService.ThemeChanged -= _themeHandler;
+            _swayTimer.Stop();
+        };
     }
 
     private void ApplyLocalization()
@@ -388,7 +404,9 @@ public partial class CalendarView : UserControl
                 Child = new TextBlock
                 {
                     Text = string.IsNullOrWhiteSpace(_dragItem.Title) ? Loc.T("type_note") : _dragItem.Title,
-                    FontSize = 12, Foreground = GetBrush("AppText"), TextTrimming = TextTrimming.CharacterEllipsis
+                    FontSize = 12,
+                    Foreground = GetBrush("AppText"),
+                    TextTrimming = TextTrimming.CharacterEllipsis
                 }
             };
             overlay.Children.Add(_dragGhost);
@@ -418,9 +436,9 @@ public partial class CalendarView : UserControl
         e.Handled = true;
     }
 
-    private async Task EndDragAsync(PointerReleasedEventArgs e)
+    private Task EndDragAsync(PointerReleasedEventArgs e)
     {
-        if (_dragItem == null) return;
+        if (_dragItem == null) return Task.CompletedTask;
         try { e.Pointer.Capture(null); } catch { }
         _swayTimer.Stop();
         _swayTimer.Tick -= OnSwayTick;
@@ -433,7 +451,7 @@ public partial class CalendarView : UserControl
                 _dragItem.Deadline = newDeadline;
                 _dragItem.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 _vm?.MarkDirty();
-                if (_vm != null) _vm?.SaveCurrentBoard();
+                _vm?.SaveCurrentBoard();
                 Render();
             }
         }
@@ -446,6 +464,7 @@ public partial class CalendarView : UserControl
         _dragSourceChip = null;
         _dragGhost = null;
         _dragHoverCell = null;
+        return Task.CompletedTask;
     }
 
     private void OnSwayTick(object? sender, EventArgs e)

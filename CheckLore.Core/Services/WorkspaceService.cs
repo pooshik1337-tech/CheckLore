@@ -23,12 +23,12 @@ public sealed class WorkspaceService
         WorkspacePath = string.IsNullOrWhiteSpace(workspacePath)
             ? ResolveWorkspacePath()
             : Path.GetFullPath(workspacePath);
-        BoardsDir     = Path.Combine(WorkspacePath, "boards");
-        TomesDir      = Path.Combine(WorkspacePath, "tomes");
-        BackupsDir    = Path.Combine(TomesDir, "backups");
-        ImagesDir     = Path.Combine(WorkspacePath, "images");
-        SettingsFile  = Path.Combine(WorkspacePath, "settings.json");
-        StateFile     = Path.Combine(WorkspacePath, "state.json");
+        BoardsDir = Path.Combine(WorkspacePath, "boards");
+        TomesDir = Path.Combine(WorkspacePath, "tomes");
+        BackupsDir = Path.Combine(TomesDir, "backups");
+        ImagesDir = Path.Combine(WorkspacePath, "images");
+        SettingsFile = Path.Combine(WorkspacePath, "settings.json");
+        StateFile = Path.Combine(WorkspacePath, "state.json");
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ public sealed class WorkspaceService
             Environment.SpecialFolderOption.Create);
 
         var electron = Path.Combine(appData, "CheckLore", "CheckLoreWorkspace");
-        var legacy   = Path.Combine(appData, "CheckLoreWorkspace");
+        var legacy = Path.Combine(appData, "CheckLoreWorkspace");
 
         if (HasData(electron)) return electron;
 
@@ -130,7 +130,7 @@ public sealed class WorkspaceService
     }
 
     public string BoardPath(string id) => Path.Combine(BoardsDir, $"board-{id}.json");
-    public string TomePath(string id)  => Path.Combine(TomesDir, $"tome-{id}.json");
+    public string TomePath(string id) => Path.Combine(TomesDir, $"tome-{id}.json");
 
     public static string ToFileUrl(string path)
     {

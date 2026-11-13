@@ -4,11 +4,11 @@ namespace CheckLore.Core.Models;
 
 public sealed class Board
 {
-    [JsonPropertyName("name")]     public string Name { get; set; } = "Новая доска";
-    [JsonPropertyName("width")]    public double Width { get; set; } = 2500;
-    [JsonPropertyName("height")]   public double Height { get; set; } = 2500;
-    [JsonPropertyName("items")]    public List<CardItem> Items { get; set; } = new();
-    [JsonPropertyName("links")]    public List<CardLink> Links { get; set; } = new();
+    [JsonPropertyName("name")] public string Name { get; set; } = "Новая доска";
+    [JsonPropertyName("width")] public double Width { get; set; } = 2500;
+    [JsonPropertyName("height")] public double Height { get; set; } = 2500;
+    [JsonPropertyName("items")] public List<CardItem> Items { get; set; } = new();
+    [JsonPropertyName("links")] public List<CardLink> Links { get; set; } = new();
     [JsonPropertyName("statuses")] public List<StatusDefinition> Statuses { get; set; } = new();
 
     /// <summary>
@@ -57,7 +57,9 @@ public sealed class Board
 
     public Board Clone() => new()
     {
-        Name = Name, Width = Width, Height = Height,
+        Name = Name,
+        Width = Width,
+        Height = Height,
         Items = Items.Select(i => System.Text.Json.JsonSerializer.Deserialize<CardItem>(
             System.Text.Json.JsonSerializer.Serialize(i))!).ToList(),
         Links = Links.ToList(),

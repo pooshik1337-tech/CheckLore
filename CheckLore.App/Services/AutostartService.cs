@@ -1,8 +1,10 @@
 using System;
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 
 namespace CheckLore.App.Services;
 
+[SupportedOSPlatform("windows")]
 public static class AutostartService
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

@@ -37,7 +37,8 @@ public partial class App : Application
             CheckLore.App.Views.CardControl.GlowEnabled = settings.CardGlow;
             CheckLore.App.Views.CardControl.GlowGradientEnabled = settings.CardGlowGradient;
             Loc.SetLanguage(settings.Language);
-            AutostartService.Apply(settings.AutostartMode);
+            if (OperatingSystem.IsWindows())
+                AutostartService.Apply(settings.AutostartMode);
 
             var vm = new MainWindowViewModel(
                 workspace, settingsService, stateService, boardService, tomeService, imageService);
