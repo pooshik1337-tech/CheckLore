@@ -1642,6 +1642,8 @@ public partial class MainWindow : Window
         vm.Settings.Language = "ru";
         vm.Language = "ru";
         vm.SettingsService.Save(vm.Settings);
+        Loc.SetLanguage("ru");
+        ApplyLocalization();
     }
 
     private void OnEnglishClick(object? sender, RoutedEventArgs e)
@@ -1650,6 +1652,8 @@ public partial class MainWindow : Window
         vm.Settings.Language = "en";
         vm.Language = "en";
         vm.SettingsService.Save(vm.Settings);
+        Loc.SetLanguage("en");
+        ApplyLocalization();
     }
 
     // ---------- чек-лист в панели свойств (доска) ----------
