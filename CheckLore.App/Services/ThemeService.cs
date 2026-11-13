@@ -283,11 +283,33 @@ public static class ThemeService
         size = Math.Clamp(size, 11, 22);
         var app = Application.Current;
         if (app is null) return;
-        app.Resources["AppUiFontSize"] = (double)size;
+
+        var b = (double)size;
+        app.Resources["AppUiFontSize"] = b;
+        // относительная шкала UI (база = 14)
+        app.Resources["AppUiFontSizeXS"] = Math.Max(8, b - 4);
+        app.Resources["AppUiFontSizeS"] = Math.Max(9, b - 3);
+        app.Resources["AppUiFontSizeSM"] = Math.Max(10, b - 2);
+        app.Resources["AppUiFontSizeM"] = Math.Max(10, b - 1);
+        app.Resources["AppUiFontSizeL"] = b + 1;
+        app.Resources["AppUiFontSizeXL"] = b + 2;
+        app.Resources["AppUiFontSizeXXL"] = b + 4;
+        app.Resources["AppUiFontSizeTitle"] = b + 3;
+        app.Resources["AppUiFontSizeHero"] = b + 12;
+        app.Resources["AppUiFontSizeIcon"] = b + 30;
+
         if (app.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // включает главное окно, даже если вызвано до/во время показа
+            try { if (desktop.MainWindow != null) desktop.MainWindow.FontSize = b; } catch { }
             foreach (var w in desktop.Windows)
-                try { w.FontSize = size; } catch { }
+                try { w.FontSize = b; } catch { }
         }
+    }
+
+    public static double GetUiFont(string key, double fallback = 14)
+    {
+        if (Application.Current?.Resources.TryGetValue(key, out var v) == true && v is double d) return d;
+        return fallback;
     }
 }

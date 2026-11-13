@@ -12,7 +12,7 @@
           <Button Name="NextBtn" Classes="tb-btn" Content="→" Click="OnNext"/>
         </StackPanel>
         <TextBlock Grid.Column="1" Name="PeriodText" Margin="14,0,0,0"
-                   FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppText}"
+                   FontSize="{DynamicResource AppUiFontSizeXL}" FontWeight="SemiBold" Foreground="{DynamicResource AppText}"
                    VerticalAlignment="Center"/>
         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
           <Button Name="WeekBtn" Classes="tb-btn" Content="{loc:Tr cal_week}" Click="OnWeek"/>
@@ -26,6 +26,6 @@
     <Canvas Grid.Row="1" Name="DragOverlay" IsHitTestVisible="False" ZIndex="100"/>
     <TextBlock Grid.Row="1" Name="EmptyText" Text="{loc:Tr cal_empty}"
                IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
-               FontSize="15" Foreground="{DynamicResource AppTextDim}"/>
+               FontSize="{DynamicResource AppUiFontSizeL}" Foreground="{DynamicResource AppTextDim}"/>
   </Grid>
 </UserControl>

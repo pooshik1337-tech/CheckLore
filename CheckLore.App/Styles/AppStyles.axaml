@@ -4,7 +4,7 @@
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource AppBg}"/>
     <Setter Property="FontFamily" Value="Segoe UI, Inter, sans-serif"/>
-    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
   </Style>
 
   <Style Selector="Border.topbar">
@@ -20,7 +20,7 @@
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Width" Value="46"/>
     <Setter Property="Height" Value="38"/>
-    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeL}"/>
     <Setter Property="Padding" Value="0"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -47,7 +47,7 @@
     <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Padding" Value="12,0"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
     <Setter Property="Height" Value="30"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -77,13 +77,13 @@
   </Style>
 
   <Style Selector="TextBlock.welcome-mark">
-    <Setter Property="FontSize" Value="44"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeIcon}"/>
     <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
     <Setter Property="HorizontalAlignment" Value="Center"/>
   </Style>
 
   <Style Selector="TextBlock.welcome-title">
-    <Setter Property="FontSize" Value="26"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeHero}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
     <Setter Property="HorizontalAlignment" Value="Center"/>
@@ -91,7 +91,7 @@
   </Style>
 
   <Style Selector="TextBlock.welcome-sub">
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
     <Setter Property="HorizontalAlignment" Value="Center"/>
     <Setter Property="Margin" Value="0,0,0,24"/>
@@ -103,7 +103,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="Height" Value="34"/>
-    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeL}"/>
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
   </Style>
@@ -127,7 +127,7 @@
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="Padding" Value="16,6"/>
     <Setter Property="Margin" Value="4,0"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
   </Style>
   <Style Selector="Button.lang-btn:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
@@ -144,7 +144,7 @@
   <Style Selector="MenuItem">
     <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
     <Setter Property="Padding" Value="10,6"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
     <Setter Property="CornerRadius" Value="3"/>
   </Style>
   <Style Selector="MenuItem:pointerover /template/ Border#PART_LayoutRoot">
@@ -153,7 +153,7 @@
 
   <!-- Поля форм -->
   <Style Selector="TextBlock.field-label">
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeM}"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
   </Style>
 
@@ -190,7 +190,7 @@
     <Setter Property="Padding" Value="14,12"/>
   </Style>
   <Style Selector="TextBlock.section-title">
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeSM}"/>
     <Setter Property="FontWeight" Value="Bold"/>
     <Setter Property="LetterSpacing" Value="0.8"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
@@ -207,7 +207,7 @@
     <Setter Property="MinWidth" Value="30"/>
     <Setter Property="Height" Value="26"/>
     <Setter Property="Margin" Value="0,0,4,0"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
     <Setter Property="Cursor" Value="Hand"/>
   </Style>
   <Style Selector="Button.editor-btn:pointerover /template/ ContentPresenter">
@@ -249,7 +249,7 @@
     <Setter Property="Padding" Value="9,2"/>
     <Setter Property="Height" Value="30"/>
     <Setter Property="MinWidth" Value="30"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
     <Setter Property="FontWeight" Value="Medium"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -289,7 +289,7 @@
   <Style Selector="TextBlock.zoom-readout">
     <Setter Property="MinWidth" Value="44"/>
     <Setter Property="Height" Value="22"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
     <Setter Property="TextAlignment" Value="Center"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
@@ -303,14 +303,14 @@
   </Style>
 
   <Style Selector="TextBlock.bar-label">
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeM}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="LetterSpacing" Value="0.6"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
   </Style>
 
   <Style Selector="TextBlock.search-counter, TextBlock.filter-counter">
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeM}"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
     <Setter Property="MinWidth" Value="36"/>
   </Style>
@@ -330,7 +330,7 @@
     <Setter Property="BorderBrush" Value="Transparent"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="4"/>
-    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Padding" Value="6"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Cursor" Value="Hand"/>
@@ -360,9 +360,15 @@
 
   <Style Selector="Button.tool-btn Path">
     <Setter Property="Stroke" Value="{DynamicResource AppTextDim}"/>
+    <Setter Property="StrokeThickness" Value="2"/>
+    <Setter Property="StrokeLineCap" Value="Round"/>
+    <Setter Property="StrokeJoin" Value="Round"/>
+    <Setter Property="Fill" Value="Transparent"/>
     <Setter Property="Stretch" Value="Uniform"/>
     <Setter Property="Width" Value="20"/>
     <Setter Property="Height" Value="20"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
   </Style>
   <Style Selector="Button.tool-btn:pointerover Path">
     <Setter Property="Stroke" Value="{DynamicResource AppText}"/>
@@ -387,14 +393,14 @@
   </Style>
 
   <Style Selector="TextBlock.props-title">
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeM}"/>
     <Setter Property="FontWeight" Value="Bold"/>
     <Setter Property="LetterSpacing" Value="0.8"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
   </Style>
 
   <Style Selector="TextBlock.props-section">
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeSM}"/>
     <Setter Property="FontWeight" Value="Bold"/>
     <Setter Property="LetterSpacing" Value="0.8"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
@@ -402,7 +408,7 @@
   </Style>
 
   <Style Selector="TextBlock.props-label">
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeSM}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
     <Setter Property="Margin" Value="0,4,0,2"/>
@@ -416,7 +422,7 @@
     <Setter Property="CornerRadius" Value="3"/>
     <Setter Property="Padding" Value="6,4"/>
     <Setter Property="MinHeight" Value="26"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
     <Setter Property="SelectionBrush" Value="{DynamicResource AppAccent}"/>
   </Style>
 
@@ -428,7 +434,7 @@
     <Setter Property="CornerRadius" Value="3"/>
     <Setter Property="Padding" Value="6,2"/>
     <Setter Property="MinHeight" Value="26"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
   </Style>
 
   <Style Selector="Button.props-action">
@@ -439,7 +445,7 @@
     <Setter Property="CornerRadius" Value="3"/>
     <Setter Property="Padding" Value="8,4"/>
     <Setter Property="Height" Value="26"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeM}"/>
     <Setter Property="Cursor" Value="Hand"/>
   </Style>
   <Style Selector="Button.props-action:pointerover /template/ ContentPresenter">
@@ -459,7 +465,7 @@
     <Setter Property="Padding" Value="10,0"/>
     <Setter Property="Height" Value="20"/>
     <Setter Property="Margin" Value="0,0,6,0"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeM}"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
     <Setter Property="Cursor" Value="Hand"/>
   </Style>
@@ -534,7 +540,7 @@
     <Setter Property="Padding" Value="8,4"/>
     <Setter Property="MinHeight" Value="0"/>
     <Setter Property="Margin" Value="0"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeM}"/>
     <Setter Property="CornerRadius" Value="4"/>
     <Setter Property="Cursor" Value="Hand"/>
   </Style>

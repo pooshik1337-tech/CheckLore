@@ -17,7 +17,7 @@
 
       <TextBlock Grid.Row="0" x:Name="HeaderText"
                  Text="{loc:Tr card_edit_title}"
-                 FontSize="17" FontWeight="SemiBold"
+                 FontSize="{DynamicResource AppUiFontSizeTitle}" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
 
       <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
@@ -88,7 +88,7 @@
                   BorderThickness="1" CornerRadius="4"
                   Padding="12,10">
             <TextBlock Text="{loc:Tr card_tome_hint}"
-                       FontSize="13" Foreground="{DynamicResource AppTextDim}"
+                       FontSize="{DynamicResource AppUiFontSizeM}" Foreground="{DynamicResource AppTextDim}"
                        TextWrapping="Wrap"/>
           </Border>
 

@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:CheckLore.App.Services"
         x:Class="CheckLore.App.Views.CreateBoardDialog"
@@ -15,11 +15,11 @@
     <StackPanel Margin="24" Spacing="14">
 
       <TextBlock Text="{loc:Tr create_title}"
-                 FontSize="17" FontWeight="SemiBold"
+                 FontSize="{DynamicResource AppUiFontSizeTitle}" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
 
       <StackPanel Spacing="6">
-        <TextBlock Text="{loc:Tr create_name}" FontSize="13"
+        <TextBlock Text="{loc:Tr create_name}" FontSize="{DynamicResource AppUiFontSizeM}"
                    Foreground="{DynamicResource AppTextDim}"/>
         <TextBox x:Name="NameBox"
                  Text="{loc:Tr create_default_name}"
@@ -32,7 +32,7 @@
       </StackPanel>
 
       <StackPanel Spacing="6">
-        <TextBlock Text="{loc:Tr create_template}" FontSize="13"
+        <TextBlock Text="{loc:Tr create_template}" FontSize="{DynamicResource AppUiFontSizeM}"
                    Foreground="{DynamicResource AppTextDim}"/>
         <ComboBox x:Name="TemplateBox"
                   HorizontalAlignment="Stretch"

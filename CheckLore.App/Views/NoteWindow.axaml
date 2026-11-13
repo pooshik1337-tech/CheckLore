@@ -13,7 +13,7 @@
           BorderBrush="{DynamicResource AppBorderSoft}"
           BorderThickness="1">
     <Grid RowDefinitions="Auto,*,Auto" Margin="20">
-      <TextBlock Grid.Row="0" Text="{loc:Tr note_title}" FontSize="17" FontWeight="SemiBold"
+      <TextBlock Grid.Row="0" Text="{loc:Tr note_title}" FontSize="{DynamicResource AppUiFontSizeTitle}" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
       <ScrollViewer Grid.Row="1" Margin="0,14,0,0">
         <StackPanel Spacing="12">

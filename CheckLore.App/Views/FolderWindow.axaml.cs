@@ -68,26 +68,26 @@ public partial class FolderWindow : Window
             {
                 Data = Geometry.Parse(GetTypeIcon(it)),
                 Stroke = GetBrush("AppText", "#ffffff"),
-                StrokeThickness = 1.6,
+                StrokeThickness = 1.8,
                 StrokeLineCap = PenLineCap.Round,
                 StrokeJoin = PenLineJoin.Round,
                 Fill = Brushes.Transparent,
-                Width = 16,
-                Height = 16,
+                Width = 22,
+                Height = 22,
                 Stretch = Stretch.Uniform,
             };
             var iconBox = new Viewbox
             {
-                Width = 16,
-                Height = 16,
+                Width = 22,
+                Height = 22,
                 VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 2, 0, 0),
+                Margin = new Thickness(0, 3, 0, 0),
                 Child = iconPath,
             };
 
             var textCol = new StackPanel
             {
-                Spacing = 2,
+                Spacing = 3,
                 IsHitTestVisible = false,
                 Children =
                 {
@@ -95,15 +95,18 @@ public partial class FolderWindow : Window
                     {
                         Text = title,
                         FontWeight = FontWeight.SemiBold,
+                        FontSize = Math.Max(GetUiFont("AppUiFontSizeXL", 16), 18),
                         Foreground = GetBrush("AppText", "#ffffff"),
                         TextTrimming = TextTrimming.CharacterEllipsis,
+                        Width = 180,
                     },
                     new TextBlock
                     {
                         Text = meta,
-                        FontSize = 11,
+                        FontSize = Math.Max(GetUiFont("AppUiFontSize", 14), 14),
                         Foreground = GetBrush("AppTextDim", "#999999"),
                         TextTrimming = TextTrimming.CharacterEllipsis,
+                        Width = 180,
                         IsVisible = !string.IsNullOrWhiteSpace(meta),
                     },
                 }
@@ -111,8 +114,8 @@ public partial class FolderWindow : Window
 
             var rowContent = new Grid
             {
-                ColumnDefinitions = ColumnDefinitions.Parse("Auto,*"),
-                ColumnSpacing = 10,
+                ColumnDefinitions = ColumnDefinitions.Parse("Auto,Auto"),
+                ColumnSpacing = 12,
                 IsHitTestVisible = false,
             };
             Grid.SetColumn(iconBox, 0);
@@ -127,8 +130,9 @@ public partial class FolderWindow : Window
                 BorderBrush = GetBrush("AppBorderSoft", "#3a3a3a"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(10, 8),
+                Padding = new Thickness(12, 10),
                 Cursor = new Cursor(StandardCursorType.SizeAll),
+                HorizontalAlignment = HorizontalAlignment.Left,
                 Child = rowContent,
             };
 
@@ -366,6 +370,12 @@ public partial class FolderWindow : Window
     {
         if (Application.Current?.Resources.TryGetValue(key, out var v) == true && v is IBrush b) return b;
         return new SolidColorBrush(Color.Parse(fallback));
+    }
+
+    private static double GetUiFont(string key, double fallback)
+    {
+        if (Application.Current?.Resources.TryGetValue(key, out var v) == true && v is double d) return d;
+        return fallback;
     }
 
     private void OnTitlePointerPressed(object? sender, PointerPressedEventArgs e)

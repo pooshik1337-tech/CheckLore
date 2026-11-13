@@ -16,12 +16,12 @@
 
       <TextBlock Grid.Row="0" x:Name="TitleText"
                  Text="{loc:Tr confirm_title}"
-                 FontSize="17" FontWeight="SemiBold"
+                 FontSize="{DynamicResource AppUiFontSizeTitle}" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
 
       <TextBlock Grid.Row="1" x:Name="MessageText"
                  Text=""
-                 FontSize="14"
+                 FontSize="{DynamicResource AppUiFontSize}"
                  Foreground="{DynamicResource AppTextDim}"
                  TextWrapping="Wrap"
                  Margin="0,12,0,0"

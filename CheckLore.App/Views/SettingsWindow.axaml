@@ -16,7 +16,7 @@
           BorderThickness="1">
     <Grid RowDefinitions="Auto,*,Auto" Margin="0">
       <Border Grid.Row="0" Padding="22,16" BorderBrush="{DynamicResource AppBorderSoft}" BorderThickness="0,0,0,1">
-        <TextBlock x:Name="TitleText" Text="{loc:Tr set_title}" FontSize="18" FontWeight="SemiBold"
+        <TextBlock x:Name="TitleText" Text="{loc:Tr set_title}" FontSize="{DynamicResource AppUiFontSizeXXL}" FontWeight="SemiBold"
                    Foreground="{DynamicResource AppText}"/>
       </Border>
 
@@ -42,7 +42,7 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_theme}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_theme_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_theme_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <ComboBox Grid.Column="1" x:Name="ThemeBox" Classes="field-input" HorizontalAlignment="Stretch">
                       <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}"/></DataTemplate></ComboBox.ItemTemplate>
@@ -51,7 +51,7 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_language_label}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_language_desc2}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_language_desc2}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <ComboBox Grid.Column="1" x:Name="LanguageBox" Classes="field-input" HorizontalAlignment="Stretch">
                       <ComboBoxItem Content="Русский" Tag="ru"/>
@@ -61,7 +61,7 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_font_size}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_font_size_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_font_size_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <ComboBox Grid.Column="1" x:Name="FontSizeBox" Classes="field-input" HorizontalAlignment="Stretch">
                       <ComboBoxItem Content="{loc:Tr font_12}" Tag="12"/>
@@ -75,11 +75,11 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_glass}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_glass_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_glass_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <Grid Grid.Column="1" ColumnDefinitions="46,*" VerticalAlignment="Center">
                       <TextBlock x:Name="GlassOpacityLabel" Grid.Column="0" Text="72%" 
-                                 Foreground="{DynamicResource AppText}" FontSize="13"
+                                 Foreground="{DynamicResource AppText}" FontSize="{DynamicResource AppUiFontSizeM}"
                                  VerticalAlignment="Center" HorizontalAlignment="Left"/>
                       <Slider x:Name="GlassOpacitySlider" Grid.Column="1" Minimum="20" Maximum="100"
                               TickFrequency="5" IsSnapToTickEnabled="False"
@@ -100,20 +100,26 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_board_bg}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_board_bg_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_board_bg_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <ComboBox Grid.Column="1" x:Name="BoardBgBox" Classes="field-input" HorizontalAlignment="Stretch">
                       <ComboBoxItem Content="{loc:Tr board_bg_none}" Tag="none"/>
                       <ComboBoxItem Content="{loc:Tr board_bg_dots}" Tag="PatternDotGrid"/>
-                      <ComboBoxItem Content="{loc:Tr board_bg_contour}" Tag="PatternContour"/>
-                      <ComboBoxItem Content="{loc:Tr board_bg_web}" Tag="PatternAbstractWeb"/>
                       <ComboBoxItem Content="{loc:Tr board_bg_waves}" Tag="PatternWaves"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_boxes}" Tag="PatternBoxes"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_bubbles}" Tag="PatternBubbles"/>
                       <ComboBoxItem Content="{loc:Tr board_bg_circuit}" Tag="PatternCircuit"/>
-                      <ComboBoxItem Content="{loc:Tr board_bg_flowers}" Tag="PatternFlowers"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_corkscrew}" Tag="PatternCorkscrew"/>
                       <ComboBoxItem Content="{loc:Tr board_bg_clouds}" Tag="PatternClouds"/>
-                      <ComboBoxItem Content="{loc:Tr board_bg_halloween}" Tag="PatternHalloween"/>
-                      <ComboBoxItem Content="{loc:Tr board_bg_memphis}" Tag="PatternMemphis"/>
-                      <ComboBoxItem Content="{loc:Tr board_bg_constellations}" Tag="PatternConstellations"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_gears}" Tag="PatternGears"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_ornament}" Tag="PatternOrnament"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_intersection}" Tag="PatternIntersection"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_hexagons}" Tag="PatternHexagons"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_jigsaw}" Tag="PatternJigsaw"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_circles}" Tag="PatternCircles"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_piano}" Tag="PatternPiano"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_beams}" Tag="PatternBeams"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_topography}" Tag="PatternTopography"/>
                     </ComboBox>
                   </Grid>
                 </StackPanel>
@@ -129,11 +135,11 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_card_opacity}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_card_opacity_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_card_opacity_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <Grid Grid.Column="1" ColumnDefinitions="46,*" VerticalAlignment="Center">
                       <TextBlock x:Name="OpacityLabel" Grid.Column="0" Text="85%" 
-                                 Foreground="{DynamicResource AppText}" FontSize="13"
+                                 Foreground="{DynamicResource AppText}" FontSize="{DynamicResource AppUiFontSizeM}"
                                  VerticalAlignment="Center" HorizontalAlignment="Left"/>
                       <Slider x:Name="OpacitySlider" Grid.Column="1" Minimum="10" Maximum="100"
                               TickFrequency="5" IsSnapToTickEnabled="False"
@@ -144,7 +150,7 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_link_color}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_link_color_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_link_color_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <cp:ColorPicker x:Name="LinkColorPicker"
                                     Grid.Column="1"
@@ -167,21 +173,21 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_cal_preview}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_cal_preview_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_cal_preview_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <CheckBox Grid.Column="1" x:Name="CalPreviewBox" VerticalAlignment="Center"/>
                   </Grid>
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_cal_height_month}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_cal_height_month_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_cal_height_month_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <NumericUpDown Grid.Column="1" x:Name="CalHeightMonthBox" Minimum="16" Maximum="80" Increment="2" FormatString="0" HorizontalAlignment="Stretch"/>
                   </Grid>
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_cal_height_week}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_cal_height_week_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_cal_height_week_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <NumericUpDown Grid.Column="1" x:Name="CalHeightWeekBox" Minimum="16" Maximum="120" Increment="2" FormatString="0" HorizontalAlignment="Stretch"/>
                   </Grid>
@@ -197,14 +203,14 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_autosave}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_interval_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_interval_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <NumericUpDown Grid.Column="1" x:Name="AutosaveBox" Minimum="0" Maximum="120" Increment="1" FormatString="0" HorizontalAlignment="Stretch"/>
                   </Grid>
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_backup}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_interval_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_interval_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <NumericUpDown Grid.Column="1" x:Name="BackupBox" Minimum="0" Maximum="240" Increment="1" FormatString="0" HorizontalAlignment="Stretch"/>
                   </Grid>
@@ -220,7 +226,7 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_close_action}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_close_action_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_close_action_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <ComboBox Grid.Column="1" x:Name="CloseActionBox" Classes="field-input" HorizontalAlignment="Stretch">
                       <ComboBoxItem Content="{loc:Tr set_close_app}" Tag="close"/>
@@ -230,7 +236,7 @@
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_autostart}" Classes="field-label"/>
-                      <TextBlock Text="{loc:Tr set_autostart_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                      <TextBlock Text="{loc:Tr set_autostart_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
                     <ComboBox Grid.Column="1" x:Name="AutostartBox" Classes="field-input" HorizontalAlignment="Stretch">
                       <ComboBoxItem Content="{loc:Tr set_autostart_no}" Tag="no"/>

@@ -22,6 +22,7 @@
     <PackageReference Include="Markdig" Version="0.37.0" />
     <PackageReference Include="MessageBox.Avalonia" Version="12.1.0" />
     <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.17" />
     <PackageReference Include="Xaml.Behaviors.Avalonia" Version="12.1.5" />
   </ItemGroup>
 
@@ -30,7 +31,9 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Styles/**/*.axaml" />
+    <AvaloniaResource Include="Assets/**/*.axaml" />
     <AvaloniaResource Include="Assets/icon.ico" />
+    <AvaloniaResource Include="Assets/Patterns/*.svg" />
     <None Include="Assets\Sounds\**\*.*" CopyToOutputDirectory="PreserveNewest" LinkBase="Assets\Sounds" />
   </ItemGroup>
 </Project>

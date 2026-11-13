@@ -32,14 +32,14 @@
         <!-- Слева: бренд и имя доски -->
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,0,8,0">
-            <TextBlock Text="◇" FontSize="18" Foreground="{DynamicResource AppAccent}"
+            <TextBlock Text="◇" FontSize="{DynamicResource AppUiFontSizeXXL}" Foreground="{DynamicResource AppAccent}"
                        VerticalAlignment="Center"/>
-            <TextBlock Text="CheckLore" FontSize="14" FontWeight="SemiBold"
+            <TextBlock Text="CheckLore" FontSize="{DynamicResource AppUiFontSize}" FontWeight="SemiBold"
                        Foreground="{DynamicResource AppText}" VerticalAlignment="Center"/>
           </StackPanel>
           <Border Classes="tb-divider"/>
           <TextBlock Name="BoardMetaText" Text="{Binding BoardInfo}"
-                     FontSize="14" Foreground="{DynamicResource AppTextDim}"
+                     FontSize="{DynamicResource AppUiFontSize}" Foreground="{DynamicResource AppTextDim}"
                      VerticalAlignment="Center" MaxWidth="220"
                      TextTrimming="CharacterEllipsis" Margin="4,0"/>
         </StackPanel>
@@ -241,107 +241,74 @@
 
           <Button Name="ToolSelect" Classes="tool-btn active" Tag="select"
                   ToolTip.Tip="{loc:Tr tool_select}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M3 3 L10.07 19.97 L12.58 12.58 L19.97 10.07 Z M13 13 L19 19"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M3 3 L10.07 19.97 L12.58 12.58 L19.97 10.07 Z M13 13 L19 19"/>
           </Button>
 
           <Button Name="ToolPan" Classes="tool-btn" Tag="pan"
                   ToolTip.Tip="{loc:Tr tool_pan}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M18 11 V6 A2 2 0 0 0 16 4 A2 2 0 0 0 14 6 M14 10 V4 A2 2 0 0 0 12 2 A2 2 0 0 0 10 4 V6 M10 10.5 V6 A2 2 0 0 0 8 4 A2 2 0 0 0 6 6 V14 M18 8 A2 2 0 1 1 22 8 V14 A8 8 0 0 1 14 22 H12 C9.2 22 7.5 21.14 6.01 19.66 L2.41 16.06 A2 2 0 0 1 5.24 13.24 L7 15"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M18 11 V6 A2 2 0 0 0 16 4 A2 2 0 0 0 14 6 M14 10 V4 A2 2 0 0 0 12 2 A2 2 0 0 0 10 4 V6 M10 10.5 V6 A2 2 0 0 0 8 4 A2 2 0 0 0 6 6 V14 M18 8 A2 2 0 1 1 22 8 V14 A8 8 0 0 1 14 22 H12 C9.2 22 7.5 21.14 6.01 19.66 L2.41 16.06 A2 2 0 0 1 5.24 13.24 L7 15"/>
           </Button>
 
           <Button Name="ToolZoom" Classes="tool-btn" Tag="zoom"
                   ToolTip.Tip="{loc:Tr tool_zoom}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M19 11 A8 8 0 1 1 3 11 A8 8 0 1 1 19 11 M21 21 L16.7 16.7"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M19 11 A8 8 0 1 1 3 11 A8 8 0 1 1 19 11 M21 21 L16.7 16.7"/>
           </Button>
 
           <Border Classes="tool-sep"/>
 
           <Button Name="ToolNote" Classes="tool-btn" Tag="note"
                   ToolTip.Tip="{loc:Tr tool_note}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M14 2 H6 A2 2 0 0 0 4 4 V20 A2 2 0 0 0 6 22 H18 A2 2 0 0 0 20 20 V8 Z M14 2 V8 H20 M16 13 H8 M16 17 H8 M10 9 H8"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M14 2 H6 A2 2 0 0 0 4 4 V20 A2 2 0 0 0 6 22 H18 A2 2 0 0 0 20 20 V8 Z M14 2 V8 H20 M16 13 H8 M16 17 H8 M10 9 H8"/>
           </Button>
 
           <Button Name="ToolParagraph" Classes="tool-btn" Tag="paragraph"
                   ToolTip.Tip="{loc:Tr tool_paragraph}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M17 10 H3 M21 6 H3 M21 14 H3 M17 18 H3"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M17 10 H3 M21 6 H3 M21 14 H3 M17 18 H3"/>
           </Button>
 
           <Button Name="ToolTome" Classes="tool-btn" Tag="tome"
                   ToolTip.Tip="{loc:Tr tool_tome}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M4 19.5 A2.5 2.5 0 0 1 6.5 17 H20 M6.5 2 H20 V22 H6.5 A2.5 2.5 0 0 1 4 19.5 V4.5 A2.5 2.5 0 0 1 6.5 2 Z"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M4 19.5 A2.5 2.5 0 0 1 6.5 17 H20 M6.5 2 H20 V22 H6.5 A2.5 2.5 0 0 1 4 19.5 V4.5 A2.5 2.5 0 0 1 6.5 2 Z"/>
           </Button>
 
           <Button Name="ToolChecklist" Classes="tool-btn" Tag="checklist"
                   ToolTip.Tip="{loc:Tr tool_checklist}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M9 11 L12 14 L22 4 M21 12 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 H16"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M9 11 L12 14 L22 4 M21 12 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 H16"/>
           </Button>
 
           <Button Name="ToolLink" Classes="tool-btn" Tag="link"
                   ToolTip.Tip="{loc:Tr tool_link}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M10 13 A5 5 0 0 0 17.54 13.54 L20.54 10.54 A5 5 0 0 0 13.47 3.47 L11.75 5.18 M14 11 A5 5 0 0 0 6.46 10.46 L3.46 13.46 A5 5 0 0 0 10.53 20.53 L12.24 18.82"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M10 13 A5 5 0 0 0 17.54 13.54 L20.54 10.54 A5 5 0 0 0 13.47 3.47 L11.75 5.18 M14 11 A5 5 0 0 0 6.46 10.46 L3.46 13.46 A5 5 0 0 0 10.53 20.53 L12.24 18.82"/>
           </Button>
 
           <Border Classes="tool-sep"/>
 
           <Button Name="ToolFrame" Classes="tool-btn" Tag="frame"
                   ToolTip.Tip="{loc:Tr tool_frame}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M4 4 H20 V20 H4 Z M4 9 H20 M9 4 V20"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M4 4 H20 V20 H4 Z M4 9 H20 M9 4 V20"/>
           </Button>
 
-          <!-- Создать изображение (генерация): искры -->
+          <!-- Создать изображение (генерация): картинка + стрелка загрузки -->
           <Button Name="ToolCreateImage" Classes="tool-btn" Tag="create-image"
                   ToolTip.Tip="{loc:Tr tool_create_image}" Click="OnCreateImageClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M12 3 L13.6 8.4 L19 10 L13.6 11.6 L12 17 L10.4 11.6 L5 10 L10.4 8.4 Z M18.5 15 L19.3 17.2 L21.5 18 L19.3 18.8 L18.5 21 L17.7 18.8 L15.5 18 L17.7 17.2 Z"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M3 3 H21 V21 H3 Z M9.5 8.5 A1.5 1.5 0 1 1 6.5 8.5 A1.5 1.5 0 1 1 9.5 8.5 M21 15 L16 10 L5 21 M17 5 V11 M14.5 8.5 L17 11 L19.5 8.5"/>
           </Button>
 
-          <!-- Добавить изображение с диска: картинка + стрелка загрузки -->
+          <!-- Добавить изображение с диска: искры -->
           <Button Name="ToolImage" Classes="tool-btn" Tag="image"
                   ToolTip.Tip="{loc:Tr tool_image}" Click="OnToolClick">
-            <Viewbox Width="20" Height="20">
-              <Path Data="M3 3 H21 V21 H3 Z M9.5 8.5 A1.5 1.5 0 1 1 6.5 8.5 A1.5 1.5 0 1 1 9.5 8.5 M21 15 L16 10 L5 21 M17 5 V11 M14.5 8.5 L17 11 L19.5 8.5"
-                    Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
-                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Viewbox>
+            <Path Width="20" Height="20" Stretch="Uniform"
+                  Data="M12 3 L13.6 8.4 L19 10 L13.6 11.6 L12 17 L10.4 11.6 L5 10 L10.4 8.4 Z M18.5 15 L19.3 17.2 L21.5 18 L19.3 18.8 L18.5 21 L17.7 18.8 L15.5 18 L17.7 17.2 Z"/>
           </Button>
 
           </StackPanel>
@@ -504,8 +471,8 @@
               BorderThickness="1" CornerRadius="8" Padding="10">
         <Grid RowDefinitions="Auto,Auto,*">
           <TextBlock Grid.Row="0" Text="{loc:Tr inbox_title}" FontWeight="SemiBold"
-                     Foreground="{DynamicResource AppText}" FontSize="13"/>
-          <TextBlock Grid.Row="1" Text="{loc:Tr inbox_hint}" FontSize="11"
+                     Foreground="{DynamicResource AppText}" FontSize="{DynamicResource AppUiFontSizeM}"/>
+          <TextBlock Grid.Row="1" Text="{loc:Tr inbox_hint}" FontSize="{DynamicResource AppUiFontSizeS}"
                      Foreground="{DynamicResource AppTextDim}" Margin="0,2,0,8" TextWrapping="Wrap"/>
           <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
             <StackPanel Name="InboxList" Spacing="6"/>

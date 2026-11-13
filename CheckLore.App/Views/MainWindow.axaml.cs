@@ -204,7 +204,7 @@ public partial class MainWindow : Window
             {
                 Text = Loc.T("inbox_empty"),
                 Foreground = ResBrush("AppTextDim", Color.Parse("#888")),
-                FontSize = 12,
+                FontSize = GetUiFont("AppUiFontSizeSM", 12),
                 Margin = new Thickness(4, 8),
             });
             return;
@@ -227,7 +227,7 @@ public partial class MainWindow : Window
                     Children =
                     {
                         new TextBlock { Text = string.IsNullOrWhiteSpace(it.Title) ? Loc.T("type_note") : it.Title, FontWeight = FontWeight.SemiBold, Foreground = ResBrush("AppText", Colors.White), TextTrimming = TextTrimming.CharacterEllipsis },
-                        new TextBlock { Text = BuildInboxMeta(it), FontSize = 11, Foreground = ResBrush("AppTextDim", Color.Parse("#999")), TextTrimming = TextTrimming.CharacterEllipsis },
+                        new TextBlock { Text = BuildInboxMeta(it), FontSize = GetUiFont("AppUiFontSizeS", 11), Foreground = ResBrush("AppTextDim", Color.Parse("#999")), TextTrimming = TextTrimming.CharacterEllipsis },
                     }
                 }
             };
@@ -1186,7 +1186,7 @@ public partial class MainWindow : Window
                 Content = Loc.T("props_collapsed"),
                 IsChecked = item.Collapsed == true,
                 Foreground = ResBrush("AppText", Colors.Gainsboro),
-                FontSize = 11,
+                FontSize = GetUiFont("AppUiFontSizeS", 11),
             };
             collapsed.IsCheckedChanged += (_, _) =>
             {
@@ -1255,7 +1255,7 @@ public partial class MainWindow : Window
                 Content = $"{mark}  {Loc.T("label_" + id)}",
                 IsChecked = (item.Labels ?? new List<string>()).Contains(id),
                 Foreground = ResBrush("AppText", Colors.Gainsboro),
-                FontSize = 11,
+                FontSize = GetUiFont("AppUiFontSizeS", 11),
             };
             check.IsCheckedChanged += (_, _) =>
             {
@@ -1283,7 +1283,7 @@ public partial class MainWindow : Window
             Content = Loc.T("props_hide"),
             IsChecked = item.Hidden == true || item.PendingPlacement == true,
             Foreground = ResBrush("AppText", Colors.Gainsboro),
-            FontSize = 11,
+            FontSize = GetUiFont("AppUiFontSizeS", 11),
         };
         hidden.IsCheckedChanged += (_, _) =>
         {
@@ -1308,7 +1308,7 @@ public partial class MainWindow : Window
             Content = Loc.T("props_pin"),
             IsChecked = item.Locked == true,
             Foreground = ResBrush("AppText", Colors.Gainsboro),
-            FontSize = 11,
+            FontSize = GetUiFont("AppUiFontSizeS", 11),
         };
         locked.IsCheckedChanged += (_, _) =>
         {
@@ -1378,10 +1378,18 @@ public partial class MainWindow : Window
 
     private void AddText(StackPanel panel, string text, double size, string brushKey)
     {
+        // маппинг типичных UI-размеров на динамическую шкалу
+        var key = size <= 10 ? "AppUiFontSizeXS"
+            : size <= 11 ? "AppUiFontSizeS"
+            : size <= 12 ? "AppUiFontSizeSM"
+            : size <= 13 ? "AppUiFontSizeM"
+            : size <= 14 ? "AppUiFontSize"
+            : size <= 15 ? "AppUiFontSizeL"
+            : "AppUiFontSizeXL";
         panel.Children.Add(new TextBlock
         {
             Text = text,
-            FontSize = size,
+            FontSize = GetUiFont(key, size),
             Foreground = ResBrush(brushKey, Colors.Gray),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 2, 0, 2),
@@ -1443,6 +1451,12 @@ public partial class MainWindow : Window
         if (Application.Current?.Resources.TryGetValue(key, out var value) == true && value is IBrush brush)
             return brush;
         return new SolidColorBrush(fallback);
+    }
+
+    private static double GetUiFont(string key, double fallback)
+    {
+        if (Application.Current?.Resources.TryGetValue(key, out var v) == true && v is double d) return d;
+        return fallback;
     }
 
     private static string TypeName(string type) => type switch
@@ -1763,7 +1777,7 @@ public partial class MainWindow : Window
                 textStack.Children.Add(new TextBlock
                 {
                     Text = string.IsNullOrWhiteSpace(t.Text) ? "…" : t.Text,
-                    FontSize = 12,
+                    FontSize = GetUiFont("AppUiFontSizeSM", 12),
                     Foreground = ResBrush(t.Done ? "AppTextDim" : "AppText", Colors.Gainsboro),
                     TextWrapping = TextWrapping.Wrap,
                     TextDecorations = t.Done ? TextDecorations.Strikethrough : null,
@@ -1772,7 +1786,7 @@ public partial class MainWindow : Window
                 {
                     var d = t.Description.Replace("\r\n", " ").Replace('\n', ' ').Trim();
                     if (d.Length > 70) d = d[..70] + "…";
-                    textStack.Children.Add(new TextBlock { Text = d, FontSize = 10, Foreground = ResBrush("AppTextFaint", Colors.Gray), TextTrimming = TextTrimming.CharacterEllipsis });
+                    textStack.Children.Add(new TextBlock { Text = d, FontSize = GetUiFont("AppUiFontSizeXS", 10), Foreground = ResBrush("AppTextFaint", Colors.Gray), TextTrimming = TextTrimming.CharacterEllipsis });
                 }
 
                 var descBtn = new Button { Content = "≡", MinWidth = 22, Height = 22, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ResBrush("AppTextDim", Colors.Gray), Cursor = new Cursor(StandardCursorType.Hand), VerticalAlignment = VerticalAlignment.Top };

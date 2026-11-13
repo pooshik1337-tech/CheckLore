@@ -10,11 +10,13 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
 using CheckLore.App.Services;
 using CheckLore.Core.Models;
+using SkiaSharp;
 
 namespace CheckLore.App.Views;
 
@@ -150,6 +152,8 @@ public partial class BoardCanvas : UserControl
         {
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
+                _svgPatternCache.Clear();
+                ApplyBoardBackground(_appVm?.Settings?.BoardBackground ?? "none");
                 RefreshVisuals();
                 RefreshFolderPreviews();
                 foreach (var w in _openFolderWindows.Values) { try { w.RefreshContents(); } catch { } }
@@ -1565,31 +1569,191 @@ public partial class BoardCanvas : UserControl
         _patternLayer.Background = ResolveBoardBackgroundBrush(key);
     }
 
+    private static readonly Dictionary<string, IBrush> _svgPatternCache = new(StringComparer.OrdinalIgnoreCase);
+
     private static IBrush ResolveBoardBackgroundBrush(string? key)
     {
         var k = (key ?? "none").Trim();
         if (string.IsNullOrEmpty(k) || k.Equals("none", StringComparison.OrdinalIgnoreCase))
             return Brushes.Transparent;
 
-        // Совместимость со старыми ключами настроек
-        k = k.ToLowerInvariant() switch
+        // Совместимость со старыми/промежуточными ключами настроек
+        var norm = k.ToLowerInvariant() switch
         {
-            "spiders" => "PatternConstellations", // ближайший абстрактный аналог
-            "garden" => "PatternFlowers",
-            "halloween" => "PatternHalloween",
+            "spiders" => "PatternCircles",
+            "garden" => "PatternTopography",
+            "halloween" => "PatternIntersection",
+            "stars" => "PatternDotGrid",
             "clouds" => "PatternClouds",
-            "stars" => "PatternConstellations",
+            "patternabstractweb" => "PatternCircles",
+            "patternblueprint" => "PatternBeams",
+            "patternflowers" => "PatternTopography",
+            "patternmemphis" => "PatternBeams",
+            "patterncontour" => "PatternTopography",
+            "patternconstellations" when !HasResource("PatternConstellations") => "PatternCircles",
             _ => k
         };
 
-        if (Application.Current?.Resources.TryGetResource(k, Application.Current.ActualThemeVariant, out var res) == true
-            && res is IBrush brush)
-            return brush;
+        // Кодовые паттерны (DotGrid/Waves) — из ресурсов
+        if (norm.Equals("PatternDotGrid", StringComparison.OrdinalIgnoreCase) ||
+            norm.Equals("PatternWaves", StringComparison.OrdinalIgnoreCase))
+        {
+            if (TryGetBrushResource(norm, out var b)) return b;
+        }
 
-        if (Application.Current?.Resources.TryGetResource(k, null, out res) == true && res is IBrush brush2)
-            return brush2;
+        // SVG-файловые паттерны — рендерим в коде (надёжнее, чем XAML+VisualBrush)
+        if (TryCreateSvgPatternBrush(norm, out var svgBrush)) return svgBrush;
+
+        if (TryGetBrushResource(norm, out var brush)) return brush;
+
+        if (!norm.StartsWith("Pattern", StringComparison.OrdinalIgnoreCase))
+        {
+            var normalized = "Pattern" + char.ToUpperInvariant(norm[0]) + norm[1..];
+            if (TryCreateSvgPatternBrush(normalized, out svgBrush)) return svgBrush;
+            if (TryGetBrushResource(normalized, out brush)) return brush;
+        }
 
         return Brushes.Transparent;
+    }
+
+    private static bool TryCreateSvgPatternBrush(string key, out IBrush brush)
+    {
+        brush = Brushes.Transparent;
+        if (!TryGetSvgPatternAsset(key, out var asset, out var baseSize, out var opacity))
+            return false;
+
+        var tint = GetThemeTextColor();
+        try
+        {
+            var rendered = RenderSvgPatternTile(asset, baseSize, tint);
+            if (rendered == null) return false;
+            var (bmp, tw, th) = rendered.Value;
+
+            var cacheKey = $"{key}|{tw}x{th}|{tint.ToUInt32():X8}|{opacity:0.###}";
+            if (_svgPatternCache.TryGetValue(cacheKey, out var cached))
+            {
+                bmp.Dispose();
+                brush = cached;
+                return true;
+            }
+
+            var ib = new ImageBrush(bmp)
+            {
+                TileMode = TileMode.Tile,
+                Stretch = Stretch.Fill,
+                AlignmentX = AlignmentX.Left,
+                AlignmentY = AlignmentY.Top,
+                DestinationRect = new RelativeRect(0, 0, tw, th, RelativeUnit.Absolute),
+                Opacity = opacity
+            };
+            _svgPatternCache[cacheKey] = ib;
+            brush = ib;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool TryGetSvgPatternAsset(string key, out string assetUri, out int baseSize, out double opacity)
+    {
+        assetUri = "";
+        baseSize = 120;
+        opacity = 0.05;
+        var k = key.ToLowerInvariant();
+        switch (k)
+        {
+            case "patternboxes": assetUri = "avares://CheckLore.App/Assets/Patterns/boxes.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patternbubbles": assetUri = "avares://CheckLore.App/Assets/Patterns/bubbles.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patterncircuit": assetUri = "avares://CheckLore.App/Assets/Patterns/circuit-board.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patterncorkscrew": assetUri = "avares://CheckLore.App/Assets/Patterns/cork-screw.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patternclouds": assetUri = "avares://CheckLore.App/Assets/Patterns/endless-clouds.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patterngears": assetUri = "avares://CheckLore.App/Assets/Patterns/floating-cogs.svg"; baseSize = 140; opacity = 0.05; return true;
+            case "patternornament": assetUri = "avares://CheckLore.App/Assets/Patterns/formal-invitation.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patternintersection": assetUri = "avares://CheckLore.App/Assets/Patterns/happy-intersection.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patternhexagons": assetUri = "avares://CheckLore.App/Assets/Patterns/hexagons.svg"; baseSize = 112; opacity = 0.055; return true; // сохранение пропорций 28x49
+            case "patternjigsaw": assetUri = "avares://CheckLore.App/Assets/Patterns/jigsaw.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patterncircles": assetUri = "avares://CheckLore.App/Assets/Patterns/overlapping-circles.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patternpiano": assetUri = "avares://CheckLore.App/Assets/Patterns/piano-man.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patternbeams": assetUri = "avares://CheckLore.App/Assets/Patterns/steel-beams.svg"; baseSize = 120; opacity = 0.05; return true;
+            case "patterntopography": assetUri = "avares://CheckLore.App/Assets/Patterns/topography.svg"; baseSize = 300; opacity = 0.13; return true; // тонкие линии — крупнее и заметнее
+            default: return false;
+        }
+    }
+
+    private static Color GetThemeTextColor()
+    {
+        try
+        {
+            if (Application.Current?.Resources.TryGetResource("AppText", Application.Current.ActualThemeVariant, out var v) == true
+                && v is ISolidColorBrush b) return b.Color;
+            if (Application.Current?.Resources.TryGetResource("AppText", null, out v) == true
+                && v is ISolidColorBrush b2) return b2.Color;
+        }
+        catch { }
+        return Color.Parse("#808080");
+    }
+
+    private static (Bitmap bmp, int w, int h)? RenderSvgPatternTile(string assetUri, int baseSize, Color tint)
+    {
+        try
+        {
+            using var stream = AssetLoader.Open(new Uri(assetUri));
+            using var svg = new Svg.Skia.SKSvg();
+            var pic = svg.Load(stream);
+            if (pic == null) return null;
+            var cull = pic.CullRect;
+            var srcW = cull.Width > 0 ? cull.Width : baseSize;
+            var srcH = cull.Height > 0 ? cull.Height : baseSize;
+
+            // сохраняем пропорции (иначе паттерны вроде сот искажаются)
+            var scale = baseSize / Math.Max(srcW, srcH);
+            var w = Math.Max(8, (int)Math.Round(srcW * scale));
+            var h = Math.Max(8, (int)Math.Round(srcH * scale));
+
+            using var skBmp = new SKBitmap(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using (var canvas = new SKCanvas(skBmp))
+            {
+                canvas.Clear(SKColors.Transparent);
+                canvas.Scale((float)(w / srcW), (float)(h / srcH));
+                canvas.DrawPicture(pic);
+            }
+
+            // перекрасить в цвет темы, сохраняя альфу (unpremul для корректного тона)
+            var pixels = skBmp.Pixels;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var p = pixels[i];
+                var a = p.Alpha;
+                if (a == 0) continue;
+                pixels[i] = (new SKColor(tint.R, tint.G, tint.B, a)).WithAlpha(a);
+            }
+            skBmp.Pixels = pixels;
+
+            using var data = skBmp.Encode(SKEncodedImageFormat.Png, 100);
+            using var ms = new System.IO.MemoryStream(data.ToArray());
+            return (new Bitmap(ms), w, h);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static bool HasResource(string key)
+        => Application.Current?.Resources.TryGetResource(key, Application.Current.ActualThemeVariant, out _) == true
+           || Application.Current?.Resources.TryGetResource(key, null, out _) == true;
+
+    private static bool TryGetBrushResource(string key, out IBrush brush)
+    {
+        brush = Brushes.Transparent;
+        if (Application.Current?.Resources.TryGetResource(key, Application.Current.ActualThemeVariant, out var res) == true
+            && res is IBrush b)
+        { brush = b; return true; }
+        if (Application.Current?.Resources.TryGetResource(key, null, out res) == true && res is IBrush b2)
+        { brush = b2; return true; }
+        return false;
     }
 
     private string GetAccentHex()

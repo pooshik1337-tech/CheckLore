@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CheckLore.App.ViewModels"
         xmlns:loc="using:CheckLore.App.Services"
@@ -16,7 +16,7 @@
     <Grid RowDefinitions="Auto,*,Auto" Margin="20">
 
       <TextBlock Grid.Row="0" Text="{loc:Tr browse_title}"
-                 FontSize="17" FontWeight="SemiBold"
+                 FontSize="{DynamicResource AppUiFontSizeTitle}" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"
                  Margin="0,0,0,14"/>
 
@@ -39,10 +39,10 @@
                   <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0">
                       <TextBlock Text="{Binding Name}"
-                                 FontSize="15" FontWeight="SemiBold"
+                                 FontSize="{DynamicResource AppUiFontSizeL}" FontWeight="SemiBold"
                                  Foreground="{DynamicResource AppText}"/>
                       <TextBlock Text="{Binding Meta}"
-                                 FontSize="13"
+                                 FontSize="{DynamicResource AppUiFontSizeM}"
                                  Foreground="{DynamicResource AppTextDim}"
                                  Margin="0,2,0,0"/>
                     </StackPanel>

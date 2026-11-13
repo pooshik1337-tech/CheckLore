@@ -38,6 +38,18 @@
     <SolidColorBrush x:Key="AppDanger">#ff6b6b</SolidColorBrush>
     <SolidColorBrush x:Key="AppSuccess">#51cf66</SolidColorBrush>
     <SolidColorBrush x:Key="AppWarning">#ffd43b</SolidColorBrush>
+    <!-- Базовый размер UI (ThemeService.ApplyFontSize пересчитывает шкалу) -->
+    <x:Double x:Key="AppUiFontSize">14</x:Double>
+    <x:Double x:Key="AppUiFontSizeXS">10</x:Double>
+    <x:Double x:Key="AppUiFontSizeS">11</x:Double>
+    <x:Double x:Key="AppUiFontSizeSM">12</x:Double>
+    <x:Double x:Key="AppUiFontSizeM">13</x:Double>
+    <x:Double x:Key="AppUiFontSizeL">15</x:Double>
+    <x:Double x:Key="AppUiFontSizeXL">16</x:Double>
+    <x:Double x:Key="AppUiFontSizeXXL">18</x:Double>
+    <x:Double x:Key="AppUiFontSizeTitle">17</x:Double>
+    <x:Double x:Key="AppUiFontSizeHero">26</x:Double>
+    <x:Double x:Key="AppUiFontSizeIcon">44</x:Double>
 
     <conv:TypeEqualsConverter x:Key="TypeEq"/>
     <conv:StatusToColorConverter x:Key="StatusColor"/>

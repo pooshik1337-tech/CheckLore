@@ -8,7 +8,7 @@
     </ScrollViewer>
     <TextBlock Name="EmptyText" Text="{loc:Tr kanban_empty_board}"
                IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
-               FontSize="15" Foreground="{DynamicResource AppTextDim}"/>
+               FontSize="{DynamicResource AppUiFontSizeL}" Foreground="{DynamicResource AppTextDim}"/>
     <Canvas Name="DragOverlay" IsHitTestVisible="False" ZIndex="999"/>
   </Grid>
 </UserControl>

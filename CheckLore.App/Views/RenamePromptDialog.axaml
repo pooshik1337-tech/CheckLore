@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:CheckLore.App.Services"
         x:Class="CheckLore.App.Views.RenamePromptDialog"
@@ -13,7 +13,7 @@
           BorderThickness="1">
     <StackPanel Margin="20" Spacing="12">
       <TextBlock Text="{loc:Tr rename_title}"
-                 FontSize="13"
+                 FontSize="{DynamicResource AppUiFontSizeM}"
                  Foreground="{DynamicResource AppTextDim}"/>
       <TextBox x:Name="NameBox"
                Background="{DynamicResource AppPanel3}"

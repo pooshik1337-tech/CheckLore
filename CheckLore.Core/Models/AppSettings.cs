@@ -25,7 +25,7 @@ public sealed class AppSettings
     [JsonPropertyName("calendarShowPreview")]   public bool CalendarShowPreview { get; set; } = true;
     [JsonPropertyName("calendarCardHeightMonth")] public int CalendarCardHeightMonth { get; set; } = 22;
     [JsonPropertyName("calendarCardHeightWeek")]  public int CalendarCardHeightWeek { get; set; } = 34;
-    [JsonPropertyName("boardBackground")]       public string BoardBackground { get; set; } = "none";
+    [JsonPropertyName("boardBackground")]       public string BoardBackground { get; set; } = "PatternTopography";
     [JsonPropertyName("ai")]                    public AiSettings Ai { get; set; } = new();
 
     public AppSettings Clone()
