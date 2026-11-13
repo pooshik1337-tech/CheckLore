@@ -471,18 +471,8 @@ public partial class BoardCanvas : UserControl
         foreach (var vm in _vms)
         {
             if (vm.Model.IsFrame) { vm.IsHiddenByCollapsedFrame = false; continue; }
-            CardItem? owner = null;
-            double bestArea = double.MaxValue;
-            foreach (var f in collapsed)
-            {
-                var fh = f.H > 28 ? f.H : 120;
-                if (ItemInsideFrameExpanded(vm.Model, f, fh))
-                {
-                    var area = Math.Max(1, f.W) * Math.Max(1, fh);
-                    if (area < bestArea) { bestArea = area; owner = f; }
-                }
-            }
-            vm.IsHiddenByCollapsedFrame = owner != null;
+            var owner = GetOwningFrame(vm.Model);
+            vm.IsHiddenByCollapsedFrame = owner != null && owner.Collapsed == true;
         }
     }
 
@@ -491,6 +481,24 @@ public partial class BoardCanvas : UserControl
         // membership by item bounds overlap with frame expanded area (stable while collapsed)
         return item.X < frame.X + frame.W && item.X + item.W > frame.X &&
                item.Y < frame.Y + frameH && item.Y + item.H > frame.Y;
+    }
+
+    private static double FrameArea(CardItem frame)
+        => Math.Max(1, frame.W) * Math.Max(1, frame.H > 28 ? frame.H : 120);
+
+    private CardItem? GetOwningFrame(CardItem item)
+    {
+        if (_board == null || item.Type == "frame") return null;
+        CardItem? owner = null;
+        double best = double.MaxValue;
+        foreach (var f in _board.Items.Where(i => i.Type == "frame"))
+        {
+            var fh = f.H > 28 ? f.H : 120;
+            if (!ItemInsideFrameExpanded(item, f, fh)) continue;
+            var area = FrameArea(f);
+            if (area < best) { best = area; owner = f; }
+        }
+        return owner;
     }
 
     public void OnItemGeometryChanged() { UpdateLinks(); UpdateCollapsedFrameVisibility(); }
@@ -892,6 +900,13 @@ public partial class BoardCanvas : UserControl
             var src = e.Source as Control;
             if (src?.FindAncestorOfType<Button>() != null) return;
 
+            // поднять область поверх других, чтобы вложенные/перекрытые области можно было захватить
+            if (control.Parent is Canvas p && p.Children.Contains(control))
+            {
+                p.Children.Remove(control);
+                p.Children.Add(control);
+            }
+
             _selected.Clear();
             _selected.Add(frameVm.Id);
             UpdateSelectionVisual();
@@ -901,13 +916,11 @@ public partial class BoardCanvas : UserControl
             var startX = frameVm.Model.X;
             var startY = frameVm.Model.Y;
 
-            var frameExpandedH = frameVm.Model.H > 28 ? frameVm.Model.H : 120;
+            // Захватываем карточки, чьим владельцем (наименьшая содержащая область) является эта область.
+            // Так вложенные области/карточки не "теряются" и не "воруются" при перетаскивании.
             var inside = (_board?.Items ?? new List<CardItem>())
                 .Where(i => i.Type != "frame" && i.PendingPlacement != true)
-                .Where(i => ItemInsideFrameExpanded(i, frameVm.Model, frameExpandedH))
-                .Where(i => !(_board?.Items.Any(f2 =>
-                    f2.Type == "frame" && f2.Id != frameVm.Id &&
-                    ItemInsideFrameExpanded(i, f2, f2.H > 28 ? f2.H : 120)) ?? false))
+                .Where(i => GetOwningFrame(i)?.Id == frameVm.Id)
                 .Select(i => (Item: i, StartX: i.X, StartY: i.Y))
                 .ToList();
 
@@ -923,6 +936,7 @@ public partial class BoardCanvas : UserControl
                 if (onUp != null) header.RemoveHandler(PointerReleasedEvent, onUp);
                 if (onLost != null) header.RemoveHandler(PointerCaptureLostEvent, onLost);
                 try { e.Pointer.Capture(null); } catch { }
+                if (moved) UpdateCollapsedFrameVisibility();
                 if (commit && moved) MarkChanged();
             }
 
