@@ -30,6 +30,7 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private Board? _currentBoard;
 
     public bool HasBoard => CurrentBoard != null;
+    public bool IsBoardOpen => HasBoard;
 
     public event EventHandler? BoardSaved;
 
@@ -84,6 +85,7 @@ public partial class MainWindowViewModel : ObservableObject
         StatusText = "";
         BoardService.SetLastBoard(id);
         OnPropertyChanged(nameof(HasBoard));
+        OnPropertyChanged(nameof(IsBoardOpen));
         return true;
     }
 
@@ -99,6 +101,7 @@ public partial class MainWindowViewModel : ObservableObject
         StatusText = "";
         BoardService.SetLastBoard(id);
         OnPropertyChanged(nameof(HasBoard));
+        OnPropertyChanged(nameof(IsBoardOpen));
     }
 
     public void GoToWelcome()
@@ -113,6 +116,7 @@ public partial class MainWindowViewModel : ObservableObject
         IsDirty = false;
         StatusText = "";
         OnPropertyChanged(nameof(HasBoard));
+        OnPropertyChanged(nameof(IsBoardOpen));
     }
 
     public void ResumeLast()
@@ -168,5 +172,6 @@ public partial class MainWindowViewModel : ObservableObject
     partial void OnCurrentBoardChanged(Board? value)
     {
         OnPropertyChanged(nameof(HasBoard));
+        OnPropertyChanged(nameof(IsBoardOpen));
     }
 }

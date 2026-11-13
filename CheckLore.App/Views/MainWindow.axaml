@@ -29,7 +29,7 @@
             BorderBrush="{DynamicResource GlassEdgeColor}" BorderThickness="0,0,0,1"/>
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,0">
 
-        <!-- Слева: бренд и имя доски -->
+        <!-- Слева: бренд всегда; имя доски — только при открытой доске -->
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,0,8,0">
             <TextBlock Text="◇" FontSize="{DynamicResource AppUiFontSizeXXL}" Foreground="{DynamicResource AppAccent}"
@@ -37,15 +37,19 @@
             <TextBlock Text="CheckLore" FontSize="{DynamicResource AppUiFontSize}" FontWeight="SemiBold"
                        Foreground="{DynamicResource AppText}" VerticalAlignment="Center"/>
           </StackPanel>
-          <Border Classes="tb-divider"/>
-          <TextBlock Name="BoardMetaText" Text="{Binding BoardInfo}"
-                     FontSize="{DynamicResource AppUiFontSize}" Foreground="{DynamicResource AppTextDim}"
-                     VerticalAlignment="Center" MaxWidth="220"
-                     TextTrimming="CharacterEllipsis" Margin="4,0"/>
+          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsBoardOpen}" VerticalAlignment="Center">
+            <Border Classes="tb-divider"/>
+            <TextBlock Name="BoardMetaText" Text="{Binding BoardInfo}"
+                       FontSize="{DynamicResource AppUiFontSize}" Foreground="{DynamicResource AppTextDim}"
+                       VerticalAlignment="Center" MaxWidth="220"
+                       TextTrimming="CharacterEllipsis" Margin="4,0"/>
+          </StackPanel>
         </StackPanel>
 
-        <!-- Справа: группы кнопок -->
+        <!-- Справа: инструменты доски (скрыты на welcome) + управление окном (всегда) -->
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="2"
+                      IsVisible="{Binding IsBoardOpen}">
 
           <Button Name="UndoButton" Classes="tb-btn" IsEnabled="False"
                   ToolTip.Tip="{loc:Tr tb_undo_tip}" Click="OnUndoClick">
@@ -188,6 +192,7 @@
                 <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconChevronDown}"/>
               </Viewbox>
             </Button>
+          </StackPanel>
           </StackPanel>
 
           <!-- Управление окном -->
