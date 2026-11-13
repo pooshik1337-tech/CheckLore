@@ -64,6 +64,8 @@ public partial class BoardCanvas : UserControl
     private readonly List<CardItemVm> _vms = new();
     private readonly Dictionary<string, Control> _controlsById = new();
     private readonly Dictionary<string, NoteWindow> _openNoteWindows = new();
+    private readonly Dictionary<string, FolderWindow> _openFolderWindows = new();
+    private string? _dropTargetFolderId;
     private readonly HashSet<string> _selected = new();
     private readonly List<CardItem> _clipboard = new();
     private string? _linkAnchorId;
@@ -97,6 +99,7 @@ public partial class BoardCanvas : UserControl
     private LinksLayer _linksLayer = null!;
     private Border _marqueeRect = null!;
     private Border _boardSurface = null!;
+    private Border? _patternLayer;
 
     private const double InfiniteSize = 100000;
 
@@ -124,6 +127,7 @@ public partial class BoardCanvas : UserControl
         _linksLayer   = this.FindControl<LinksLayer>("LinksLayerEl")!;
         _marqueeRect  = this.FindControl<Border>("MarqueeRect")!;
         _boardSurface = this.FindControl<Border>("BoardSurface")!;
+        _patternLayer = this.FindControl<Border>("PatternLayer");
 
         Focusable = true;
 
@@ -135,6 +139,23 @@ public partial class BoardCanvas : UserControl
         KeyDown             += OnKeyDown;
 
         _canvasRoot.ContextRequested += OnContextRequested;
+
+        ThemeService.ThemeChanged += OnThemeChanged;
+        DetachedFromVisualTree += (_, _) => ThemeService.ThemeChanged -= OnThemeChanged;
+    }
+
+    private void OnThemeChanged()
+    {
+        try
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                RefreshVisuals();
+                RefreshFolderPreviews();
+                foreach (var w in _openFolderWindows.Values) { try { w.RefreshContents(); } catch { } }
+            });
+        }
+        catch { }
     }
 
     public void SetBoard(Board? board, MainWindowViewModel? appVm = null)
@@ -166,12 +187,16 @@ public partial class BoardCanvas : UserControl
         _offset = new Point(0, 0);
         ApplyTransform();
         _lastSnapshot = Snapshot();
+        ApplyBoardBackground(_appVm?.Settings?.BoardBackground ?? "none");
 
         SetTool(BoardTool.Select);
         NotifySelectionChanged();
         HistoryChanged?.Invoke(this, EventArgs.Empty);
         SearchChanged?.Invoke(this, EventArgs.Empty);
         FiltersChanged?.Invoke(this, EventArgs.Empty);
+
+        // показать всю доску с отступом от краёв при открытии
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => FitToView(100), Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
     public void SetTool(BoardTool tool)
@@ -466,42 +491,289 @@ public partial class BoardCanvas : UserControl
     
     private void UpdateCollapsedFrameVisibility()
     {
-        if (_board == null) return;
-        var collapsed = _board.Items.Where(i => i.IsFrame && i.Collapsed == true).ToList();
+        // Для папок содержимое не лежит на холсте (FolderId), геометрическое скрытие не используется.
         foreach (var vm in _vms)
+            vm.IsHiddenByCollapsedFrame = false;
+    }
+
+    public void OnItemGeometryChanged() { UpdateLinks(); }
+
+    public bool TryStoreInFolderAt(Point boardPoint, CardItem item)
+    {
+        var folder = FindFolderAt(boardPoint, item.Id);
+        if (folder == null) return false;
+        StoreItemInFolder(item, folder.Id);
+        return true;
+    }
+
+    private void StoreItemInFolder(CardItem item, string folderId)
+    {
+        if (_board == null) return;
+        item.FolderId = folderId;
+        item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _selected.Remove(item.Id);
+        if (_controlsById.TryGetValue(item.Id, out var ctl))
         {
-            if (vm.Model.IsFrame) { vm.IsHiddenByCollapsedFrame = false; continue; }
-            var owner = GetOwningFrame(vm.Model);
-            vm.IsHiddenByCollapsedFrame = owner != null && owner.Collapsed == true;
+            _controlsById.Remove(item.Id);
+            if (_cardsLayer.Children.Contains(ctl)) _cardsLayer.Children.Remove(ctl);
+            if (_framesLayer.Children.Contains(ctl)) _framesLayer.Children.Remove(ctl);
+        }
+        _vms.RemoveAll(v => v.Id == item.Id);
+        RefreshFolderPreviews();
+        if (_openFolderWindows.TryGetValue(folderId, out var win)) { try { win.RefreshContents(); } catch { } }
+        UpdateLinks();
+        NotifySelectionChanged();
+        MarkChanged();
+    }
+
+    private async Task AnimateDropIntoFolderAsync(CardItemVm vm, CardItem folder, Point dropPoint)
+    {
+        try
+        {
+            if (!_controlsById.TryGetValue(vm.Id, out var ctl))
+            {
+                StoreItemInFolder(vm.Model, folder.Id);
+                return;
+            }
+
+            var startX = vm.Model.X;
+            var startY = vm.Model.Y;
+            var startW = Math.Max(40, vm.Model.W);
+            var startH = Math.Max(30, vm.Model.H);
+            var targetX = folder.X + folder.W / 2 - startW * 0.12;
+            var targetY = folder.Y + Math.Min(folder.Collapsed == true ? 30 : folder.H, 60) * 0.5 - startH * 0.12;
+
+            ctl.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var durationMs = 240.0;
+            while (true)
+            {
+                var p = Math.Min(1.0, sw.Elapsed.TotalMilliseconds / durationMs);
+                // ease-in (falling) with slight settle
+                var ease = p * p;
+                var x = startX + (targetX - startX) * ease;
+                var y = startY + (targetY - startY) * ease + 14 * ease;
+                var scale = 1 - 0.86 * ease;
+                Canvas.SetLeft(ctl, x);
+                Canvas.SetTop(ctl, y);
+                ctl.RenderTransform = new ScaleTransform(scale, scale);
+                ctl.Opacity = 1 - 0.9 * ease;
+                if (p >= 1.0) break;
+                await Task.Delay(8);
+            }
+        }
+        catch { }
+        finally
+        {
+            try
+            {
+                if (_controlsById.TryGetValue(vm.Id, out var ctl))
+                {
+                    ctl.RenderTransform = null;
+                    ctl.Opacity = 1;
+                }
+            }
+            catch { }
+            StoreItemInFolder(vm.Model, folder.Id);
         }
     }
 
-    private static bool ItemInsideFrameExpanded(CardItem item, CardItem frame, double frameH)
+    public CardItem? TakeFromFolder(string folderId, string itemId, Point boardPoint)
     {
-        // membership by item bounds overlap with frame expanded area (stable while collapsed)
-        return item.X < frame.X + frame.W && item.X + item.W > frame.X &&
-               item.Y < frame.Y + frameH && item.Y + item.H > frame.Y;
+        if (_board == null) return null;
+        var item = _board.Items.FirstOrDefault(i => i.Id == itemId && i.FolderId == folderId);
+        if (item == null) return null;
+        item.FolderId = null;
+        item.X = boardPoint.X - item.W / 2;
+        item.Y = boardPoint.Y - item.H / 2;
+        item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        AddCard(item);
+        _selected.Clear();
+        _selected.Add(item.Id);
+        RefreshFolderPreviews();
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+        UpdateLinks();
+        MarkChanged();
+        return item;
     }
 
-    private static double FrameArea(CardItem frame)
-        => Math.Max(1, frame.W) * Math.Max(1, frame.H > 28 ? frame.H : 120);
-
-    private CardItem? GetOwningFrame(CardItem item)
+    public void MoveToInbox(CardItem item)
     {
-        if (_board == null || item.Type == "frame") return null;
-        CardItem? owner = null;
-        double best = double.MaxValue;
-        foreach (var f in _board.Items.Where(i => i.Type == "frame"))
+        if (_board == null) return;
+        item.Hidden = null;
+        item.Locked = item.Locked; // keep lock state? probably not relevant in inbox
+        item.PendingPlacement = true;
+        item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _selected.Remove(item.Id);
+
+        if (_controlsById.TryGetValue(item.Id, out var ctl))
         {
-            var fh = f.H > 28 ? f.H : 120;
-            if (!ItemInsideFrameExpanded(item, f, fh)) continue;
-            var area = FrameArea(f);
-            if (area < best) { best = area; owner = f; }
+            _controlsById.Remove(item.Id);
+            if (_cardsLayer.Children.Contains(ctl)) _cardsLayer.Children.Remove(ctl);
+            if (_framesLayer.Children.Contains(ctl)) _framesLayer.Children.Remove(ctl);
         }
-        return owner;
+        _vms.RemoveAll(v => v.Id == item.Id);
+
+        UpdateLinks();
+        NotifySelectionChanged();
+        PendingItemsChanged?.Invoke(this, EventArgs.Empty);
+        MarkChanged();
     }
 
-    public void OnItemGeometryChanged() { UpdateLinks(); UpdateCollapsedFrameVisibility(); }
+    public void ReorderFolderItem(string folderId, string itemId, int targetVisualIndex)
+    {
+        if (_board == null) return;
+        var folderItems = _board.Items.Where(i => i.FolderId == folderId).ToList();
+        var item = folderItems.FirstOrDefault(i => i.Id == itemId);
+        if (item == null) return;
+
+        var from = _board.Items.IndexOf(item);
+        if (from < 0) return;
+        folderItems.Remove(item);
+        targetVisualIndex = Math.Clamp(targetVisualIndex, 0, folderItems.Count);
+
+        int insertAt;
+        if (targetVisualIndex >= folderItems.Count)
+        {
+            var last = folderItems.LastOrDefault();
+            insertAt = last != null ? _board.Items.IndexOf(last) + 1 : from;
+        }
+        else
+        {
+            insertAt = _board.Items.IndexOf(folderItems[targetVisualIndex]);
+        }
+        if (insertAt < 0) insertAt = from;
+        if (insertAt > from) insertAt--;
+
+        _board.Items.RemoveAt(from);
+        insertAt = Math.Clamp(insertAt, 0, _board.Items.Count);
+        _board.Items.Insert(insertAt, item);
+        RefreshFolderPreviews();
+        MarkChanged();
+    }
+
+    public CardItem? CreateCardInFolder(string folderId, string type)
+    {
+        if (_board == null) return null;
+        var (w, h) = type switch
+        {
+            "note" => (240.0, 160.0),
+            "paragraph" => (320.0, 200.0),
+            "link" => (220.0, 100.0),
+            "image" => (220.0, 180.0),
+            "tome" or "checklist" => (260.0, 150.0),
+            _ => (240.0, 160.0),
+        };
+
+        CardItem? created = null;
+
+        if (type == "tome" || type == "checklist")
+        {
+            if (_appVm == null) return null;
+            var id = "t" + Guid.NewGuid().ToString("N")[..8];
+            var title = type == "checklist" ? Loc.T("checklist_new_title") : Loc.T("tome_default_title");
+            var tomeType = type == "checklist" ? "checklist" : "markdown";
+            var filePath = _appVm.TomeService.Create(id, title, "", tomeType);
+            created = new CardItem
+            {
+                Id = id,
+                Type = "tome",
+                X = 0, Y = 0, W = w, H = type == "checklist" ? 170 : 150,
+                Title = title,
+                Preview = type == "checklist" ? Loc.T("empty_checklist_preview") : Loc.T("empty_tome_preview"),
+                FilePath = filePath,
+                TomeType = tomeType,
+                FolderId = folderId,
+                CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                AutoSize = false,
+                Labels = new(),
+            };
+        }
+        else
+        {
+            created = new CardItem
+            {
+                Id = "i" + Guid.NewGuid().ToString("N")[..8],
+                Type = type == "image" ? "image" : type,
+                X = 0, Y = 0, W = w, H = h,
+                Title = type switch
+                {
+                    "note" => Loc.T("new_note_title"),
+                    "paragraph" => Loc.T("new_paragraph_title"),
+                    "link" => Loc.T("new_link_title"),
+                    "image" => Loc.T("type_image"),
+                    _ => Loc.T("type_card"),
+                },
+                Content = type == "note" ? Loc.T("note_default_content") : null,
+                Status = type == "note" ? "todo" : null,
+                Url = type == "link" ? "https://example.com" : null,
+                FolderId = folderId,
+                CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                AutoSize = false,
+                Labels = new(),
+            };
+        }
+
+        _board.Items.Add(created);
+        RefreshFolderPreviews();
+        if (_openFolderWindows.TryGetValue(folderId, out var fw)) fw.RefreshContents();
+        MarkChanged();
+        _ = OpenEditorForItemAsync(created);
+        return created;
+    }
+
+    private async Task OpenEditorForItemAsync(CardItem item)
+    {
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner == null || _board == null) return;
+        try
+        {
+            if (item.Type == "note")
+            {
+                var win = new NoteWindow(item, _board.Statuses);
+                win.Saved += (_, __) => { item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); RefreshFolderPreviews(); MarkChanged(); };
+                win.Closed += (_, __) => { item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); RefreshFolderPreviews(); MarkChanged(); foreach (var fw in _openFolderWindows.Values) fw.RefreshContents(); };
+                win.Show(owner);
+                return;
+            }
+            if (item.Type == "tome")
+            {
+                if (_appVm == null) return;
+                if (string.IsNullOrWhiteSpace(item.FilePath))
+                {
+                    item.FilePath = _appVm.TomeService.Create(item.Id, item.Title ?? Loc.T("tome_default_title"), item.Content ?? "", item.TomeType ?? "markdown");
+                }
+                var win = new TomeWindow(_appVm, item.FilePath!);
+                win.Saved += (_, e) =>
+                {
+                    item.Title = e.Title;
+                    item.TomeType = string.IsNullOrWhiteSpace(e.TomeType) ? (item.TomeType ?? "markdown") : e.TomeType;
+                    item.Preview = BuildTomePreview(e.Content, item.TomeType);
+                    item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    RefreshFolderPreviews();
+                    MarkChanged();
+                    foreach (var fw in _openFolderWindows.Values) fw.RefreshContents();
+                };
+                await win.ShowDialog(owner);
+                return;
+            }
+            if (item.Type is "paragraph" or "link")
+            {
+                var dlg = new CardEditDialog(item, _board.Statuses, PickImageForDialogAsync);
+                var ok = await dlg.ShowDialog<bool?>(owner);
+                if (ok == true)
+                {
+                    item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    RefreshFolderPreviews();
+                    MarkChanged();
+                    foreach (var fw in _openFolderWindows.Values) fw.RefreshContents();
+                }
+            }
+            // image: no inline editor window in this flow; can be picked later
+        }
+        catch { }
+    }
 
     private void ApplyTransform()
     {
@@ -615,7 +887,7 @@ public partial class BoardCanvas : UserControl
                 case BoardTool.Note:      CreateCard("note", boardPoint); break;
                 case BoardTool.Paragraph: CreateCard("paragraph", boardPoint); break;
                 case BoardTool.Link:      CreateCard("link", boardPoint); break;
-                case BoardTool.Frame:     CreateCard("frame", boardPoint); break;
+                case BoardTool.Frame:     CreateCard("folder", boardPoint); break;
                 case BoardTool.Tome:      _ = CreateTomeAsync(boardPoint); break;
                 case BoardTool.Checklist: _ = CreateChecklistAsync(boardPoint); break;
                 case BoardTool.Image:     _ = AddImageAsync(boardPoint); break;
@@ -726,15 +998,140 @@ public partial class BoardCanvas : UserControl
 
         if (_board == null) return;
 
-        var frames = _board.Items.Where(i => i.Type == "frame").ToList();
-        var cards = _board.Items.Where(i => i.Type != "frame" && i.PendingPlacement != true).ToList();
+        var folders = _board.Items.Where(i => (i.Type == "frame" || i.Type == "folder") && i.PendingPlacement != true).ToList();
+        var cards = _board.Items.Where(i => i.Type != "frame" && i.Type != "folder" && i.PendingPlacement != true && string.IsNullOrWhiteSpace(i.FolderId)).ToList();
 
-        foreach (var item in frames) AddFrame(item);
+        foreach (var item in folders) AddFrame(item);
         foreach (var item in cards) AddCard(item);
 
+        RefreshFolderPreviews();
         UpdateSelectionVisual();
         ApplySearchClasses();
         if (IsFilterActive) ApplyFilters();
+    }
+
+    public void RefreshFolderPreviews()
+    {
+        if (_board == null) return;
+        foreach (var vm in _vms.Where(v => v.IsFolder))
+        {
+            var inside = _board.Items.Where(i => i.FolderId == vm.Id).ToList();
+            var lines = inside.Take(5).Select(i =>
+            {
+                var t = string.IsNullOrWhiteSpace(i.Title) ? Loc.TypeName(i.Type) : i.Title!;
+                if (t.Length > 28) t = t[..28] + "…";
+                return new FolderPreviewEntry(t, i.Type, i.TomeType, i.Status);
+            }).ToList();
+            vm.SetFolderPreview(lines, inside.Count);
+
+            // авто-высота по количеству карточек (до 5 строк превью)
+            if (vm.Model.Collapsed != true)
+            {
+                var shown = Math.Min(inside.Count, 5);
+                var desired = 26 + 18 + (shown == 0 ? 28 : shown * 24);
+                desired = Math.Max(desired, 90);
+                if (Math.Abs(vm.Model.H - desired) > 0.5)
+                {
+                    vm.Model.H = desired;
+                    vm.SyncSize();
+                    if (_controlsById.TryGetValue(vm.Id, out var ctl))
+                        ctl.Height = vm.Model.H;
+                }
+            }
+
+            if (_controlsById.TryGetValue(vm.Id, out var ctl2) && ctl2 is FrameControl fc) fc.ApplyState();
+        }
+    }
+
+    public void OpenFolderWindow(CardItem folder)
+    {
+        if (_board == null) return;
+        if (_openFolderWindows.TryGetValue(folder.Id, out var existing))
+        {
+            try { existing.Activate(); return; } catch { _openFolderWindows.Remove(folder.Id); }
+        }
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        var win = new FolderWindow(folder, _board, this);
+        _openFolderWindows[folder.Id] = win;
+        win.Closed += (_, _) =>
+        {
+            _openFolderWindows.Remove(folder.Id);
+            RefreshFolderPreviews();
+        };
+        if (owner != null) win.Show(owner); else win.Show();
+    }
+
+    private bool TryStoreInOpenFolderWindowAtScreen(PixelPoint screenPoint, CardItem item)
+    {
+        foreach (var (fid, win) in _openFolderWindows.ToList())
+        {
+            try
+            {
+                var pos = win.Position;
+                var rect = new PixelRect(pos.X, pos.Y, (int)Math.Max(1, win.Width), (int)Math.Max(1, win.Height));
+                if (rect.Contains(screenPoint))
+                {
+                    item.FolderId = fid;
+                    item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    _selected.Remove(item.Id);
+                    if (_controlsById.TryGetValue(item.Id, out var ctl))
+                    {
+                        _controlsById.Remove(item.Id);
+                        _cardsLayer.Children.Remove(ctl);
+                    }
+                    _vms.RemoveAll(v => v.Id == item.Id);
+                    RefreshFolderPreviews();
+                    UpdateLinks();
+                    NotifySelectionChanged();
+                    MarkChanged();
+                    win.RefreshContents();
+                    return true;
+                }
+            }
+            catch { }
+        }
+        return false;
+    }
+
+    private bool IsScreenOverOpenFolderWindow(PixelPoint screenPoint)
+    {
+        foreach (var (_, win) in _openFolderWindows.ToList())
+        {
+            try
+            {
+                var pos = win.Position;
+                var rect = new PixelRect(pos.X, pos.Y, (int)Math.Max(1, win.Width), (int)Math.Max(1, win.Height));
+                if (rect.Contains(screenPoint)) return true;
+            }
+            catch { }
+        }
+        return false;
+    }
+
+    private CardItem? FindFolderAt(Point boardPoint, string? excludeId = null)
+    {
+        if (_board == null) return null;
+        return _board.Items
+            .Where(i => (i.Type == "folder" || i.Type == "frame") && i.Id != excludeId)
+            .Where(f =>
+            {
+                var fh = f.Collapsed == true ? 30 : (f.H > 30 ? f.H : 180);
+                // включаем область язычка/заголовка (может выступать) и всё тело папки
+                return boardPoint.X >= f.X - 4 && boardPoint.X <= f.X + f.W + 4 &&
+                       boardPoint.Y >= f.Y - 4 && boardPoint.Y <= f.Y + fh + 4;
+            })
+            .OrderBy(f => Math.Max(1, f.W) * Math.Max(1, f.H))
+            .FirstOrDefault(); // при вложенности — самая маленькая (внутренняя) папка
+    }
+
+    private void SetDropTargetFolder(string? folderId)
+    {
+        if (_dropTargetFolderId == folderId) return;
+        if (_dropTargetFolderId != null && _controlsById.TryGetValue(_dropTargetFolderId, out var oldCtl) && oldCtl is FrameControl oldFc)
+            oldFc.SetDropTarget(false);
+        _dropTargetFolderId = folderId;
+        if (_dropTargetFolderId != null && _controlsById.TryGetValue(_dropTargetFolderId, out var newCtl) && newCtl is FrameControl newFc)
+            newFc.SetDropTarget(true);
     }
 
     private CardItemVm CreateVm(CardItem item) =>
@@ -820,25 +1217,54 @@ public partial class BoardCanvas : UserControl
             var startScreen = e.GetPosition(this);
             var moving = _selected
                 .Select(id => _vms.FirstOrDefault(v => v.Id == id))
-                .Where(v => v != null && v.Model.Type != "frame")
+                .Where(v => v != null && v.Model.Type != "frame" && v.Model.Type != "folder" && v.Model.Locked != true)
                 .Select(v => (Vm: v!, StartX: v!.Model.X, StartY: v!.Model.Y))
                 .ToList();
+            if (moving.Count == 0) { try { e.Pointer.Capture(null); } catch { } return; }
 
             var moved = false;
             var perfOn = false;
+            DragGhostWindow? ghostWin = null;
+            var ownerWin = TopLevel.GetTopLevel(this) as Window;
             e.Pointer.Capture(control);
 
             EventHandler<PointerEventArgs>? onMove = null;
             EventHandler<PointerReleasedEventArgs>? onUp = null;
             EventHandler<PointerCaptureLostEventArgs>? onLost = null;
-            void cleanup(bool commit)
+            void cleanup(bool commit, PixelPoint? screenPt = null)
             {
                 if (onMove != null) control.RemoveHandler(PointerMovedEvent, onMove);
                 if (onUp != null) control.RemoveHandler(PointerReleasedEvent, onUp);
                 if (onLost != null) control.RemoveHandler(PointerCaptureLostEvent, onLost);
                 try { e.Pointer.Capture(null); } catch { }
                 if (perfOn) SetCardsPerfMode(false);
-                if (commit && moved) MarkChanged();
+                if (ghostWin != null) { try { ghostWin.Close(); } catch { } ghostWin = null; }
+                SetDropTargetFolder(null);
+                foreach (var (vm, _, _) in moving)
+                    if (_controlsById.TryGetValue(vm.Id, out var ctl2)) ctl2.Opacity = 1;
+                if (commit && moved)
+                {
+                    var movedVm = _vms.FirstOrDefault(v => v.Id == cardVm.Id);
+                    if (movedVm != null)
+                    {
+                        if (screenPt.HasValue && TryStoreInOpenFolderWindowAtScreen(screenPt.Value, movedVm.Model))
+                            return;
+                        var dropPt = new Point(movedVm.Model.X + movedVm.Model.W / 2, movedVm.Model.Y + movedVm.Model.H / 2);
+                        Point? cursorBoard = null;
+                        if (screenPt.HasValue)
+                        {
+                            try { cursorBoard = ScreenToBoard(this.PointToClient(screenPt.Value)); } catch { }
+                        }
+                        var folder = (cursorBoard.HasValue ? FindFolderAt(cursorBoard.Value, movedVm.Model.Id) : null)
+                                     ?? FindFolderAt(dropPt, movedVm.Model.Id);
+                        if (folder != null)
+                        {
+                            _ = AnimateDropIntoFolderAsync(movedVm, folder, cursorBoard ?? dropPt);
+                            return;
+                        }
+                    }
+                    MarkChanged();
+                }
             }
 
             onMove = (_, ev) =>
@@ -872,12 +1298,44 @@ public partial class BoardCanvas : UserControl
                         Canvas.SetTop(ctl, vm.Model.Y);
                     }
                 }
+
+                try
+                {
+                    var sp = this.PointToScreen(ev.GetPosition(this));
+                    var overWin = IsScreenOverOpenFolderWindow(sp);
+                    if (overWin)
+                    {
+                        SetDropTargetFolder(null);
+                        if (ghostWin == null && ownerWin != null)
+                        {
+                            try { ghostWin = new DragGhostWindow(cardVm.Title); ghostWin.Show(ownerWin); } catch { ghostWin = null; }
+                        }
+                        ghostWin?.MoveToScreen(sp);
+                        foreach (var (vm, _, _) in moving)
+                            if (_controlsById.TryGetValue(vm.Id, out var ctl)) ctl.Opacity = 0;
+                    }
+                    else
+                    {
+                        if (ghostWin != null) { try { ghostWin.Close(); } catch { } ghostWin = null; }
+                        foreach (var (vm, _, _) in moving)
+                            if (_controlsById.TryGetValue(vm.Id, out var ctl)) ctl.Opacity = 1;
+                        var boardPt = ScreenToBoard(ev.GetPosition(this));
+                        var movedVm = moving[0].Vm;
+                        var dropPt = new Point(movedVm.Model.X + movedVm.Model.W / 2, movedVm.Model.Y + movedVm.Model.H / 2);
+                        var folder = FindFolderAt(boardPt, movedVm.Id) ?? FindFolderAt(dropPt, movedVm.Id);
+                        SetDropTargetFolder(folder?.Id);
+                    }
+                }
+                catch { }
+
                 UpdateLinks();
                 ev.Handled = true;
             };
             onUp = (_, ev) =>
             {
-                cleanup(true);
+                PixelPoint? sp = null;
+                try { sp = this.PointToScreen(ev.GetPosition(this)); } catch { }
+                cleanup(true, sp);
                 ev.Handled = true;
             };
             onLost = (_, _) => cleanup(moved);
@@ -918,11 +1376,8 @@ public partial class BoardCanvas : UserControl
 
             // Захватываем карточки, чьим владельцем (наименьшая содержащая область) является эта область.
             // Так вложенные области/карточки не "теряются" и не "воруются" при перетаскивании.
-            var inside = (_board?.Items ?? new List<CardItem>())
-                .Where(i => i.Type != "frame" && i.PendingPlacement != true)
-                .Where(i => GetOwningFrame(i)?.Id == frameVm.Id)
-                .Select(i => (Item: i, StartX: i.X, StartY: i.Y))
-                .ToList();
+            // Папка: переносим только саму папку (содержимое хранится внутри по FolderId)
+            var inside = new List<(CardItem Item, double StartX, double StartY)>();
 
             var moved = false;
             e.Pointer.Capture(header);
@@ -1104,6 +1559,39 @@ public partial class BoardCanvas : UserControl
         return t.Length > 28 ? t[..28] + "…" : t;
     }
 
+    public void ApplyBoardBackground(string? key)
+    {
+        if (_patternLayer == null) return;
+        _patternLayer.Background = ResolveBoardBackgroundBrush(key);
+    }
+
+    private static IBrush ResolveBoardBackgroundBrush(string? key)
+    {
+        var k = (key ?? "none").Trim();
+        if (string.IsNullOrEmpty(k) || k.Equals("none", StringComparison.OrdinalIgnoreCase))
+            return Brushes.Transparent;
+
+        // Совместимость со старыми ключами настроек
+        k = k.ToLowerInvariant() switch
+        {
+            "spiders" => "PatternConstellations", // ближайший абстрактный аналог
+            "garden" => "PatternFlowers",
+            "halloween" => "PatternHalloween",
+            "clouds" => "PatternClouds",
+            "stars" => "PatternConstellations",
+            _ => k
+        };
+
+        if (Application.Current?.Resources.TryGetResource(k, Application.Current.ActualThemeVariant, out var res) == true
+            && res is IBrush brush)
+            return brush;
+
+        if (Application.Current?.Resources.TryGetResource(k, null, out res) == true && res is IBrush brush2)
+            return brush2;
+
+        return Brushes.Transparent;
+    }
+
     private string GetAccentHex()
     {
         if (Application.Current?.Resources.TryGetValue("AppAccent", out var value) == true &&
@@ -1131,9 +1619,9 @@ public partial class BoardCanvas : UserControl
         AddMenu(menu, Loc.T("ctx_new_image"),    () => _ = AddImageAsync(boardPoint));
         AddMenu(menu, Loc.T("type_image") + "…",  () => CreateCard("image", boardPoint, blankImage: true));
         AddMenu(menu, "——", null);
-        AddMenu(menu, Loc.T("ctx_new_frame"),    () => CreateCard("frame", boardPoint));
+        AddMenu(menu, Loc.T("ctx_new_frame"),    () => CreateCard("folder", boardPoint));
         AddMenu(menu, "——", null);
-        AddMenu(menu, Loc.T("menu_fit"),          FitToView);
+        AddMenu(menu, Loc.T("menu_fit"),          () => FitToView());
         AddMenu(menu, Loc.T("menu_zoom_100"),     ZoomReset);
         menu.Open(this);
     }
@@ -1162,12 +1650,27 @@ public partial class BoardCanvas : UserControl
             NotifySelectionChanged();
 
             var menu = new ContextMenu();
+            AddMenu(menu, Loc.T("folder_window_title"), () => OpenFolderWindow(vm.Model));
+            var create = new MenuItem { Header = Loc.T("m_add_card") };
+            void AddCreate(string label, string type)
+            {
+                var mi = new MenuItem { Header = label };
+                mi.Click += (_, _) => CreateCardInFolder(vm.Id, type);
+                create.Items.Add(mi);
+            }
+            AddCreate(Loc.T("ctx_new_note"), "note");
+            AddCreate(Loc.T("ctx_new_para"), "paragraph");
+            AddCreate(Loc.T("ctx_new_tome"), "tome");
+            AddCreate(Loc.T("tool_checklist"), "checklist");
+            AddCreate(Loc.T("ctx_new_link"), "link");
+            AddCreate(Loc.T("ctx_new_image"), "image");
+            menu.Items.Add(create);
             AddMenu(menu, vm.IsCollapsed ? Loc.T("frame_expand") : Loc.T("frame_collapse"), () =>
             {
                 vm.Model.Collapsed = !vm.IsCollapsed;
                 vm.Refresh();
                 if (control is FrameControl fc) fc.ApplyState();
-                UpdateCollapsedFrameVisibility();
+                RefreshFolderPreviews();
                 MarkChanged();
             });
             AddMenu(menu, Loc.T("frame_rename"), () => _ = RenameFrameAsync(vm.Model));
@@ -1207,15 +1710,9 @@ public partial class BoardCanvas : UserControl
         if (_clipboard.Count > 0)
             AddMenu(menu, Loc.T("ctx_paste"), () => PasteClipboard());
 
-        if (item.Type != "frame")
+        if (item.Type != "frame" && item.Type != "folder")
         {
-            var hidden = item.Hidden == true;
-            AddMenu(menu, hidden ? Loc.T("ctx_show") : Loc.T("ctx_hide"), () =>
-            {
-                item.Hidden = hidden ? null : true;
-                if (item.Hidden == true) _selected.Remove(item.Id);
-                RebuildCards(); UpdateLinks(); MarkChanged();
-            });
+            AddMenu(menu, Loc.T("ctx_hide"), () => MoveToInbox(item));
             var locked = item.Locked == true;
             AddMenu(menu, locked ? Loc.T("ctx_unlock") : Loc.T("ctx_lock"), () => { item.Locked = locked ? null : true; MarkChanged(); });
         }
@@ -1291,9 +1788,40 @@ public partial class BoardCanvas : UserControl
         if (item.Type == "note")
         {
             var win = new NoteWindow(item, _board.Statuses);
-            win.Saved += (_, __) => { item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); MarkChanged(); PendingItemsChanged?.Invoke(this, EventArgs.Empty); };
-            win.Closed += (_, __) => { item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); MarkChanged(); PendingItemsChanged?.Invoke(this, EventArgs.Empty); };
+            void OnSaved(object? _, EventArgs __)
+            {
+                item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                RefreshFolderPreviews();
+                MarkChanged();
+                PendingItemsChanged?.Invoke(this, EventArgs.Empty);
+                foreach (var fw in _openFolderWindows.Values) { try { fw.RefreshContents(); } catch { } }
+            }
+            win.Saved += (_, __) => OnSaved(win, EventArgs.Empty);
+            win.Closed += (_, __) => OnSaved(win, EventArgs.Empty);
             win.Show(owner);
+            return;
+        }
+
+        if (item.Type == "tome")
+        {
+            if (_appVm == null) return;
+            if (string.IsNullOrWhiteSpace(item.FilePath))
+            {
+                item.FilePath = _appVm.TomeService.Create(item.Id, item.Title ?? Loc.T("tome_default_title"), item.Content ?? "", item.TomeType ?? "markdown");
+            }
+            var win = new TomeWindow(_appVm, item.FilePath!);
+            win.Saved += (_, e) =>
+            {
+                item.Title = e.Title;
+                item.TomeType = string.IsNullOrWhiteSpace(e.TomeType) ? (item.TomeType ?? "markdown") : e.TomeType;
+                item.Preview = BuildTomePreview(e.Content, item.TomeType);
+                item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                RefreshFolderPreviews();
+                MarkChanged();
+                PendingItemsChanged?.Invoke(this, EventArgs.Empty);
+                foreach (var fw in _openFolderWindows.Values) { try { fw.RefreshContents(); } catch { } }
+            };
+            await win.ShowDialog(owner);
             return;
         }
 
@@ -1302,8 +1830,10 @@ public partial class BoardCanvas : UserControl
         if (ok == true)
         {
             item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            RefreshFolderPreviews();
             MarkChanged();
             PendingItemsChanged?.Invoke(this, EventArgs.Empty);
+            foreach (var fw in _openFolderWindows.Values) { try { fw.RefreshContents(); } catch { } }
         }
     }
 
@@ -1459,29 +1989,31 @@ public partial class BoardCanvas : UserControl
             _ => (240.0, 160.0),
         };
 
+        var isFolder = type == "frame" || type == "folder";
+        var actualType = type == "frame" ? "folder" : type;
         var item = new CardItem
         {
             Id = "i" + Guid.NewGuid().ToString("N")[..8],
-            Type = type,
+            Type = actualType,
             X = at.X - w / 2,
             Y = at.Y - h / 2,
             W = w,
             H = h,
-            Title = title ?? type switch
+            Title = title ?? actualType switch
             {
                 "note" => Loc.T("new_note_title"),
                 "paragraph" => Loc.T("new_paragraph_title"),
                 "tome" => Loc.T("new_tome_title"),
                 "link" => Loc.T("new_link_title"),
                 "image" => blankImage ? "" : Loc.T("type_image"),
-                "frame" => Loc.T("frame_default"),
+                "folder" => Loc.T("frame_default"),
                 _ => Loc.T("type_card"),
             },
-            Content = type == "note" ? Loc.T("note_default_content") : null,
-            Status = status ?? (type == "note" ? "todo" : null),
+            Content = actualType == "note" ? Loc.T("note_default_content") : null,
+            Status = status ?? (actualType == "note" ? "todo" : null),
             Deadline = deadline,
-            Url = type == "link" ? "https://example.com" : null,
-            Tag = type switch
+            Url = actualType == "link" ? "https://example.com" : null,
+            Tag = actualType switch
             {
                 "note" => Loc.T("tag_note"),
                 "paragraph" => Loc.T("tag_paragraph"),
@@ -1493,8 +2025,13 @@ public partial class BoardCanvas : UserControl
             Labels = new(),
         };
 
-        if (type == "frame")
-            item.SetFrameColor(new FrameColor { Background = "#1A4C8DFF", Border = "#4c8dff" });
+        if (isFolder)
+        {
+            // цвет папки адаптируется к теме (через VM/ресурсы), без жёсткого синего
+            item.SetFrameColor(null);
+            if (item.W < 280) item.W = 280;
+            if (item.H < 180) item.H = 180;
+        }
 
         if (pendingPlacement)
         {
@@ -1506,7 +2043,7 @@ public partial class BoardCanvas : UserControl
         }
 
         _board.Items.Add(item);
-        if (type == "frame") AddFrame(item);
+        if (isFolder) AddFrame(item);
         else AddCard(item);
 
         _selected.Clear();
@@ -1733,6 +2270,7 @@ public partial class BoardCanvas : UserControl
             frame.Title = dlg.NewName;
             var vm = _vms.FirstOrDefault(v => v.Id == frame.Id);
             vm?.Refresh();
+            RefreshFolderPreviews();
             MarkChanged();
         }
     }
@@ -1744,7 +2282,7 @@ public partial class BoardCanvas : UserControl
         if (_board == null) return;
         var owner = TopLevel.GetTopLevel(this) as Window;
 
-        if (model.Type == "frame")
+        if (model.Type == "folder" || model.Type == "frame")
         {
             if (owner != null)
             {
@@ -1753,7 +2291,7 @@ public partial class BoardCanvas : UserControl
                     Loc.T("frame_delete_confirm_msg"));
                 if (!res) return;
             }
-            DeleteItemSilent(model);
+            DeleteFolderAndRestoreContents(model);
             return;
         }
 
@@ -1764,6 +2302,35 @@ public partial class BoardCanvas : UserControl
             if (!res) return;
         }
         DeleteItemSilent(model);
+    }
+
+    private void DeleteFolderAndRestoreContents(CardItem folder)
+    {
+        if (_board == null) return;
+        var contents = _board.Items.Where(i => i.FolderId == folder.Id).ToList();
+        var baseX = folder.X + folder.W + 20;
+        var baseY = folder.Y + 30;
+        var idx = 0;
+        foreach (var it in contents)
+        {
+            it.FolderId = null;
+            it.X = baseX;
+            it.Y = baseY + idx * 30;
+            idx++;
+        }
+        DeleteItemSilent(folder);
+        // re-add restored items to canvas
+        foreach (var it in contents)
+        {
+            if (_controlsById.ContainsKey(it.Id)) continue;
+            AddCard(it);
+        }
+        _selected.Clear();
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+        UpdateLinks();
+        RefreshFolderPreviews();
+        MarkChanged();
     }
 
     private void DeleteItemSilent(CardItem model)
@@ -1784,6 +2351,7 @@ public partial class BoardCanvas : UserControl
         if (vm != null) _vms.Remove(vm);
 
         UpdateLinks();
+        RefreshFolderPreviews();
         NotifySelectionChanged();
         MarkChanged();
     }
@@ -1798,7 +2366,7 @@ public partial class BoardCanvas : UserControl
         clone.Y += 24;
         _board.Items.Add(clone);
 
-        if (clone.Type == "frame") AddFrame(clone);
+        if (clone.Type == "folder" || clone.Type == "frame") AddFrame(clone);
         else AddCard(clone);
 
         _selected.Clear();
@@ -1813,7 +2381,11 @@ public partial class BoardCanvas : UserControl
     {
         if (_board == null) return;
         _selected.Clear();
-        foreach (var item in _board.Items) _selected.Add(item.Id);
+        foreach (var item in _board.Items)
+        {
+            if (!string.IsNullOrWhiteSpace(item.FolderId)) continue;
+            _selected.Add(item.Id);
+        }
         UpdateSelectionVisual();
         NotifySelectionChanged();
     }
@@ -1888,7 +2460,7 @@ public partial class BoardCanvas : UserControl
         PasteClipboard();
     }
 
-    public void FitToView()
+    public void FitToView(double padding = 100)
     {
         if (_board == null) return;
 
@@ -1896,7 +2468,9 @@ public partial class BoardCanvas : UserControl
         if (bounds.Width < 100 || bounds.Height < 100)
             bounds = new Rect(0, 0, 1200, 700);
 
-        var items = _board.Items.Where(i => i.Type != "frame").ToList();
+        var items = _board.Items
+            .Where(i => string.IsNullOrWhiteSpace(i.FolderId))
+            .ToList();
         if (items.Count == 0)
         {
             _zoom = 1.0;
@@ -1907,14 +2481,15 @@ public partial class BoardCanvas : UserControl
 
         var minX = items.Min(i => i.X);
         var minY = items.Min(i => i.Y);
-        var maxX = items.Max(i => i.X + i.W);
-        var maxY = items.Max(i => i.Y + i.H);
-        var bw = Math.Max(200, maxX - minX);
-        var bh = Math.Max(200, maxY - minY);
+        var maxX = items.Max(i => i.X + (i.Type == "folder" || i.Type == "frame" ? i.W : i.W));
+        var maxY = items.Max(i => i.Y + (i.Type == "folder" || i.Type == "frame" ? (i.Collapsed == true ? 30 : (i.H > 30 ? i.H : 180)) : i.H));
+        var bw = Math.Max(120, maxX - minX);
+        var bh = Math.Max(120, maxY - minY);
 
-        var sx = (bounds.Width - 100) / bw;
-        var sy = (bounds.Height - 100) / bh;
-        _zoom = Math.Max(0.15, Math.Min(1, Math.Min(sx, sy)));
+        var pad = Math.Max(40, padding);
+        var sx = (bounds.Width - pad * 2) / bw;
+        var sy = (bounds.Height - pad * 2) / bh;
+        _zoom = Math.Max(0.15, Math.Min(1.5, Math.Min(sx, sy)));
 
         var cx = (bounds.Width - bw * _zoom) / 2 - minX * _zoom;
         var cy = (bounds.Height - bh * _zoom) / 2 - minY * _zoom;
@@ -1938,7 +2513,7 @@ public partial class BoardCanvas : UserControl
         {
             foreach (var vm in _vms)
             {
-                if (vm.IsFrame) continue;
+                if (vm.IsFolder) continue;
                 var text = string.Join(" ",
                         new[] { vm.Model.Title, vm.Model.Content, vm.Model.Url, vm.Model.Tag, vm.Model.Author }
                             .Where(s => !string.IsNullOrWhiteSpace(s)))
@@ -1976,7 +2551,7 @@ public partial class BoardCanvas : UserControl
     {
         foreach (var vm in _vms)
         {
-            if (vm.IsFrame) continue;
+            if (vm.IsFolder) continue;
             if (!IsSearchActive)
             {
                 vm.IsDimmed = false;
@@ -2015,7 +2590,7 @@ public partial class BoardCanvas : UserControl
     {
         if (_board == null) return;
 
-        var items = _board.Items.ToList();
+        var items = _board.Items.Where(i => string.IsNullOrWhiteSpace(i.FolderId)).ToList();
         if (items.Count == 0)
         {
             await new InfoDialog(Loc.T("export_png_title"), Loc.T("export_png_empty")).ShowDialog(owner);
@@ -2131,7 +2706,7 @@ public partial class BoardCanvas : UserControl
         var authors = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var vm in _vms)
         {
-            if (vm.IsFrame) continue;
+            if (vm.IsFolder) continue;
             if (!string.IsNullOrWhiteSpace(vm.Model.Tag)) tags.Add(vm.Model.Tag!);
             if (!string.IsNullOrWhiteSpace(vm.Model.Author)) authors.Add(vm.Model.Author!);
         }
@@ -2146,7 +2721,7 @@ public partial class BoardCanvas : UserControl
 
         foreach (var vm in _vms)
         {
-            if (vm.IsFrame) continue;
+            if (vm.IsFolder) continue;
             total++;
             var passes = !IsFilterActive || ItemPassesFilter(vm.Model);
             vm.IsFilteredOut = !passes;

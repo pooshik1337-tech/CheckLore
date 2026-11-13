@@ -7,6 +7,8 @@
         Background="{DynamicResource AppBoardBg}"
         ClipToBounds="True">
 
+    <Border Name="PatternLayer" Background="Transparent" IsHitTestVisible="False"/>
+
     <!-- Бесконечный холст: фиксированного размера доски больше нет -->
     <Border Name="BoardSurface"
             Background="Transparent"

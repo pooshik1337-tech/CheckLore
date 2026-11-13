@@ -96,6 +96,26 @@
                       <ComboBoxItem Content="{loc:Tr set_welcome_last}" Tag="last"/>
                     </ComboBox>
                   </Grid>
+
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="{loc:Tr set_board_bg}" Classes="field-label"/>
+                      <TextBlock Text="{loc:Tr set_board_bg_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" x:Name="BoardBgBox" Classes="field-input" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="{loc:Tr board_bg_none}" Tag="none"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_dots}" Tag="PatternDotGrid"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_contour}" Tag="PatternContour"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_web}" Tag="PatternAbstractWeb"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_waves}" Tag="PatternWaves"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_circuit}" Tag="PatternCircuit"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_flowers}" Tag="PatternFlowers"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_clouds}" Tag="PatternClouds"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_halloween}" Tag="PatternHalloween"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_memphis}" Tag="PatternMemphis"/>
+                      <ComboBoxItem Content="{loc:Tr board_bg_constellations}" Tag="PatternConstellations"/>
+                    </ComboBox>
+                  </Grid>
                 </StackPanel>
               </Border>
             </StackPanel>

@@ -9,6 +9,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://CheckLore.App/Styles/GlassResources.axaml"/>
         <ResourceInclude Source="avares://CheckLore.App/Styles/Icons.axaml"/>
+        <ResourceInclude Source="avares://CheckLore.App/Assets/BackgroundPatterns.axaml"/>
       </ResourceDictionary.MergedDictionaries>
       <!-- Базовые цвета темы (значения по умолчанию — тёмная тема).
            ThemeService перезаписывает их при запуске и при смене темы. -->

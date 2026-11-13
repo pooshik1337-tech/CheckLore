@@ -886,10 +886,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        var total = board.Items.Count(i => i.Type != "frame");
-        var frameCount = board.Items.Count(i => i.Type == "frame");
+        var total = board.Items.Count(i => i.Type != "frame" && i.Type != "folder");
+        var frameCount = board.Items.Count(i => i.Type == "frame" || i.Type == "folder");
         var byType = board.Items
-            .Where(i => i.Type != "frame")
+            .Where(i => i.Type != "frame" && i.Type != "folder")
             .GroupBy(i => i.Type)
             .Select(g => $"  {TypeName(g.Key)}: {g.Count()}");
         var byStatus = board.Items
@@ -1179,7 +1179,7 @@ public partial class MainWindow : Window
             PropsContent.Children.Add(replace);
         }
 
-        if (item.Type == "frame")
+        if (item.Type == "frame" || item.Type == "folder")
         {
             var collapsed = new CheckBox
             {
@@ -1196,6 +1196,9 @@ public partial class MainWindow : Window
                 canvas.MarkChanged();
             };
             PropsContent.Children.Add(collapsed);
+
+            var open = MakeAction(Loc.T("folder_window_title"), () => canvas.OpenFolderWindow(item), false);
+            PropsContent.Children.Add(open);
         }
 
         if (item.Type is "note" or "paragraph" or "tome" or "link" or "image")
@@ -1278,16 +1281,27 @@ public partial class MainWindow : Window
         var hidden = new CheckBox
         {
             Content = Loc.T("props_hide"),
-            IsChecked = item.Hidden == true,
+            IsChecked = item.Hidden == true || item.PendingPlacement == true,
             Foreground = ResBrush("AppText", Colors.Gainsboro),
             FontSize = 11,
         };
         hidden.IsCheckedChanged += (_, _) =>
         {
             if (_propsBuilding) return;
-            item.Hidden = hidden.IsChecked == true;
-            canvas.RefreshItem(item);
-            canvas.MarkChanged();
+            if (hidden.IsChecked == true)
+            {
+                canvas.MoveToInbox(item);
+                UpdatePropsPanel();
+                RefreshInboxUi();
+            }
+            else
+            {
+                item.Hidden = null;
+                item.PendingPlacement = null;
+                canvas.RefreshItem(item);
+                canvas.MarkChanged();
+                UpdatePropsPanel();
+            }
         };
         var locked = new CheckBox
         {
@@ -1438,7 +1452,7 @@ public partial class MainWindow : Window
         "tome" => Loc.T("type_tome"),
         "link" => Loc.T("type_link"),
         "image" => Loc.T("type_image"),
-        "frame" => Loc.T("type_frame"),
+        "frame" or "folder" => Loc.T("type_frame"),
         "checklist" => Loc.T("type_checklist"),
         _ => Loc.T("type_card"),
     };
@@ -1485,6 +1499,7 @@ public partial class MainWindow : Window
         vm.ApplySettings(dlg.ResultSettings);
         CheckLore.App.Views.CardControl.GlowEnabled = dlg.ResultSettings.CardGlow;
         CheckLore.App.Views.CardControl.GlowGradientEnabled = dlg.ResultSettings.CardGlowGradient;
+        FindCanvas()?.ApplyBoardBackground(dlg.ResultSettings.BoardBackground);
         FindCanvas()?.RefreshVisuals();
         ThemeService.Apply(dlg.ResultSettings.Theme, dlg.ResultSettings.GlassOpacity);
         ThemeService.ApplyFontSize(dlg.ResultSettings.UiFontSize);

@@ -60,7 +60,8 @@ public sealed class LinksLayer : Control
             var from = _items.FirstOrDefault(i => i.Id == link.From);
             var to   = _items.FirstOrDefault(i => i.Id == link.To);
             if (from == null || to == null) continue;
-            if (from.Type == "frame" || to.Type == "frame") continue;
+            if (from.Type == "frame" || from.Type == "folder" || to.Type == "frame" || to.Type == "folder") continue;
+            if (!string.IsNullOrWhiteSpace(from.FolderId) || !string.IsNullOrWhiteSpace(to.FolderId)) continue;
 
             var pa = EdgePoint(from, to);
             var pb = EdgePoint(to, from);

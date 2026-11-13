@@ -37,11 +37,15 @@ public sealed class CardItem
     [JsonPropertyName("hidden")]     public bool? Hidden { get; set; }
     [JsonPropertyName("locked")]     public bool? Locked { get; set; }
     [JsonPropertyName("pendingPlacement")] public bool? PendingPlacement { get; set; }
+    [JsonPropertyName("folderId")]   public string? FolderId { get; set; }
     [JsonPropertyName("createdAt")]  public long? CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")]  public long? UpdatedAt { get; set; }
 
     [JsonIgnore]
-    public bool IsFrame => Type == "frame";
+    public bool IsFrame => Type == "frame" || Type == "folder";
+
+    [JsonIgnore]
+    public bool IsFolder => Type == "frame" || Type == "folder";
 
     [JsonIgnore]
     public string? SimpleColorHex =>

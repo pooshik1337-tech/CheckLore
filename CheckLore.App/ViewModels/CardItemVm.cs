@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CheckLore.App.Services;
@@ -14,6 +15,21 @@ namespace CheckLore.App.ViewModels;
 public sealed record ChecklistPreviewItem(bool Done, bool Star, string Text)
 {
     public bool NotDone => !Done;
+}
+
+public sealed record FolderPreviewEntry(string Title, string Type, string? TomeType = null, string? Status = null)
+{
+    public string IconData => Type switch
+    {
+        "note" => "M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 1.5V8h4.5 M8 13h8 M8 17h6",
+        "paragraph" => "M4 6h16 M4 10h16 M4 14h12 M4 18h8",
+        "tome" => (TomeType ?? "").ToLowerInvariant() == "checklist"
+            ? "M9 11l2 2 4-4 M7 4h8l4 4v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M7 16h10"
+            : "M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z",
+        "link" => "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
+        "image" => "M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5Zm4 4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm12 7-4-4-7 7 M20 15l-2-2-3 3",
+        _ => "M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"
+    };
 }
 
 public partial class CardItemVm : ObservableObject
@@ -59,7 +75,8 @@ public partial class CardItemVm : ObservableObject
     public bool IsTome => Model.Type == "tome";
     public bool IsLink => Model.Type == "link";
     public bool IsImage => Model.Type == "image";
-    public bool IsFrame => Model.Type == "frame";
+    public bool IsFrame => Model.Type == "frame" || Model.Type == "folder";
+    public bool IsFolder => Model.Type == "frame" || Model.Type == "folder";
 
     public string Title => Model.Title ?? Model.Type switch
     {
@@ -68,7 +85,7 @@ public partial class CardItemVm : ObservableObject
         "tome" => Loc.T("type_tome"),
         "link" => Loc.T("type_link"),
         "image" => "",
-        "frame" => Loc.T("frame_default"),
+        "frame" or "folder" => Loc.T("frame_default"),
         _ => Loc.T("type_card"),
     };
 
@@ -166,8 +183,22 @@ public partial class CardItemVm : ObservableObject
     public bool IsLocked => Model.Locked == true;
     private bool _hiddenByFrame;
     public bool IsHiddenByCollapsedFrame { get => _hiddenByFrame; set { if (_hiddenByFrame != value) { _hiddenByFrame = value; OnPropertyChanged(nameof(IsVisibleOnBoard)); } } }
-    public bool IsVisibleOnBoard => Model.Hidden != true && !_hiddenByFrame;
+    public bool IsVisibleOnBoard => Model.Hidden != true && !_hiddenByFrame && string.IsNullOrWhiteSpace(Model.FolderId);
     public bool ShowStatusBadge => IsNote && HasStatus;
+
+    public IReadOnlyList<FolderPreviewEntry> FolderPreviewLines { get; private set; } = Array.Empty<FolderPreviewEntry>();
+    public int FolderItemCount { get; private set; }
+    public bool HasFolderPreview => IsFolder && FolderPreviewLines.Count > 0;
+    public string FolderCountText => FolderItemCount.ToString();
+    public void SetFolderPreview(IEnumerable<FolderPreviewEntry> lines, int count)
+    {
+        FolderPreviewLines = lines.Take(5).ToList();
+        FolderItemCount = count;
+        OnPropertyChanged(nameof(FolderPreviewLines));
+        OnPropertyChanged(nameof(FolderItemCount));
+        OnPropertyChanged(nameof(HasFolderPreview));
+        OnPropertyChanged(nameof(FolderCountText));
+    }
 
     // ---------- поиск / фильтры ----------
 
@@ -279,16 +310,48 @@ public partial class CardItemVm : ObservableObject
 
     // ---------- рамки ----------
 
-    public IBrush FrameBorderBrush => CssColor.Brush(Model.FrameColorObj?.Border, "#4c8dff");
+    public IBrush FrameBorderBrush
+    {
+        get
+        {
+            if (IsFolder)
+            {
+                if (Application.Current?.Resources.TryGetValue("AppTextDim", out var v) == true && v is IBrush b) return b;
+                if (Application.Current?.Resources.TryGetValue("AppBorder", out var v2) == true && v2 is IBrush b2) return b2;
+                return new SolidColorBrush(Color.Parse("#808080"));
+            }
+            return CssColor.Brush(Model.FrameColorObj?.Border, "#4c8dff");
+        }
+    }
 
-    public IBrush FrameBackground =>
-        CssColor.Brush(Model.FrameColorObj?.Background, "#154c8dff");
+    public IBrush FrameBackground
+    {
+        get
+        {
+            if (IsFolder)
+            {
+                if (Application.Current?.Resources.TryGetValue("AppPanel", out var v) == true && v is IBrush b) return b;
+                return new SolidColorBrush(Color.Parse("#2a2a2a"));
+            }
+            return CssColor.Brush(Model.FrameColorObj?.Background, "#154c8dff");
+        }
+    }
 
-    public IBrush FrameHeaderBrush =>
-        new SolidColorBrush(Color.FromArgb(0x1F, 0x4c, 0x8d, 0xff));
+    public IBrush FrameHeaderBrush
+    {
+        get
+        {
+            if (IsFolder)
+            {
+                if (Application.Current?.Resources.TryGetValue("AppPanel2", out var v) == true && v is IBrush b) return b;
+                return new SolidColorBrush(Color.Parse("#333333"));
+            }
+            return new SolidColorBrush(Color.FromArgb(0x1F, 0x4c, 0x8d, 0xff));
+        }
+    }
 
     public bool IsCollapsed => Model.Collapsed == true;
-    public double FrameHeight => IsCollapsed ? 28 : H;
+    public double FrameHeight => IsCollapsed ? 30 : H;
 
     // ---------- размеры ----------
 
@@ -345,6 +408,7 @@ public partial class CardItemVm : ObservableObject
         OnPropertyChanged(nameof(FrameHeaderBrush));
         OnPropertyChanged(nameof(IsCollapsed));
         OnPropertyChanged(nameof(FrameHeight));
+        OnPropertyChanged(nameof(IsFolder));
         ReloadChecklistPreview();
         OnPropertyChanged(nameof(TomeType));
         OnPropertyChanged(nameof(IsChecklistTome));
@@ -355,6 +419,10 @@ public partial class CardItemVm : ObservableObject
         OnPropertyChanged(nameof(ChecklistPreviewItems));
         OnPropertyChanged(nameof(HasChecklistPreview));
         OnPropertyChanged(nameof(ShowTomeTextPreview));
+        OnPropertyChanged(nameof(FolderPreviewLines));
+        OnPropertyChanged(nameof(FolderItemCount));
+        OnPropertyChanged(nameof(HasFolderPreview));
+        OnPropertyChanged(nameof(FolderCountText));
         ReloadImage();
         SyncSize();
     }

@@ -58,6 +58,9 @@ public partial class SettingsWindow : Window
         if (calMonth != null) calMonth.Value = Math.Clamp(ResultSettings.CalendarCardHeightMonth <= 0 ? 22 : ResultSettings.CalendarCardHeightMonth, 16, 80);
         if (calWeek != null) calWeek.Value = Math.Clamp(ResultSettings.CalendarCardHeightWeek <= 0 ? 34 : ResultSettings.CalendarCardHeightWeek, 16, 120);
 
+        var boardBgBox = this.FindControl<ComboBox>("BoardBgBox");
+        if (boardBgBox != null) SelectByTag(boardBgBox, ResultSettings.BoardBackground ?? "none");
+
         _linkColor = string.IsNullOrWhiteSpace(ResultSettings.LinkColor) ? "#4c8dff" : ResultSettings.LinkColor;
         var picker = this.FindControl<ColorPicker>("LinkColorPicker");
         if (picker != null)
@@ -177,6 +180,9 @@ public partial class SettingsWindow : Window
         if (calPreview != null) ResultSettings.CalendarShowPreview = calPreview.IsChecked == true;
         if (calMonth != null) ResultSettings.CalendarCardHeightMonth = (int)(calMonth.Value ?? 22);
         if (calWeek != null) ResultSettings.CalendarCardHeightWeek = (int)(calWeek.Value ?? 34);
+
+        var boardBgBox = this.FindControl<ComboBox>("BoardBgBox");
+        if (boardBgBox?.SelectedItem is ComboBoxItem bgb && bgb.Tag is string bgbTag) ResultSettings.BoardBackground = bgbTag;
 
         if (closeActionBox.SelectedItem is ComboBoxItem ca && ca.Tag is string caTag) ResultSettings.CloseAction = caTag;
         if (autostartBox.SelectedItem is ComboBoxItem asb && asb.Tag is string asTag) ResultSettings.AutostartMode = asTag;
