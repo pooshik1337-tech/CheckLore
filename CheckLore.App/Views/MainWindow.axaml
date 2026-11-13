@@ -421,41 +421,33 @@
         </Grid>
       </Border>
 
-      <!-- Экран приветствия — Вариант 2: Bento / Workspace -->
+      <!-- Экран приветствия — Вариант 3: Editorial Minimal -->
       <Grid Grid.ColumnSpan="3" IsVisible="{Binding IsWelcomeVisible}" ZIndex="100" ClipToBounds="True">
         <Border Background="{DynamicResource AppBg}"/>
 
-        <!-- Фон: точечная сетка -->
-        <Border Opacity="0.045" IsHitTestVisible="False">
-          <Border.Background>
-            <VisualBrush TileMode="Tile" SourceRect="0,0,28,28" DestinationRect="0,0,28,28" Stretch="None">
-              <VisualBrush.Visual>
-                <Canvas Width="28" Height="28">
-                  <Ellipse Width="2" Height="2" Fill="{DynamicResource AppText}" Canvas.Left="13" Canvas.Top="13"/>
-                </Canvas>
-              </VisualBrush.Visual>
-            </VisualBrush>
-          </Border.Background>
-        </Border>
-
-        <!-- Виньетка -->
+        <!-- Фон: очень мягкий фокус -->
         <Border IsHitTestVisible="False">
           <Border.Background>
-            <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="0.9" RadiusY="0.9">
-              <GradientStop Color="#00000000" Offset="0.35"/>
-              <GradientStop Color="#26000000" Offset="1"/>
+            <RadialGradientBrush Center="45%,45%" GradientOrigin="45%,45%" RadiusX="0.9" RadiusY="0.9">
+              <GradientStop Color="#0CFFFFFF" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="0.45"/>
+              <GradientStop Color="#12000000" Offset="1"/>
             </RadialGradientBrush>
           </Border.Background>
         </Border>
 
-        <!-- Bento layout -->
-        <Grid ColumnDefinitions="1.1*,0.9*" Width="780" MaxWidth="780"
-              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+        <!-- Фоновая монограмма -->
+        <TextBlock Text="◇" FontSize="420" Foreground="{DynamicResource AppText}" Opacity="0.035"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Margin="180,-40,0,0" IsHitTestVisible="False"/>
+
+        <!-- Контент -->
+        <Grid Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
           <Grid.Styles>
             <Style Selector="Grid">
               <Style.Animations>
                 <Animation Duration="0:0:0.45" IterationCount="1" FillMode="Forward" Easing="CubicEaseOut">
-                  <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="14"/></KeyFrame>
+                  <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="12"/></KeyFrame>
                   <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
                 </Animation>
               </Style.Animations>
@@ -463,71 +455,33 @@
           </Grid.Styles>
           <Grid.RenderTransform><TranslateTransform Y="0"/></Grid.RenderTransform>
 
-          <!-- Левая колонка: hero -->
-          <StackPanel Grid.Column="0" Spacing="0" VerticalAlignment="Center" Margin="0,0,28,0">
-            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,14">
-              <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource AppPanel}" BorderBrush="#2AFFFFFF" BorderThickness="1">
-                <TextBlock Text="◇" FontSize="22" Foreground="{DynamicResource AppAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-              <TextBlock Text="CheckLore" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AppText}" VerticalAlignment="Center"/>
+          <StackPanel Spacing="0">
+            <TextBlock Text="◇  CHECKLORE" FontSize="13" FontWeight="SemiBold"
+                       Foreground="{DynamicResource AppAccent}" Opacity="0.9" Margin="0,0,0,18"/>
+            <TextBlock Text="CheckLore" FontSize="48" FontWeight="SemiBold"
+                       Foreground="{DynamicResource AppText}" Margin="-2,0,0,0"/>
+            <TextBlock Text="{loc:Tr welcome_sub}" FontSize="16"
+                       Foreground="{DynamicResource AppTextDim}" TextWrapping="Wrap"
+                       Margin="0,10,0,0" LineHeight="24" Opacity="0.9"/>
+
+            <Border Height="1" Width="56" Background="{DynamicResource AppAccent}" Opacity="0.8"
+                    HorizontalAlignment="Left" Margin="0,28,0,26"/>
+
+            <StackPanel Spacing="10">
+              <Button Classes="welcome-btn primary welcome-editorial-primary" Content="{loc:Tr btn_create_board}"
+                      Click="OnCreateBoardClick" HorizontalAlignment="Stretch"/>
+              <Button Classes="welcome-editorial-ghost" Content="{loc:Tr btn_browse_boards}"
+                      Click="OnBrowseBoardsClick" HorizontalAlignment="Left"/>
+              <Button Classes="welcome-editorial-ghost" Content="{loc:Tr btn_resume_last}"
+                      Click="OnResumeLastClick" HorizontalAlignment="Left"/>
             </StackPanel>
-            <TextBlock Text="{loc:Tr welcome_sub}" FontSize="28" FontWeight="SemiBold"
-                       Foreground="{DynamicResource AppText}" TextWrapping="Wrap" LineHeight="36"/>
-            <TextBlock Text="Доски, тома и связи — в одном рабочем пространстве."
-                       FontSize="{DynamicResource AppUiFontSize}" Foreground="{DynamicResource AppTextDim}"
-                       TextWrapping="Wrap" Margin="0,10,0,28" Opacity="0.9"/>
-            <Button Classes="welcome-btn primary welcome-bento-primary" Content="{loc:Tr btn_create_board}"
-                    Click="OnCreateBoardClick" HorizontalAlignment="Left" Width="240"/>
-          </StackPanel>
-
-          <!-- Правая колонка: bento tiles -->
-          <StackPanel Grid.Column="1" Spacing="12" VerticalAlignment="Center">
-            <Button Classes="welcome-bento-tile" Click="OnBrowseBoardsClick" HorizontalAlignment="Stretch">
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                <Border Width="40" Height="40" CornerRadius="10" Background="#18FFFFFF" VerticalAlignment="Center">
-                  <Path Data="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"
-                        Stroke="{DynamicResource AppAccent}" StrokeThickness="1.8" Fill="Transparent"
-                        Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="{loc:Tr btn_browse_boards}" FontSize="{DynamicResource AppUiFontSizeL}" FontWeight="SemiBold" Foreground="{DynamicResource AppText}"/>
-                  <TextBlock Text="Открыть список досок" FontSize="{DynamicResource AppUiFontSizeS}" Foreground="{DynamicResource AppTextDim}"/>
-                </StackPanel>
-              </Grid>
-            </Button>
-
-            <Button Classes="welcome-bento-tile" Click="OnResumeLastClick" HorizontalAlignment="Stretch">
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                <Border Width="40" Height="40" CornerRadius="10" Background="#18FFFFFF" VerticalAlignment="Center">
-                  <Path Data="M12 5v14 M5 12h14 M12 5a7 7 0 1 1 0 14a7 7 0 0 1 0-14Z"
-                        Stroke="{DynamicResource AppAccent}" StrokeThickness="1.8" StrokeLineCap="Round" Fill="Transparent"
-                        Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="{loc:Tr btn_resume_last}" FontSize="{DynamicResource AppUiFontSizeL}" FontWeight="SemiBold" Foreground="{DynamicResource AppText}"/>
-                  <TextBlock Text="Вернуться к последней доске" FontSize="{DynamicResource AppUiFontSizeS}" Foreground="{DynamicResource AppTextDim}"/>
-                </StackPanel>
-              </Grid>
-            </Button>
-
-            <Border Classes="welcome-bento-tile" IsHitTestVisible="False" Opacity="0.7">
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                <Border Width="40" Height="40" CornerRadius="10" Background="#10FFFFFF" VerticalAlignment="Center">
-                  <TextBlock Text="◇" FontSize="18" Foreground="{DynamicResource AppTextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="Рабочее пространство" FontSize="{DynamicResource AppUiFontSizeL}" FontWeight="SemiBold" Foreground="{DynamicResource AppText}"/>
-                  <TextBlock Text="Заметки, чек-листы, канбан, календарь" FontSize="{DynamicResource AppUiFontSizeS}" Foreground="{DynamicResource AppTextDim}"/>
-                </StackPanel>
-              </Grid>
-            </Border>
           </StackPanel>
         </Grid>
 
-        <!-- Язык — внизу слева -->
-        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="24,0,0,18">
+        <!-- Язык — правый нижний угол -->
+        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,20">
           <Button Classes="welcome-lang-link" Content="RU" Click="OnRussianClick"/>
-          <TextBlock Text="|" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center" Opacity="0.4"/>
+          <TextBlock Text="|" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center" Opacity="0.35"/>
           <Button Classes="welcome-lang-link" Content="EN" Click="OnEnglishClick"/>
         </StackPanel>
       </Grid>
