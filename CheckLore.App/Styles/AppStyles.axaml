@@ -65,48 +65,36 @@
     <Setter Property="Background" Value="Transparent"/>
   </Style>
 
-  <!-- Constellation / Canvas -->
-  <Style Selector="Border.welcome-canvas-card">
-    <Setter Property="Background" Value="{DynamicResource AppPanel}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
+  <!-- Aurora: стеклянная карточка действий -->
+  <Style Selector="Border.welcome-aurora-card">
+    <Setter Property="Background" Value="#12FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#38FFFFFF"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="10"/>
-    <Setter Property="Padding" Value="26,22"/>
-    <Setter Property="BoxShadow" Value="0 8 24 0 #30000000"/>
+    <Setter Property="CornerRadius" Value="20"/>
+    <Setter Property="Padding" Value="22"/>
+    <Setter Property="BoxShadow" Value="0 18 40 0 #30000000"/>
   </Style>
 
-  <Style Selector="Button.welcome-canvas-primary">
-    <Setter Property="Height" Value="40"/>
-    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
+  <Style Selector="Button.welcome-aurora-primary">
+    <Setter Property="Height" Value="44"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeL}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="CornerRadius" Value="7"/>
-    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
-    <Setter Property="Foreground" Value="White"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="HorizontalAlignment" Value="Stretch"/>
-    <Setter Property="HorizontalContentAlignment" Value="Center"/>
-  </Style>
-  <Style Selector="Button.welcome-canvas-primary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
-  </Style>
-  <Style Selector="Button.welcome-canvas-primary:pointerover">
-    <Setter Property="Opacity" Value="0.92"/>
+    <Setter Property="CornerRadius" Value="10"/>
   </Style>
 
-  <Style Selector="Button.welcome-canvas-secondary">
-    <Setter Property="Height" Value="38"/>
+  <Style Selector="Button.welcome-aurora-ghost">
+    <Setter Property="Height" Value="42"/>
     <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
-    <Setter Property="CornerRadius" Value="7"/>
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderSoft}"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="HorizontalAlignment" Value="Stretch"/>
-    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="CornerRadius" Value="10"/>
   </Style>
-  <Style Selector="Button.welcome-canvas-secondary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
+
+  <Style Selector="Border.welcome-lang-pill">
+    <Setter Property="Background" Value="#14FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="14"/>
+    <Setter Property="Padding" Value="8,4"/>
   </Style>
 
   <!-- Кнопки welcome: базовая геометрия -->
