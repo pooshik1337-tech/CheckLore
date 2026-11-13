@@ -65,29 +65,57 @@
     <Setter Property="Background" Value="Transparent"/>
   </Style>
 
-  <!-- Editorial: кнопки -->
-  <Style Selector="Button.welcome-editorial-primary">
-    <Setter Property="Height" Value="44"/>
-    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeL}"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="CornerRadius" Value="8"/>
+  <!-- Liquid Glass Dock -->
+  <Style Selector="Border.welcome-glass-dock">
+    <Setter Property="Background" Value="#16FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#35FFFFFF"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="26"/>
+    <Setter Property="Padding" Value="22"/>
+    <Setter Property="BoxShadow" Value="0 20 50 0 #38000000"/>
   </Style>
 
-  <Style Selector="Button.welcome-editorial-ghost">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
+  <Style Selector="Button.welcome-dock-primary">
+    <Setter Property="Height" Value="46"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppUiFontSizeL}"/>
+    <Setter Property="CornerRadius" Value="14"/>
+    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="16,0"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  </Style>
+  <Style Selector="Button.welcome-dock-primary:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+  </Style>
+  <Style Selector="Button.welcome-dock-primary:pointerover">
+    <Setter Property="Opacity" Value="0.92"/>
+  </Style>
+
+  <Style Selector="Button.welcome-dock-row">
+    <Setter Property="Height" Value="48"/>
     <Setter Property="FontSize" Value="{DynamicResource AppUiFontSize}"/>
-    <Setter Property="Padding" Value="0,6"/>
-    <Setter Property="HorizontalContentAlignment" Value="Left"/>
-    <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="CornerRadius" Value="14"/>
+    <Setter Property="Background" Value="#10FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="12,0"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
   </Style>
-  <Style Selector="Button.welcome-editorial-ghost:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="Transparent"/>
+  <Style Selector="Button.welcome-dock-row:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1EFFFFFF"/>
   </Style>
-  <Style Selector="Button.welcome-editorial-ghost:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+  <Style Selector="Button.welcome-dock-row:pointerover">
+    <Setter Property="BorderBrush" Value="#40FFFFFF"/>
+  </Style>
+
+  <Style Selector="Border.welcome-lang-pill">
+    <Setter Property="Background" Value="#14FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="14"/>
+    <Setter Property="Padding" Value="8,4"/>
   </Style>
 
   <!-- Кнопки welcome: базовая геометрия -->
