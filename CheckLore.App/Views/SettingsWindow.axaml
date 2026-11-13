@@ -140,6 +140,33 @@
                   </Grid>
                 </StackPanel>
               </Border>
+
+              <Border Classes="settings-section">
+                <StackPanel Spacing="12">
+                  <TextBlock Text="{loc:Tr set_calendar_section}" Classes="section-title"/>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="{loc:Tr set_cal_preview}" Classes="field-label"/>
+                      <TextBlock Text="{loc:Tr set_cal_preview_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" x:Name="CalPreviewBox" VerticalAlignment="Center"/>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="{loc:Tr set_cal_height_month}" Classes="field-label"/>
+                      <TextBlock Text="{loc:Tr set_cal_height_month_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <NumericUpDown Grid.Column="1" x:Name="CalHeightMonthBox" Minimum="16" Maximum="80" Increment="2" FormatString="0" HorizontalAlignment="Stretch"/>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="{loc:Tr set_cal_height_week}" Classes="field-label"/>
+                      <TextBlock Text="{loc:Tr set_cal_height_week_desc}" FontSize="12" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <NumericUpDown Grid.Column="1" x:Name="CalHeightWeekBox" Minimum="16" Maximum="120" Increment="2" FormatString="0" HorizontalAlignment="Stretch"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
             </StackPanel>
 
             <!-- ТОМА -->

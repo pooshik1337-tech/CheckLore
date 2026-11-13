@@ -22,6 +22,9 @@ public sealed class AppSettings
     [JsonPropertyName("editorFontFamily")]      public string EditorFontFamily { get; set; } = "Segoe UI";
     [JsonPropertyName("editorFontSize")]        public int EditorFontSize { get; set; } = 16;
     [JsonPropertyName("glassOpacity")]          public int GlassOpacity { get; set; } = 72; // 0-100, прозрачность стекла
+    [JsonPropertyName("calendarShowPreview")]   public bool CalendarShowPreview { get; set; } = true;
+    [JsonPropertyName("calendarCardHeightMonth")] public int CalendarCardHeightMonth { get; set; } = 22;
+    [JsonPropertyName("calendarCardHeightWeek")]  public int CalendarCardHeightWeek { get; set; } = 34;
     [JsonPropertyName("ai")]                    public AiSettings Ai { get; set; } = new();
 
     public AppSettings Clone()

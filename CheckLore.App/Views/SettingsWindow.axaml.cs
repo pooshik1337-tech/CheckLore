@@ -51,6 +51,13 @@ public partial class SettingsWindow : Window
             glassSlider.PropertyChanged += (_, e) => { if (e.Property.Name == "Value") UpdateGlassOpacityLabel(); };
         }
 
+        var calPreview = this.FindControl<CheckBox>("CalPreviewBox");
+        var calMonth = this.FindControl<NumericUpDown>("CalHeightMonthBox");
+        var calWeek = this.FindControl<NumericUpDown>("CalHeightWeekBox");
+        if (calPreview != null) calPreview.IsChecked = ResultSettings.CalendarShowPreview;
+        if (calMonth != null) calMonth.Value = Math.Clamp(ResultSettings.CalendarCardHeightMonth <= 0 ? 22 : ResultSettings.CalendarCardHeightMonth, 16, 80);
+        if (calWeek != null) calWeek.Value = Math.Clamp(ResultSettings.CalendarCardHeightWeek <= 0 ? 34 : ResultSettings.CalendarCardHeightWeek, 16, 120);
+
         _linkColor = string.IsNullOrWhiteSpace(ResultSettings.LinkColor) ? "#4c8dff" : ResultSettings.LinkColor;
         var picker = this.FindControl<ColorPicker>("LinkColorPicker");
         if (picker != null)
@@ -163,6 +170,13 @@ public partial class SettingsWindow : Window
         var glassSlider = this.FindControl<Slider>("GlassOpacitySlider");
         if (glassSlider != null) ResultSettings.GlassOpacity = (int)Math.Round(glassSlider.Value);
         ResultSettings.LinkColor = _linkColor;
+
+        var calPreview = this.FindControl<CheckBox>("CalPreviewBox");
+        var calMonth = this.FindControl<NumericUpDown>("CalHeightMonthBox");
+        var calWeek = this.FindControl<NumericUpDown>("CalHeightWeekBox");
+        if (calPreview != null) ResultSettings.CalendarShowPreview = calPreview.IsChecked == true;
+        if (calMonth != null) ResultSettings.CalendarCardHeightMonth = (int)(calMonth.Value ?? 22);
+        if (calWeek != null) ResultSettings.CalendarCardHeightWeek = (int)(calWeek.Value ?? 34);
 
         if (closeActionBox.SelectedItem is ComboBoxItem ca && ca.Tag is string caTag) ResultSettings.CloseAction = caTag;
         if (autostartBox.SelectedItem is ComboBoxItem asb && asb.Tag is string asTag) ResultSettings.AutostartMode = asTag;

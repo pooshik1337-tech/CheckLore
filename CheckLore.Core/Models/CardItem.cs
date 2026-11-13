@@ -36,6 +36,7 @@ public sealed class CardItem
     [JsonPropertyName("autoSize")]   public bool? AutoSize { get; set; }
     [JsonPropertyName("hidden")]     public bool? Hidden { get; set; }
     [JsonPropertyName("locked")]     public bool? Locked { get; set; }
+    [JsonPropertyName("pendingPlacement")] public bool? PendingPlacement { get; set; }
     [JsonPropertyName("createdAt")]  public long? CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")]  public long? UpdatedAt { get; set; }
 

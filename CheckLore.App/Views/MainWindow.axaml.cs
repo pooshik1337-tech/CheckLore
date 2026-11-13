@@ -106,6 +106,7 @@ public partial class MainWindow : Window
 
         UpdateHistoryButtons();
         UpdatePropsPanel();
+        Opened += (_, _) => { WireCanvasEvents(); RefreshInboxUi(); };
     }
 
     private void WireCanvasEvents()
@@ -115,15 +116,187 @@ public partial class MainWindow : Window
         canvas.HistoryChanged += (_, _) => UpdateHistoryButtons();
         canvas.SearchChanged += (_, _) => UpdateSearchUi();
         canvas.FiltersChanged += (_, _) => UpdateFilterUi();
+        canvas.PendingItemsChanged += (_, _) => Dispatcher.UIThread.Post(RefreshInboxUi);
         canvas.BoardChanged += (_, _) =>
         {
             RefreshFilterDropdowns(preserveSelection: true);
+            RefreshInboxUi();
             if (_viewMode == "kanban") KanbanHostCtl?.Render();
             if (_viewMode == "calendar") CalendarHostCtl?.Render();
         };
     }
 
     private bool _suppressFilterEvents;
+
+    // ---------- inbox (неразмещённые карточки) ----------
+    private readonly DispatcherTimer _inboxPulseTimer = new() { Interval = TimeSpan.FromMilliseconds(60) };
+    private double _inboxPulsePhase;
+    private bool _inboxPulseHooked;
+
+    private void OnInboxButtonClick(object? sender, RoutedEventArgs e)
+    {
+        var panel = this.FindControl<Border>("InboxPanel");
+        if (panel == null) return;
+        panel.IsVisible = !panel.IsVisible;
+        if (panel.IsVisible) RenderInboxList();
+    }
+
+    private void RefreshInboxUi()
+    {
+        var canvas = FindCanvas();
+        var btn = this.FindControl<Button>("InboxButton");
+        var panel = this.FindControl<Border>("InboxPanel");
+        if (btn == null) return;
+        var pending = canvas?.GetPendingPlacementItems() ?? Array.Empty<CardItem>();
+        btn.IsVisible = pending.Count > 0;
+        if (pending.Count == 0 && panel != null) panel.IsVisible = false;
+        if (btn.IsVisible) StartInboxPulse(); else StopInboxPulse();
+        if (panel?.IsVisible == true) RenderInboxList();
+    }
+
+    private void StartInboxPulse()
+    {
+        if (_inboxPulseHooked) { if (!_inboxPulseTimer.IsEnabled) _inboxPulseTimer.Start(); return; }
+        _inboxPulseHooked = true;
+        _inboxPulseTimer.Tick += (_, _) =>
+        {
+            _inboxPulsePhase += 0.18;
+            var pulse = this.FindControl<Avalonia.Controls.Shapes.Ellipse>("InboxPulse");
+            if (pulse == null) return;
+            pulse.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
+            var s = 1.0 + 0.18 * Math.Sin(_inboxPulsePhase);
+            pulse.RenderTransform = new ScaleTransform(s, s);
+            pulse.Opacity = 0.25 + 0.2 * (0.5 + 0.5 * Math.Sin(_inboxPulsePhase));
+        };
+        _inboxPulseTimer.Start();
+    }
+
+    private void StopInboxPulse()
+    {
+        _inboxPulseTimer.Stop();
+        var pulse = this.FindControl<Avalonia.Controls.Shapes.Ellipse>("InboxPulse");
+        if (pulse != null) { pulse.RenderTransform = null; pulse.Opacity = 0.35; }
+    }
+
+    private void RenderInboxList()
+    {
+        var list = this.FindControl<StackPanel>("InboxList");
+        var canvas = FindCanvas();
+        if (list == null || canvas == null) return;
+        list.Children.Clear();
+        var pending = canvas.GetPendingPlacementItems();
+        if (pending.Count == 0)
+        {
+            list.Children.Add(new TextBlock
+            {
+                Text = Loc.T("inbox_empty"),
+                Foreground = ResBrush("AppTextDim", Color.Parse("#888")),
+                FontSize = 12,
+                Margin = new Thickness(4, 8),
+            });
+            return;
+        }
+        foreach (var item in pending)
+        {
+            var it = item;
+            var row = new Border
+            {
+                Tag = it.Id,
+                Background = ResBrush("AppPanel2", Color.Parse("#2a2a2a")),
+                BorderBrush = ResBrush("AppBorderSoft", Color.Parse("#3a3a3a")),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(8, 6),
+                Cursor = new Cursor(StandardCursorType.SizeAll),
+                Child = new StackPanel
+                {
+                    Spacing = 2,
+                    Children =
+                    {
+                        new TextBlock { Text = string.IsNullOrWhiteSpace(it.Title) ? Loc.T("type_note") : it.Title, FontWeight = FontWeight.SemiBold, Foreground = ResBrush("AppText", Colors.White), TextTrimming = TextTrimming.CharacterEllipsis },
+                        new TextBlock { Text = BuildInboxMeta(it), FontSize = 11, Foreground = ResBrush("AppTextDim", Color.Parse("#999")), TextTrimming = TextTrimming.CharacterEllipsis },
+                    }
+                }
+            };
+            row.PointerPressed += (_, e) => OnInboxItemPressed(row, it.Id, e);
+            list.Children.Add(row);
+        }
+    }
+
+    private static string BuildInboxMeta(CardItem item)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(item.Status)) parts.Add(Loc.StatusTitle(item.Status));
+        if (!string.IsNullOrWhiteSpace(item.Deadline)) parts.Add(item.Deadline!);
+        var c = (item.Content ?? "").Trim();
+        if (c.Length > 0) parts.Add(c.Length > 40 ? c[..40] + "…" : c);
+        return string.Join(" · ", parts);
+    }
+
+    private string? _inboxDragId;
+    private Border? _inboxDragSource;
+
+    private void OnInboxItemPressed(Border row, string itemId, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
+        _inboxDragId = itemId;
+        _inboxDragSource = row;
+        e.Pointer.Capture(row);
+
+        void OnMove(object? s, PointerEventArgs ev)
+        {
+            if (_inboxDragId == null) return;
+            // show ghost on DragOverlay
+            if (DragOverlay != null && DragOverlay.Children.Count == 0)
+            {
+                var ghost = new Border
+                {
+                    Width = 180,
+                    Background = ResBrush("AppPanel2", Color.Parse("#2f2f2f")),
+                    BorderBrush = ResBrush("AppAccent", Color.Parse("#4c8dff")),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(4),
+                    Padding = new Thickness(8, 6),
+                    Opacity = 0.92,
+                    Child = new TextBlock { Text = "📄", Foreground = ResBrush("AppText", Colors.White) }
+                };
+                DragOverlay.Children.Add(ghost);
+                DragOverlay.IsHitTestVisible = false;
+            }
+            if (DragOverlay?.Children.FirstOrDefault() is Control g)
+            {
+                var p = ev.GetPosition(DragOverlay);
+                Canvas.SetLeft(g, p.X - 20);
+                Canvas.SetTop(g, p.Y - 12);
+            }
+        }
+        void OnUp(object? s, PointerReleasedEventArgs ev)
+        {
+            row.RemoveHandler(InputElement.PointerMovedEvent, OnMove);
+            row.RemoveHandler(InputElement.PointerReleasedEvent, OnUp);
+            try { ev.Pointer.Capture(null); } catch { }
+            if (_inboxDragId != null)
+            {
+                var canvas = FindCanvas();
+                if (canvas != null)
+                {
+                    var pInCanvas = ev.GetPosition(canvas);
+                    if (pInCanvas.X >= 0 && pInCanvas.Y >= 0 && pInCanvas.X <= canvas.Bounds.Width && pInCanvas.Y <= canvas.Bounds.Height)
+                    {
+                        var boardPt = canvas.ScreenToBoardPoint(pInCanvas);
+                        canvas.PlacePendingItem(_inboxDragId, boardPt);
+                        Vm?.SaveCurrentBoard(showStatus: false);
+                    }
+                }
+            }
+            DragOverlay?.Children.Clear();
+            _inboxDragId = null; _inboxDragSource = null;
+            RefreshInboxUi();
+        }
+        row.AddHandler(InputElement.PointerMovedEvent, OnMove, RoutingStrategies.Tunnel);
+        row.AddHandler(InputElement.PointerReleasedEvent, OnUp, RoutingStrategies.Tunnel);
+        e.Handled = true;
+    }
 
     private void WireSearchUi()
     {

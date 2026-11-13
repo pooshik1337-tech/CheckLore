@@ -15,7 +15,6 @@ using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
 using CheckLore.App.Services;
 using CheckLore.Core.Models;
-using CheckLore.App.Services;
 
 namespace CheckLore.App.Views;
 
@@ -328,20 +327,45 @@ public partial class BoardCanvas : UserControl
 
     /// <summary>
     /// Создать заметку из другого представления (календарь/канбан): карточка
-    /// сразу получает нужный срок или статус и появляется на доске.
+    /// сразу получает нужный срок или статус. При pendingPlacement=true — попадает
+    /// в «неразмещённые» и ждёт перетаскивания на доску.
     /// </summary>
     public CardItem? CreateNoteOnBoard(string? status = null, string? deadline = null,
-        bool openEditor = false, string? title = null)
+        bool openEditor = false, string? title = null, bool pendingPlacement = false)
     {
         if (_board == null) return null;
 
         var offset = (_board.Items.Count(i => i.Type == "note") % 12) * 28.0;
         var at = new Point(260 + offset, 200 + offset);
         var item = CreateCard("note", at, status: status, deadline: deadline,
-            openEditor: openEditor, title: title);
+            openEditor: openEditor, title: title, pendingPlacement: pendingPlacement);
         if (item != null) _appVm?.SaveCurrentBoard(showStatus: false);
         return item;
     }
+
+    public IReadOnlyList<CardItem> GetPendingPlacementItems()
+        => _board?.Items.Where(i => i.PendingPlacement == true).ToList() ?? new List<CardItem>();
+
+    public void PlacePendingItem(string id, Point boardPoint)
+    {
+        if (_board == null) return;
+        var item = _board.Items.FirstOrDefault(i => i.Id == id && i.PendingPlacement == true);
+        if (item == null) return;
+        item.PendingPlacement = null;
+        item.X = boardPoint.X - item.W / 2;
+        item.Y = boardPoint.Y - item.H / 2;
+        item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        AddCard(item);
+        _selected.Clear();
+        _selected.Add(item.Id);
+        UpdateSelectionVisual();
+        NotifySelectionChanged();
+        UpdateLinks();
+        MarkChanged();
+        PendingItemsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public event EventHandler? PendingItemsChanged;
 
     public void RefreshCollapsedFrames()
     {
@@ -447,16 +471,26 @@ public partial class BoardCanvas : UserControl
         foreach (var vm in _vms)
         {
             if (vm.Model.IsFrame) { vm.IsHiddenByCollapsedFrame = false; continue; }
-            bool hide = false;
+            CardItem? owner = null;
+            double bestArea = double.MaxValue;
             foreach (var f in collapsed)
             {
-                var fhExpanded = f.H > 28 ? f.H : 120;
-                if (vm.Model.X < f.X + f.W && vm.Model.X + vm.Model.W > f.X &&
-                    vm.Model.Y < f.Y + fhExpanded && vm.Model.Y + vm.Model.H > f.Y)
-                { hide = true; break; }
+                var fh = f.H > 28 ? f.H : 120;
+                if (ItemInsideFrameExpanded(vm.Model, f, fh))
+                {
+                    var area = Math.Max(1, f.W) * Math.Max(1, fh);
+                    if (area < bestArea) { bestArea = area; owner = f; }
+                }
             }
-            vm.IsHiddenByCollapsedFrame = hide;
+            vm.IsHiddenByCollapsedFrame = owner != null;
         }
+    }
+
+    private static bool ItemInsideFrameExpanded(CardItem item, CardItem frame, double frameH)
+    {
+        // membership by item bounds overlap with frame expanded area (stable while collapsed)
+        return item.X < frame.X + frame.W && item.X + item.W > frame.X &&
+               item.Y < frame.Y + frameH && item.Y + item.H > frame.Y;
     }
 
     public void OnItemGeometryChanged() { UpdateLinks(); UpdateCollapsedFrameVisibility(); }
@@ -470,6 +504,8 @@ public partial class BoardCanvas : UserControl
 
     private Point ScreenToBoard(Point screen)
         => new((screen.X - _offset.X) / _zoom, (screen.Y - _offset.Y) / _zoom);
+
+    internal Point ScreenToBoardPoint(Point screen) => ScreenToBoard(screen);
 
     private void ZoomAt(Point screen, double factor)
     {
@@ -683,7 +719,7 @@ public partial class BoardCanvas : UserControl
         if (_board == null) return;
 
         var frames = _board.Items.Where(i => i.Type == "frame").ToList();
-        var cards = _board.Items.Where(i => i.Type != "frame").ToList();
+        var cards = _board.Items.Where(i => i.Type != "frame" && i.PendingPlacement != true).ToList();
 
         foreach (var item in frames) AddFrame(item);
         foreach (var item in cards) AddCard(item);
@@ -865,8 +901,13 @@ public partial class BoardCanvas : UserControl
             var startX = frameVm.Model.X;
             var startY = frameVm.Model.Y;
 
+            var frameExpandedH = frameVm.Model.H > 28 ? frameVm.Model.H : 120;
             var inside = (_board?.Items ?? new List<CardItem>())
-                .Where(i => i.Type != "frame" && ItemCenterInsideFrame(i, frameVm.Model))
+                .Where(i => i.Type != "frame" && i.PendingPlacement != true)
+                .Where(i => ItemInsideFrameExpanded(i, frameVm.Model, frameExpandedH))
+                .Where(i => !(_board?.Items.Any(f2 =>
+                    f2.Type == "frame" && f2.Id != frameVm.Id &&
+                    ItemInsideFrameExpanded(i, f2, f2.H > 28 ? f2.H : 120)) ?? false))
                 .Select(i => (Item: i, StartX: i.X, StartY: i.Y))
                 .ToList();
 
@@ -937,8 +978,9 @@ public partial class BoardCanvas : UserControl
     {
         var cx = item.X + item.W / 2;
         var cy = item.Y + item.H / 2;
+        var fh = frame.H > 28 ? frame.H : 120;
         return cx >= frame.X && cx <= frame.X + frame.W
-            && cy >= frame.Y && cy <= frame.Y + frame.H;
+            && cy >= frame.Y && cy <= frame.Y + fh;
     }
 
     private static bool IsResizeHandle(Control? src)
@@ -1214,13 +1256,41 @@ public partial class BoardCanvas : UserControl
     public Task OpenItemByIdAsync(string id)
     {
         var vm = TryGetVm(id);
-        return vm != null ? OpenItemAsync(vm) : Task.CompletedTask;
+        if (vm != null) return OpenItemAsync(vm);
+        var item = _board?.Items.FirstOrDefault(i => i.Id == id);
+        return item != null ? EditItemDirectAsync(item) : Task.CompletedTask;
     }
 
     public Task EditItemByIdAsync(string id)
     {
         var vm = TryGetVm(id);
-        return vm != null ? EditItemAsync(vm) : Task.CompletedTask;
+        if (vm != null) return EditItemAsync(vm);
+        var item = _board?.Items.FirstOrDefault(i => i.Id == id);
+        return item != null ? EditItemDirectAsync(item) : Task.CompletedTask;
+    }
+
+    private async Task EditItemDirectAsync(CardItem item)
+    {
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner == null || _board == null) return;
+
+        if (item.Type == "note")
+        {
+            var win = new NoteWindow(item, _board.Statuses);
+            win.Saved += (_, __) => { item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); MarkChanged(); PendingItemsChanged?.Invoke(this, EventArgs.Empty); };
+            win.Closed += (_, __) => { item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); MarkChanged(); PendingItemsChanged?.Invoke(this, EventArgs.Empty); };
+            win.Show(owner);
+            return;
+        }
+
+        var dlg = new CardEditDialog(item, _board.Statuses, PickImageForDialogAsync);
+        var ok = await dlg.ShowDialog<bool?>(owner);
+        if (ok == true)
+        {
+            item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            MarkChanged();
+            PendingItemsChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public async Task OpenItemAsync(CardItemVm vm)
@@ -1360,7 +1430,7 @@ public partial class BoardCanvas : UserControl
 
     private CardItem? CreateCard(string type, Point at, bool blankImage = false,
         string? status = null, string? deadline = null, bool openEditor = true,
-        string? title = null)
+        string? title = null, bool pendingPlacement = false)
     {
         if (_board == null) return null;
 
@@ -1411,6 +1481,15 @@ public partial class BoardCanvas : UserControl
 
         if (type == "frame")
             item.SetFrameColor(new FrameColor { Background = "#1A4C8DFF", Border = "#4c8dff" });
+
+        if (pendingPlacement)
+        {
+            item.PendingPlacement = true;
+            _board.Items.Add(item);
+            MarkChanged();
+            PendingItemsChanged?.Invoke(this, EventArgs.Empty);
+            return item;
+        }
 
         _board.Items.Add(item);
         if (type == "frame") AddFrame(item);

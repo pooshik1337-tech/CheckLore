@@ -261,6 +261,12 @@ public partial class KanbanView : UserControl
             },
             Tag = st.Id
         };
+        dropTarget.ContextRequested += (_, e) =>
+        {
+            if (e.Handled) return;
+            e.Handled = true;
+            ShowColumnMenu(dropTarget, st.Id);
+        };
 
         return new Border
         {
@@ -315,7 +321,7 @@ public partial class KanbanView : UserControl
         var canvas = mw.FindCanvas();
         if (canvas == null) return;
 
-        var item = canvas.CreateNoteOnBoard(statusId, openEditor: false);
+        var item = canvas.CreateNoteOnBoard(statusId, openEditor: false, pendingPlacement: true);
         Render();
         if (item != null) await mw.EditBoardItemAsync(item);
         Render();
@@ -396,6 +402,15 @@ public partial class KanbanView : UserControl
         card.AddHandler(InputElement.PointerCaptureLostEvent, (_, _) => { if (_dragCardId == item.Id) CancelCardDrag(); }, RoutingStrategies.Bubble, handledEventsToo: true);
 
         return card;
+    }
+
+    private void ShowColumnMenu(Control anchor, string statusId)
+    {
+        var menu = new ContextMenu();
+        var add = new MenuItem { Header = Loc.T("kanban_add_card") };
+        add.Click += (_, _) => _ = AddCardToColumnAsync(statusId);
+        menu.Items.Add(add);
+        menu.Open(anchor);
     }
 
     private void ShowCardMenu(Control anchor, Board board, CardItem item)

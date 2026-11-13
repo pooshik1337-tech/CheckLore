@@ -143,7 +143,7 @@ public partial class CalendarView : UserControl
             var day = start.AddDays(i);
             var col = i % 7;
             var row = i / 7 + 1;
-            host.Children.Add(BuildDayCell(day, day.Month == _anchor.Month, byDate, col, row));
+            host.Children.Add(BuildDayCell(day, day.Month == _anchor.Month, byDate, col, row, isWeek: false));
         }
     }
 
@@ -188,14 +188,14 @@ public partial class CalendarView : UserControl
             Grid.SetColumn(hdrBorder, c);
             Grid.SetRow(hdrBorder, 0);
             host.Children.Add(hdrBorder);
-            host.Children.Add(BuildDayCell(day, true, byDate, c, 1, showDate: false));
+            host.Children.Add(BuildDayCell(day, true, byDate, c, 1, showDate: false, isWeek: true));
         }
     }
 
     private Control BuildDayCell(DateTime day, bool inMonth, Dictionary<DateTime, List<CardItem>> byDate,
-        int col, int row, bool showDate = true)
+        int col, int row, bool showDate = true, bool isWeek = false)
     {
-        var stack = new StackPanel { Spacing = 4, Margin = new Thickness(4) };
+        var stack = new StackPanel { Spacing = isWeek ? 6 : 4, Margin = new Thickness(4) };
         if (showDate)
         {
             stack.Children.Add(new TextBlock
@@ -212,7 +212,7 @@ public partial class CalendarView : UserControl
         {
             foreach (var item in items.Take(8))
             {
-                stack.Children.Add(BuildItemChip(item));
+                stack.Children.Add(BuildItemChip(item, isWeek));
             }
             if (items.Count > 8)
                 stack.Children.Add(new TextBlock { Text = Loc.F("cal_more", items.Count - 8), FontSize = 10, Foreground = GetBrush("AppTextFaint") });
@@ -254,30 +254,73 @@ public partial class CalendarView : UserControl
         var canvas = mw.FindCanvas();
         if (canvas == null) return;
 
-        var item = canvas.CreateNoteOnBoard(null, day.ToString("yyyy-MM-dd"), openEditor: false);
+        var item = canvas.CreateNoteOnBoard(null, day.ToString("yyyy-MM-dd"), openEditor: false, pendingPlacement: true);
         Render();
         if (item != null) await mw.EditBoardItemAsync(item);
         Render();
     }
 
-    private Control BuildItemChip(CardItem item)
+    private Control BuildItemChip(CardItem item, bool isWeek = false)
     {
+        var settings = _vm?.SettingsService.Load();
+        var showPreview = settings?.CalendarShowPreview ?? true;
+        var height = isWeek
+            ? Math.Clamp(settings?.CalendarCardHeightWeek ?? 34, 16, 120)
+            : Math.Clamp(settings?.CalendarCardHeightMonth ?? 22, 16, 80);
+        var title = string.IsNullOrWhiteSpace(item.Title) ? Loc.T("type_note") : item.Title!;
+        var content = (item.Content ?? "").Trim();
+        var hasPreview = showPreview && !string.IsNullOrWhiteSpace(content);
+        var preview = hasPreview ? (content.Length > 60 ? content[..60] + "…" : content) : null;
+
+        Control child;
+        if (preview != null)
+        {
+            child = new StackPanel
+            {
+                Spacing = 1,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = title,
+                        FontSize = 11,
+                        FontWeight = FontWeight.SemiBold,
+                        Foreground = GetBrush("AppText"),
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                    },
+                    new TextBlock
+                    {
+                        Text = preview,
+                        FontSize = 10,
+                        Foreground = GetBrush("AppTextDim"),
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                    }
+                }
+            };
+        }
+        else
+        {
+            child = new TextBlock
+            {
+                Text = title,
+                FontSize = 11,
+                Foreground = GetBrush("AppText"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+        }
+
         var chip = new Border
         {
             Tag = item,
             Background = GetBrush("AppPanel3"),
             BorderBrush = GetBrush("AppBorderSoft"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(2),
-            Padding = new Thickness(6, 3),
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(6, 4),
+            MinHeight = height,
             Cursor = new Cursor(StandardCursorType.Hand),
-            Child = new TextBlock
-            {
-                Text = string.IsNullOrWhiteSpace(item.Title) ? Loc.T("type_note") : item.Title,
-                FontSize = 11,
-                Foreground = GetBrush("AppText"),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-            }
+            Child = child
         };
         chip.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
         {

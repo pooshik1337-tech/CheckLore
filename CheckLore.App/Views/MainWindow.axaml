@@ -235,8 +235,9 @@
 
       <!-- Левая панель инструментов -->
       <Border Grid.Column="0" Classes="tools-panel">
-        <StackPanel Orientation="Vertical" Spacing="2" Margin="0,6"
-                    HorizontalAlignment="Center">
+        <Grid RowDefinitions="*,Auto">
+          <StackPanel Grid.Row="0" Orientation="Vertical" Spacing="2" Margin="0,6"
+                      HorizontalAlignment="Center">
 
           <Button Name="ToolSelect" Classes="tool-btn active" Tag="select"
                   ToolTip.Tip="{loc:Tr tool_select}" Click="OnToolClick">
@@ -343,7 +344,22 @@
             </Viewbox>
           </Button>
 
-        </StackPanel>
+          </StackPanel>
+
+          <Button Name="InboxButton" Grid.Row="1" Width="32" Height="32" Margin="0,0,0,8"
+                  HorizontalAlignment="Center" CornerRadius="16"
+                  Background="{DynamicResource AppAccent}" BorderThickness="0"
+                  IsVisible="False" Click="OnInboxButtonClick"
+                  ToolTip.Tip="{loc:Tr inbox_title}">
+            <Grid>
+              <Ellipse Name="InboxPulse" Width="32" Height="32" Fill="{DynamicResource AppAccent}" Opacity="0.35"/>
+              <Viewbox Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path Data="M4 4 H20 V16 H5 L4 20 Z M8 8 H16 M8 12 H13"
+                      Stroke="White" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+              </Viewbox>
+            </Grid>
+          </Button>
+        </Grid>
       </Border>
 
       <!-- Центр: холст + панели поиска/фильтров -->
@@ -476,6 +492,23 @@
 
       <!-- Оверлей для перетаскивания задач чек-листа по всему окну -->
       <Canvas Name="DragOverlay" Grid.ColumnSpan="3" IsHitTestVisible="False" ZIndex="999"/>
+
+      <!-- Неразмещённые карточки (созданы из календаря/канбана) -->
+      <Border Name="InboxPanel" Grid.ColumnSpan="3" IsVisible="False" ZIndex="900"
+              HorizontalAlignment="Left" VerticalAlignment="Bottom"
+              Margin="52,0,0,12" Width="280" MaxHeight="360"
+              Background="{DynamicResource AppPanel}" BorderBrush="{DynamicResource AppBorder}"
+              BorderThickness="1" CornerRadius="8" Padding="10">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <TextBlock Grid.Row="0" Text="{loc:Tr inbox_title}" FontWeight="SemiBold"
+                     Foreground="{DynamicResource AppText}" FontSize="13"/>
+          <TextBlock Grid.Row="1" Text="{loc:Tr inbox_hint}" FontSize="11"
+                     Foreground="{DynamicResource AppTextDim}" Margin="0,2,0,8" TextWrapping="Wrap"/>
+          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel Name="InboxList" Spacing="6"/>
+          </ScrollViewer>
+        </Grid>
+      </Border>
 
     </Grid>
   </Grid>
