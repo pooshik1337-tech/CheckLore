@@ -22,6 +22,16 @@ public sealed class Board
         Statuses ??= new();
         Items.RemoveAll(i => i is null);
 
+        foreach (var it in Items)
+        {
+            if (double.IsNaN(it.X) || double.IsInfinity(it.X)) it.X = 0;
+            if (double.IsNaN(it.Y) || double.IsInfinity(it.Y)) it.Y = 0;
+            if (double.IsNaN(it.W) || double.IsInfinity(it.W) || it.W <= 0) it.W = it.IsFolder ? 360 : 240;
+            if (double.IsNaN(it.H) || double.IsInfinity(it.H) || it.H <= 0) it.H = it.IsFolder ? 220 : 160;
+        }
+        if (double.IsNaN(Width) || double.IsInfinity(Width) || Width <= 0) Width = 2500;
+        if (double.IsNaN(Height) || double.IsInfinity(Height) || Height <= 0) Height = 2500;
+
         // Миграция: "область" (frame) -> "папка" (folder) с явным хранением содержимого.
         var folders = Items.Where(i => i.Type == "frame" || i.Type == "folder").ToList();
         foreach (var f in folders)

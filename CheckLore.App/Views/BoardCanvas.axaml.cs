@@ -164,6 +164,7 @@ public partial class BoardCanvas : UserControl
 
     public void SetBoard(Board? board, MainWindowViewModel? appVm = null)
     {
+        CloseAllFolderWindows();
         _board = board;
         _appVm = appVm;
 
@@ -1050,6 +1051,32 @@ public partial class BoardCanvas : UserControl
             }
 
             if (_controlsById.TryGetValue(vm.Id, out var ctl2) && ctl2 is FrameControl fc) fc.ApplyState();
+        }
+    }
+
+    private void CloseFolderWindowIfOpen(string folderId)
+    {
+        if (_openFolderWindows.TryGetValue(folderId, out var win))
+        {
+            _openFolderWindows.Remove(folderId);
+            try { win.Close(); } catch { }
+        }
+    }
+
+    private void CloseAllFolderWindows()
+    {
+        foreach (var win in _openFolderWindows.Values.ToList())
+        {
+            try { win.Close(); } catch { }
+        }
+        _openFolderWindows.Clear();
+    }
+
+    private void RefreshOpenFolderWindows()
+    {
+        foreach (var win in _openFolderWindows.Values.ToList())
+        {
+            try { win.RefreshContents(); } catch { }
         }
     }
 
@@ -2477,6 +2504,7 @@ public partial class BoardCanvas : UserControl
     private void DeleteFolderAndRestoreContents(CardItem folder)
     {
         if (_board == null) return;
+        CloseFolderWindowIfOpen(folder.Id);
         var contents = _board.Items.Where(i => i.FolderId == folder.Id).ToList();
         var baseX = folder.X + folder.W + 20;
         var baseY = folder.Y + 30;
@@ -2500,12 +2528,16 @@ public partial class BoardCanvas : UserControl
         NotifySelectionChanged();
         UpdateLinks();
         RefreshFolderPreviews();
+        RefreshOpenFolderWindows();
         MarkChanged();
     }
 
     private void DeleteItemSilent(CardItem model)
     {
         if (_board == null) return;
+
+        if (model.Type == "folder" || model.Type == "frame")
+            CloseFolderWindowIfOpen(model.Id);
 
         _board.Items.Remove(model);
         _board.Links.RemoveAll(l => l.From == model.Id || l.To == model.Id);
@@ -2522,6 +2554,7 @@ public partial class BoardCanvas : UserControl
 
         UpdateLinks();
         RefreshFolderPreviews();
+        RefreshOpenFolderWindows();
         NotifySelectionChanged();
         MarkChanged();
     }
