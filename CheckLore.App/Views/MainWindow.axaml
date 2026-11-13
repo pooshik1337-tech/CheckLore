@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CheckLore.App.ViewModels"
         xmlns:views="using:CheckLore.App.Views"
+        xmlns:loc="using:CheckLore.App.Services"
          xmlns:fa="clr-namespace:Fluid.Avalonia.Acrylic;assembly=Fluid.Avalonia.Acrylic"
         x:Class="CheckLore.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -47,13 +48,13 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
 
           <Button Name="UndoButton" Classes="tb-btn" IsEnabled="False"
-                  ToolTip.Tip="Отменить (Ctrl+Z)" Click="OnUndoClick">
+                  ToolTip.Tip="{loc:Tr tb_undo_tip}" Click="OnUndoClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconUndo}"/>
             </Viewbox>
           </Button>
           <Button Name="RedoButton" Classes="tb-btn" IsEnabled="False"
-                  ToolTip.Tip="Вернуть (Ctrl+Y)" Click="OnRedoClick">
+                  ToolTip.Tip="{loc:Tr tb_redo_tip}" Click="OnRedoClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconRedo}"/>
             </Viewbox>
@@ -61,19 +62,19 @@
 
           <Border Classes="tb-divider"/>
 
-          <Button Name="SearchButton" Classes="tb-btn" ToolTip.Tip="Поиск по доске (Ctrl+F)"
+          <Button Name="SearchButton" Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_search_tip}"
                   Click="OnSearchClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconSearch}"/>
             </Viewbox>
           </Button>
-          <Button Classes="tb-btn" ToolTip.Tip="Поиск по томам (Ctrl+Shift+F)"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_search_global_tip}"
                   Click="OnGlobalSearchClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconBookSearch}"/>
             </Viewbox>
           </Button>
-          <Button Name="FilterButton" Classes="tb-btn" ToolTip.Tip="Фильтры"
+          <Button Name="FilterButton" Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_filter_tip}"
                   Click="OnFilterClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconFilter}"/>
@@ -82,25 +83,25 @@
 
           <Border Classes="tb-divider"/>
 
-          <Button Classes="tb-btn" ToolTip.Tip="Менеджер томов"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_tomes_tip}"
                   Click="OnTomeManagerClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconLibrary}"/>
             </Viewbox>
           </Button>
-          <Button Classes="tb-btn" ToolTip.Tip="Экспорт доски (JSON)"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_export_tip}"
                   Click="OnExportBoardClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconFileDown}"/>
             </Viewbox>
           </Button>
-          <Button Classes="tb-btn" ToolTip.Tip="Экспорт в PNG"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_export_png_tip}"
                   Click="OnExportPngClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconImageDown}"/>
             </Viewbox>
           </Button>
-          <Button Classes="tb-btn" ToolTip.Tip="Аналитика доски"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_analytics_tip}"
                   Click="OnAnalyticsClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconChart}"/>
@@ -110,40 +111,40 @@
           <Border Classes="tb-divider"/>
 
           <Button Name="SnapButton" Classes="tb-btn" Content="#"
-                  ToolTip.Tip="Привязка: свободно / сетка 50?50 / магнит"
+                  ToolTip.Tip="{loc:Tr tb_snap_tip}"
                   Click="OnSnapClick"/>
 
           <Border Classes="tb-divider"/>
 
-          <Button Name="ViewBoardButton" Classes="tb-btn active" Content="Доска"
-                  ToolTip.Tip="Вид: холст" Click="OnViewBoardClick"/>
-          <Button Name="ViewKanbanButton" Classes="tb-btn" Content="Канбан"
-                  ToolTip.Tip="Вид: канбан по статусам" Click="OnViewKanbanClick"/>
-          <Button Name="ViewCalendarButton" Classes="tb-btn" Content="Календарь"
-                  ToolTip.Tip="Вид: календарь" Click="OnViewCalendarClick"/>
+          <Button Name="ViewBoardButton" Classes="tb-btn active" Content="{loc:Tr tb_view_board}"
+                  ToolTip.Tip="{loc:Tr tb_view_board_tip}" Click="OnViewBoardClick"/>
+          <Button Name="ViewKanbanButton" Classes="tb-btn" Content="{loc:Tr tb_view_kanban}"
+                  ToolTip.Tip="{loc:Tr tb_view_kanban_tip}" Click="OnViewKanbanClick"/>
+          <Button Name="ViewCalendarButton" Classes="tb-btn" Content="{loc:Tr tb_view_calendar}"
+                  ToolTip.Tip="{loc:Tr tb_view_calendar_tip}" Click="OnViewCalendarClick"/>
 
           <Border Classes="tb-divider"/>
 
-          <Button Classes="tb-btn" ToolTip.Tip="Отдалить (Ctrl+-)"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_zoom_out_tip}"
                   Click="OnZoomOutClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconMinus}"/>
             </Viewbox>
           </Button>
           <TextBlock Name="ZoomInfo" Classes="zoom-readout" Text="100%"/>
-          <Button Classes="tb-btn" ToolTip.Tip="Приблизить (Ctrl+=)"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_zoom_in_tip}"
                   Click="OnZoomInClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconPlus}"/>
             </Viewbox>
           </Button>
-          <Button Classes="tb-btn" ToolTip.Tip="Сброс 100% (Ctrl+0)"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_zoom_reset_tip}"
                   Click="OnZoomResetClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconReset}"/>
             </Viewbox>
           </Button>
-          <Button Classes="tb-btn" ToolTip.Tip="Вписать (Ctrl+1)"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_fit_tip}"
                   Click="OnFitClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconFit}"/>
@@ -152,21 +153,21 @@
 
           <Border Classes="tb-divider"/>
 
-          <Button Name="SaveButton" Classes="tb-btn primary" Content="Сохранить"
-                  ToolTip.Tip="Сохранить (Ctrl+S)" Click="OnSaveBoardClick"/>
-          <Button Classes="tb-btn" ToolTip.Tip="Выбрать другую доску"
+          <Button Name="SaveButton" Classes="tb-btn primary" Content="{loc:Tr tb_save}"
+                  ToolTip.Tip="{loc:Tr tb_save_tip}" Click="OnSaveBoardClick"/>
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_switch_tip}"
                   Click="OnSwitchBoardClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconFolder}"/>
             </Viewbox>
           </Button>
-          <Button Classes="tb-btn" ToolTip.Tip="Настройки"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_settings_tip}"
                   Click="OnSettingsClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconSettings}"/>
             </Viewbox>
           </Button>
-          <Button Classes="tb-btn" ToolTip.Tip="Справка (F1)"
+          <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_help_tip}"
                   Click="OnHelpClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconHelp}"/>
@@ -175,13 +176,13 @@
 
           <StackPanel Orientation="Horizontal" Spacing="0">
             <Button Name="ThemeButton" Classes="tb-btn"
-                    ToolTip.Tip="Сменить тему" Click="OnThemeCycleClick">
+                    ToolTip.Tip="{loc:Tr tb_theme_tip}" Click="OnThemeCycleClick">
               <Viewbox Width="16" Height="16" VerticalAlignment="Center">
                 <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconTheme}"/>
               </Viewbox>
             </Button>
             <Button Name="ThemeCaretButton" Classes="tb-btn"
-                    ToolTip.Tip="Выбрать тему" Click="OnThemeMenuClick"
+                    ToolTip.Tip="{loc:Tr tb_theme_pick_tip}" Click="OnThemeMenuClick"
                     Padding="5,0" MinWidth="20">
               <Viewbox Width="12" Height="12" VerticalAlignment="Center">
                 <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconChevronDown}"/>
@@ -191,11 +192,11 @@
 
           <!-- Управление окном -->
           <StackPanel Orientation="Horizontal" Spacing="0" Margin="6,0,-8,0">
-            <Button Classes="wc-btn" Content="–" ToolTip.Tip="Свернуть"
+            <Button Classes="wc-btn" Content="–" ToolTip.Tip="{loc:Tr wc_min_tip}"
                     Click="OnMinimizeClick"/>
-            <Button Name="MaxButton" Classes="wc-btn" Content="□" ToolTip.Tip="Развернуть"
+            <Button Name="MaxButton" Classes="wc-btn" Content="□" ToolTip.Tip="{loc:Tr wc_max_tip}"
                     Click="OnMaximizeClick"/>
-            <Button Classes="wc-btn close" Content="✕" ToolTip.Tip="Закрыть"
+            <Button Classes="wc-btn close" Content="✕" ToolTip.Tip="{loc:Tr wc_close_tip}"
                     Click="OnCloseClick"/>
           </StackPanel>
         </StackPanel>
@@ -216,15 +217,15 @@
             BorderBrush="{DynamicResource GlassEdgeColor}" BorderThickness="0,0,0,1"/>
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0">
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Stretch">
-          <Button Name="MenuCard" Classes="menu-label" Content="Карточка" Click="OnCardMenuClick"/>
-          <Button Name="MenuFile" Classes="menu-label" Content="Файл" Click="OnFileMenuClick"/>
-          <Button Name="MenuEdit" Classes="menu-label" Content="Правка" Click="OnEditMenuClick"/>
-          <Button Name="MenuView" Classes="menu-label" Content="Вид" Click="OnViewMenuClick"/>
-          <Button Name="MenuWindow" Classes="menu-label" Content="Окно" Click="OnWindowMenuClick"/>
-          <Button Name="MenuHelp" Classes="menu-label" Content="Справка" Click="OnHelpMenuClick"/>
+          <Button Name="MenuCard" Classes="menu-label" Content="{loc:Tr m_card}" Click="OnCardMenuClick"/>
+          <Button Name="MenuFile" Classes="menu-label" Content="{loc:Tr m_file}" Click="OnFileMenuClick"/>
+          <Button Name="MenuEdit" Classes="menu-label" Content="{loc:Tr m_edit}" Click="OnEditMenuClick"/>
+          <Button Name="MenuView" Classes="menu-label" Content="{loc:Tr m_view}" Click="OnViewMenuClick"/>
+          <Button Name="MenuWindow" Classes="menu-label" Content="{loc:Tr m_window}" Click="OnWindowMenuClick"/>
+          <Button Name="MenuHelp" Classes="menu-label" Content="{loc:Tr m_help}" Click="OnHelpMenuClick"/>
         </StackPanel>
-        <Button Name="AddCardBtn" Grid.Column="2" Classes="menubar-action-btn" Content="+ Карточка"
-                ToolTip.Tip="Создать карточку" Click="OnAddCardClick"/>
+        <Button Name="AddCardBtn" Grid.Column="2" Classes="menubar-action-btn" Content="{loc:Tr m_add_card}"
+                ToolTip.Tip="{loc:Tr ctx_new_note}" Click="OnAddCardClick"/>
       </Grid>
       </Grid>
     </Border>
@@ -238,8 +239,8 @@
                     HorizontalAlignment="Center">
 
           <Button Name="ToolSelect" Classes="tool-btn active" Tag="select"
-                  ToolTip.Tip="Выделение (V)" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
+                  ToolTip.Tip="{loc:Tr tool_select}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
               <Path Data="M3 3 L10.07 19.97 L12.58 12.58 L19.97 10.07 Z M13 13 L19 19"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
@@ -247,8 +248,8 @@
           </Button>
 
           <Button Name="ToolPan" Classes="tool-btn" Tag="pan"
-                  ToolTip.Tip="Рука / панорама (H)" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
+                  ToolTip.Tip="{loc:Tr tool_pan}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
               <Path Data="M18 11 V6 A2 2 0 0 0 16 4 A2 2 0 0 0 14 6 M14 10 V4 A2 2 0 0 0 12 2 A2 2 0 0 0 10 4 V6 M10 10.5 V6 A2 2 0 0 0 8 4 A2 2 0 0 0 6 6 V14 M18 8 A2 2 0 1 1 22 8 V14 A8 8 0 0 1 14 22 H12 C9.2 22 7.5 21.14 6.01 19.66 L2.41 16.06 A2 2 0 0 1 5.24 13.24 L7 15"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
@@ -256,8 +257,8 @@
           </Button>
 
           <Button Name="ToolZoom" Classes="tool-btn" Tag="zoom"
-                  ToolTip.Tip="Зум (Z): ЛКМ — приблизить, ПКМ — отдалить" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
+                  ToolTip.Tip="{loc:Tr tool_zoom}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
               <Path Data="M19 11 A8 8 0 1 1 3 11 A8 8 0 1 1 19 11 M21 21 L16.7 16.7"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
@@ -267,8 +268,8 @@
           <Border Classes="tool-sep"/>
 
           <Button Name="ToolNote" Classes="tool-btn" Tag="note"
-                  ToolTip.Tip="Заметка (N)" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
+                  ToolTip.Tip="{loc:Tr tool_note}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
               <Path Data="M14 2 H6 A2 2 0 0 0 4 4 V20 A2 2 0 0 0 6 22 H18 A2 2 0 0 0 20 20 V8 Z M14 2 V8 H20 M16 13 H8 M16 17 H8 M10 9 H8"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
@@ -276,8 +277,8 @@
           </Button>
 
           <Button Name="ToolParagraph" Classes="tool-btn" Tag="paragraph"
-                  ToolTip.Tip="Абзац (P)" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
+                  ToolTip.Tip="{loc:Tr tool_paragraph}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
               <Path Data="M17 10 H3 M21 6 H3 M21 14 H3 M17 18 H3"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
@@ -285,8 +286,8 @@
           </Button>
 
           <Button Name="ToolTome" Classes="tool-btn" Tag="tome"
-                  ToolTip.Tip="Том (B)" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
+                  ToolTip.Tip="{loc:Tr tool_tome}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
               <Path Data="M4 19.5 A2.5 2.5 0 0 1 6.5 17 H20 M6.5 2 H20 V22 H6.5 A2.5 2.5 0 0 1 4 19.5 V4.5 A2.5 2.5 0 0 1 6.5 2 Z"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
@@ -294,8 +295,8 @@
           </Button>
 
           <Button Name="ToolChecklist" Classes="tool-btn" Tag="checklist"
-                  ToolTip.Tip="Чек-лист (быстрое создание)" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
+                  ToolTip.Tip="{loc:Tr tool_checklist}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
               <Path Data="M9 11 L12 14 L22 4 M21 12 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 H16"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
@@ -303,8 +304,8 @@
           </Button>
 
           <Button Name="ToolLink" Classes="tool-btn" Tag="link"
-                  ToolTip.Tip="Ссылка (L)" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
+                  ToolTip.Tip="{loc:Tr tool_link}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
               <Path Data="M10 13 A5 5 0 0 0 17.54 13.54 L20.54 10.54 A5 5 0 0 0 13.47 3.47 L11.75 5.18 M14 11 A5 5 0 0 0 6.46 10.46 L3.46 13.46 A5 5 0 0 0 10.53 20.53 L12.24 18.82"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
@@ -314,27 +315,29 @@
           <Border Classes="tool-sep"/>
 
           <Button Name="ToolFrame" Classes="tool-btn" Tag="frame"
-                  ToolTip.Tip="Область (R)" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
+                  ToolTip.Tip="{loc:Tr tool_frame}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
               <Path Data="M4 4 H20 V20 H4 Z M4 9 H20 M9 4 V20"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
             </Viewbox>
           </Button>
 
+          <!-- Создать изображение (генерация): искры -->
           <Button Name="ToolCreateImage" Classes="tool-btn" Tag="create-image"
-                  ToolTip.Tip="Создать изображение" Click="OnCreateImageClick">
-            <Viewbox Width="18" Height="18">
-              <Path Data="M3 3 H21 V21 H3 Z M11.5 8.5 A1.5 1.5 0 1 1 8.5 8.5 A1.5 1.5 0 1 1 11.5 8.5 M21 15 L16 10 L5 21"
+                  ToolTip.Tip="{loc:Tr tool_create_image}" Click="OnCreateImageClick">
+            <Viewbox Width="20" Height="20">
+              <Path Data="M12 3 L13.6 8.4 L19 10 L13.6 11.6 L12 17 L10.4 11.6 L5 10 L10.4 8.4 Z M18.5 15 L19.3 17.2 L21.5 18 L19.3 18.8 L18.5 21 L17.7 18.8 L15.5 18 L17.7 17.2 Z"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
             </Viewbox>
           </Button>
 
+          <!-- Добавить изображение с диска: картинка + стрелка загрузки -->
           <Button Name="ToolImage" Classes="tool-btn" Tag="image"
-                  ToolTip.Tip="Добавить изображение с диска (I)" Click="OnToolClick">
-            <Viewbox Width="18" Height="18">
-              <Path Data="M3 3 H21 V21 H3 Z M11.5 8.5 A1.5 1.5 0 1 1 8.5 8.5 A1.5 1.5 0 1 1 11.5 8.5 M21 15 L16 10 L5 21 M16 9 V19 M11 14 H21"
+                  ToolTip.Tip="{loc:Tr tool_image}" Click="OnToolClick">
+            <Viewbox Width="20" Height="20">
+              <Path Data="M3 3 H21 V21 H3 Z M9.5 8.5 A1.5 1.5 0 1 1 6.5 8.5 A1.5 1.5 0 1 1 9.5 8.5 M21 15 L16 10 L5 21 M17 5 V11 M14.5 8.5 L17 11 L19.5 8.5"
                     Stroke="{DynamicResource AppTextDim}" StrokeThickness="2"
                     StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
             </Viewbox>
@@ -353,21 +356,21 @@
         <Border Name="SearchBar" Classes="search-bar" IsVisible="False"
                 VerticalAlignment="Top" ZIndex="50">
           <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="10,5">
-            <TextBlock Grid.Column="0" Classes="bar-label" Text="ПОИСК"
+            <TextBlock Grid.Column="0" Classes="bar-label" Text="{loc:Tr search_label}"
                        VerticalAlignment="Center" Margin="0,0,8,0"/>
             <TextBox Grid.Column="1" Name="SearchInput" Classes="field-input"
-                     PlaceholderText="Что искать..." MinHeight="28" Height="28"
+                     PlaceholderText="{loc:Tr search_placeholder}" MinHeight="28" Height="28"
                      Padding="8,4" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Name="SearchCounter" Classes="search-counter"
                        Text="0/0" VerticalAlignment="Center" Margin="8,0"/>
             <Button Grid.Column="3" Classes="tb-btn" Content="↑"
-                    ToolTip.Tip="Предыдущее (Shift+Enter)" Click="OnSearchPrevClick"
+                    ToolTip.Tip="{loc:Tr search_prev_tip}" Click="OnSearchPrevClick"
                     MinWidth="28" Height="26" Margin="0,0,2,0"/>
             <Button Grid.Column="4" Classes="tb-btn" Content="↓"
-                    ToolTip.Tip="Следующее (Enter)" Click="OnSearchNextClick"
+                    ToolTip.Tip="{loc:Tr search_next_tip}" Click="OnSearchNextClick"
                     MinWidth="28" Height="26" Margin="0,0,2,0"/>
             <Button Grid.Column="5" Classes="tb-btn" Content="✕"
-                    ToolTip.Tip="Закрыть (Esc)" Click="OnSearchCloseClick"
+                    ToolTip.Tip="{loc:Tr search_close_tip}" Click="OnSearchCloseClick"
                     MinWidth="28" Height="26"/>
           </Grid>
         </Border>
@@ -376,43 +379,43 @@
         <Border Name="FilterBar" Classes="filter-bar" IsVisible="False"
                 VerticalAlignment="Top" ZIndex="50">
           <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto" Margin="10,5">
-            <TextBlock Grid.Column="0" Classes="bar-label" Text="ФИЛЬТР"
+            <TextBlock Grid.Column="0" Classes="bar-label" Text="{loc:Tr filter_label}"
                        VerticalAlignment="Center" Margin="0,0,8,0"/>
             <ComboBox Grid.Column="1" Name="FilterTypeBox" Classes="field-input"
                       MinWidth="130" Height="28" Margin="0,0,6,0"
                       SelectionChanged="OnFilterSelectionChanged">
-              <ComboBoxItem Content="Все типы" Tag=""/>
-              <ComboBoxItem Content="Заметки" Tag="note"/>
-              <ComboBoxItem Content="Абзацы" Tag="paragraph"/>
-              <ComboBoxItem Content="Тома" Tag="tome"/>
-              <ComboBoxItem Content="Картинки" Tag="image"/>
-              <ComboBoxItem Content="Ссылки" Tag="link"/>
+              <ComboBoxItem Content="{loc:Tr filter_all_types}" Tag=""/>
+              <ComboBoxItem Content="{loc:Tr filter_notes}" Tag="note"/>
+              <ComboBoxItem Content="{loc:Tr filter_paragraphs}" Tag="paragraph"/>
+              <ComboBoxItem Content="{loc:Tr filter_tomes}" Tag="tome"/>
+              <ComboBoxItem Content="{loc:Tr filter_images}" Tag="image"/>
+              <ComboBoxItem Content="{loc:Tr filter_links}" Tag="link"/>
             </ComboBox>
             <ComboBox Grid.Column="2" Name="FilterTagBox" Classes="field-input"
                       MinWidth="130" Height="28" Margin="0,0,6,0"
                       SelectionChanged="OnFilterSelectionChanged">
-              <ComboBoxItem Content="Все теги" Tag=""/>
+              <ComboBoxItem Content="{loc:Tr filter_all_tags}" Tag=""/>
             </ComboBox>
             <ComboBox Grid.Column="3" Name="FilterAuthorBox" Classes="field-input"
                       MinWidth="130" Height="28" Margin="0,0,6,0"
                       SelectionChanged="OnFilterSelectionChanged">
-              <ComboBoxItem Content="Все авторы" Tag=""/>
+              <ComboBoxItem Content="{loc:Tr filter_all_authors}" Tag=""/>
             </ComboBox>
             <ComboBox Grid.Column="4" Name="FilterDeadlineBox" Classes="field-input"
                       MinWidth="140" Height="28"
                       SelectionChanged="OnFilterSelectionChanged">
-              <ComboBoxItem Content="Все сроки" Tag=""/>
-              <ComboBoxItem Content="Просроченные" Tag="overdue"/>
-              <ComboBoxItem Content="Сегодня" Tag="today"/>
-              <ComboBoxItem Content="Эта неделя" Tag="week"/>
-              <ComboBoxItem Content="Без срока" Tag="nodeadline"/>
+              <ComboBoxItem Content="{loc:Tr filter_all_deadlines}" Tag=""/>
+              <ComboBoxItem Content="{loc:Tr filter_overdue}" Tag="overdue"/>
+              <ComboBoxItem Content="{loc:Tr filter_today}" Tag="today"/>
+              <ComboBoxItem Content="{loc:Tr filter_week}" Tag="week"/>
+              <ComboBoxItem Content="{loc:Tr filter_no_deadline}" Tag="nodeadline"/>
             </ComboBox>
             <TextBlock Grid.Column="6" Name="FilterCounter" Classes="filter-counter"
                        VerticalAlignment="Center" Margin="8,0"/>
-            <Button Grid.Column="7" Classes="tb-btn" Content="Сбросить"
+            <Button Grid.Column="7" Classes="tb-btn" Content="{loc:Tr filter_reset}"
                     Click="OnFilterResetClick" Height="26" Margin="0,0,4,0"/>
             <Button Grid.Column="8" Classes="tb-btn" Content="✕"
-                    ToolTip.Tip="Закрыть" Click="OnFilterCloseClick"
+                    ToolTip.Tip="{loc:Tr filter_close_tip}" Click="OnFilterCloseClick"
                     MinWidth="28" Height="26"/>
           </Grid>
         </Border>
@@ -423,17 +426,17 @@
         <Grid RowDefinitions="Auto,*">
           <Border Grid.Row="0" BorderBrush="{DynamicResource AppBorder}"
                   BorderThickness="0,0,0,1" Padding="12,8">
-            <TextBlock Classes="props-title" Text="СВОЙСТВА"/>
+            <TextBlock Classes="props-title" Text="{loc:Tr props_title_uc}"/>
           </Border>
 
           <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <Grid Margin="12">
               <StackPanel Name="PropsEmpty" Spacing="6"
                           VerticalAlignment="Top" Margin="0,28,0,0">
-                <TextBlock Text="Ничего не выбрано"
+                <TextBlock Text="{loc:Tr props_empty}"
                            FontSize="15" Foreground="{DynamicResource AppTextDim}"
                            HorizontalAlignment="Center"/>
-                <TextBlock Text="Выделите карточку на доске, чтобы увидеть её параметры"
+                <TextBlock Text="{loc:Tr props_empty_sub}"
                            FontSize="13" Foreground="{DynamicResource AppTextFaint}"
                            TextWrapping="Wrap" TextAlignment="Center" LineHeight="17"/>
               </StackPanel>
@@ -451,14 +454,14 @@
           <StackPanel Spacing="0">
             <TextBlock Classes="welcome-mark" Text="◇"/>
             <TextBlock Classes="welcome-title" Text="CheckLore"/>
-            <TextBlock Classes="welcome-sub" Text="Визуальная доска"/>
+            <TextBlock Classes="welcome-sub" Text="{loc:Tr welcome_sub}"/>
 
             <StackPanel Spacing="8">
-              <Button Classes="welcome-btn primary" Content="Создать доску"
+              <Button Classes="welcome-btn primary" Content="{loc:Tr btn_create_board}"
                       Click="OnCreateBoardClick"/>
-              <Button Classes="welcome-btn" Content="Обзор досок"
+              <Button Classes="welcome-btn" Content="{loc:Tr btn_browse_boards}"
                       Click="OnBrowseBoardsClick"/>
-              <Button Classes="welcome-btn" Content="Продолжить с последней"
+              <Button Classes="welcome-btn" Content="{loc:Tr btn_resume_last}"
                       Click="OnResumeLastClick"/>
             </StackPanel>
 

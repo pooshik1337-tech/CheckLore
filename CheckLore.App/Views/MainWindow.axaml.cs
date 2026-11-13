@@ -61,19 +61,19 @@ public partial class MainWindow : Window
         });
     }
 
-    private static readonly StatusDefinition[] BaseStatuses =
+    private static List<StatusDefinition> BaseStatusList() => new()
     {
-        new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению", Color = "#6b7280" },
-        new() { Id = "in_progress", Label = "В работе",  Title = "В работе",     Color = "#3b82f6" },
-        new() { Id = "done",        Label = "Готово",    Title = "Готово",       Color = "#16a34a" },
-        new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",     Color = "#b91c1c" },
+        new() { Id = "todo",        Label = Loc.StatusTitle("todo"),        Title = Loc.StatusTitle("todo"),        Color = "#6b7280" },
+        new() { Id = "in_progress", Label = Loc.StatusTitle("in_progress"), Title = Loc.StatusTitle("in_progress"), Color = "#3b82f6" },
+        new() { Id = "done",        Label = Loc.StatusTitle("done"),        Title = Loc.StatusTitle("done"),        Color = "#16a34a" },
+        new() { Id = "cancelled",   Label = Loc.StatusTitle("cancelled"),   Title = Loc.StatusTitle("cancelled"),   Color = "#b91c1c" },
     };
 
-    private static readonly (string Id, string Mark, string Title)[] Labels =
+    private static readonly (string Id, string Mark)[] Labels =
     {
-        ("important", "!", "Важно"),
-        ("question", "?", "Вопрос"),
-        ("done", "✓", "Готово"),
+        ("important", "!"),
+        ("question", "?"),
+        ("done", "✓"),
     };
 
     public MainWindow()
@@ -426,9 +426,8 @@ public partial class MainWindow : Window
     private void OnCreateImageClick(object? sender, RoutedEventArgs e)
     {
         var dlg = new InfoDialog(
-            "Создать изображение",
-            "Графический редактор CheckLore Create будет добавлен в следующей версии.\n\n" +
-            "Пока можно добавить готовое изображение с диска — кнопка с плюсом ниже.");
+            Loc.T("menu_create_image"),
+            Loc.T("create_image_body"));
         _ = dlg.ShowDialog(this);
     }
 
@@ -462,7 +461,7 @@ public partial class MainWindow : Window
         {
             var item = new MenuItem
             {
-                Header = (theme.Key == vm.CurrentTheme ? "✓  " : "     ") + theme.Name,
+                Header = (theme.Key == vm.CurrentTheme ? "✓  " : "     ") + theme.DisplayName,
             };
             item.Click += (_, _) => vm.SetTheme(theme.Key);
             menu.Items.Add(item);
@@ -479,7 +478,7 @@ public partial class MainWindow : Window
         {
             BoardSnapMode.Off => "#",
             BoardSnapMode.Grid => "#50",
-            _ => "Магнит",
+            _ => Loc.T("snap_magnet"),
         };
     }
 
@@ -617,7 +616,7 @@ public partial class MainWindow : Window
             Deadline = ComboTag(FilterDeadlineCtl),
         });
         if (FilterCounterCtl != null)
-            FilterCounterCtl.Text = canvas.IsFilterActive ? $"Показано: {shown} из {total}" : "";
+            FilterCounterCtl.Text = canvas.IsFilterActive ? Loc.F("filter_counter_active", shown, total) : "";
         FilterButtonCtl?.Classes.Set("active", canvas.IsFilterActive);
     }
 
@@ -629,7 +628,7 @@ public partial class MainWindow : Window
         {
             var r = canvas.ApplyFilters();
             if (FilterCounterCtl != null)
-                FilterCounterCtl.Text = $"Показано: {r.Shown} из {r.Total}";
+                FilterCounterCtl.Text = Loc.F("filter_counter", r.Shown, r.Total);
         }
         else if (FilterCounterCtl != null)
         {
@@ -646,8 +645,8 @@ public partial class MainWindow : Window
         _suppressFilterEvents = true;
         try
         {
-            RefillCombo(FilterTagCtl, "Все теги", tags, preserveSelection);
-            RefillCombo(FilterAuthorCtl, "Все авторы", authors, preserveSelection);
+            RefillCombo(FilterTagCtl, Loc.T("filter_all_tags"), tags, preserveSelection);
+            RefillCombo(FilterAuthorCtl, Loc.T("filter_all_authors"), authors, preserveSelection);
         }
         finally { _suppressFilterEvents = false; }
     }
@@ -687,7 +686,7 @@ public partial class MainWindow : Window
         var canvas = FindCanvas();
         if (canvas == null)
         {
-            _ = new InfoDialog(Loc.T("tb_export_png"), Loc.CurrentLanguage == "en" ? "Open a board first." : "Сначала откройте доску.").ShowDialog(this);
+            _ = new InfoDialog(Loc.T("tb_export_png"), Loc.T("open_board_first")).ShowDialog(this);
             return;
         }
         _ = canvas.ExportPngAsync(this);
@@ -697,7 +696,7 @@ public partial class MainWindow : Window
     {
         if (Vm?.CurrentBoard is not { } board)
         {
-            _ = new InfoDialog(Loc.T("tb_analytics"), Loc.CurrentLanguage == "en" ? "Open a board first." : "Сначала откройте доску.").ShowDialog(this);
+            _ = new InfoDialog(Loc.T("tb_analytics"), Loc.T("open_board_first")).ShowDialog(this);
             return;
         }
 
@@ -712,13 +711,13 @@ public partial class MainWindow : Window
             .GroupBy(i => i.Status!)
             .Select(g => $"  {StatusName(board, g.Key)}: {g.Count()}");
 
-        var text = $"Всего карточек: {total}\n" +
-                   $"Областей: {frameCount}\n" +
-                   $"Связей: {board.Links.Count}\n\n" +
-                   "По типам:\n" + string.Join("\n", byType) + "\n\n" +
-                   "По статусам:\n" + string.Join("\n", byStatus);
+        var text = Loc.F("analytics_total", total) + "\n" +
+                   Loc.F("analytics_frames", frameCount) + "\n" +
+                   Loc.F("analytics_links", board.Links.Count) + "\n\n" +
+                   Loc.T("analytics_by_type") + "\n" + string.Join("\n", byType) + "\n\n" +
+                   Loc.T("analytics_by_status") + "\n" + string.Join("\n", byStatus);
 
-        _ = new InfoDialog("Аналитика доски", text).ShowDialog(this);
+        _ = new InfoDialog(Loc.T("analytics_title"), text).ShowDialog(this);
     }
 
     private KanbanView? KanbanHostCtl => this.FindControl<KanbanView>("KanbanHost");
@@ -824,7 +823,7 @@ public partial class MainWindow : Window
         {
             var item = new MenuItem
             {
-                Header = (theme.Key == Vm?.CurrentTheme ? "✓ " : "   ") + theme.Name,
+                Header = (theme.Key == Vm?.CurrentTheme ? "✓ " : "   ") + theme.DisplayName,
             };
             item.Click += (_, _) => Vm?.SetTheme(theme.Key);
             themeItem.Items.Add(item);
@@ -905,11 +904,11 @@ public partial class MainWindow : Window
 
         if (selected.Count > 1)
         {
-            AddSection(PropsContent, $"ВЫБРАНО: {selected.Count}");
-            AddText(PropsContent, "Несколько объектов", 12, "AppTextDim");
+            AddSection(PropsContent, Loc.F("props_selected", selected.Count));
+            AddText(PropsContent, Loc.T("props_multiple"), 12, "AppTextDim");
             AddActions(PropsContent,
-                ("Дублировать", () => canvas.DuplicateSelection(), false),
-                ("Удалить", () => canvas.DeleteSelection(), true));
+                (Loc.T("props_duplicate"), () => canvas.DuplicateSelection(), false),
+                (Loc.T("props_delete"), () => canvas.DeleteSelection(), true));
             return;
         }
 
@@ -933,7 +932,7 @@ public partial class MainWindow : Window
 
         if (item.Type != "image")
         {
-            AddLabel(PropsContent, "Заголовок");
+            AddLabel(PropsContent, Loc.T("props_title_label"));
             var title = MakeInput(item.Title ?? "");
             title.LostFocus += (_, _) => ApplyText(item, title.Text, v => item.Title = v, canvas);
             title.KeyDown += (_, e) =>
@@ -949,7 +948,7 @@ public partial class MainWindow : Window
 
         if (item.Type is "note" or "paragraph")
         {
-            AddLabel(PropsContent, "Текст");
+            AddLabel(PropsContent, Loc.T("props_text"));
             var content = MakeInput(item.Content ?? "", multiline: true);
             content.LostFocus += (_, _) => ApplyText(item, content.Text, v => item.Content = v, canvas);
             PropsContent.Children.Add(content);
@@ -957,12 +956,12 @@ public partial class MainWindow : Window
 
         if (item.Type == "link")
         {
-            AddLabel(PropsContent, "Ссылка");
+            AddLabel(PropsContent, Loc.T("props_link"));
             var url = MakeInput(item.Url ?? "");
             url.LostFocus += (_, _) => ApplyText(item, url.Text, v => item.Url = v, canvas);
             PropsContent.Children.Add(url);
 
-            var open = MakeAction("Открыть ссылку", () => _ = canvas.OpenSelectedAsync(), false);
+            var open = MakeAction(Loc.T("props_open_link"), () => _ = canvas.OpenSelectedAsync(), false);
             PropsContent.Children.Add(open);
         }
 
@@ -972,24 +971,24 @@ public partial class MainWindow : Window
             var tomeType = (tome?.TomeType ?? item.TomeType ?? "markdown").Trim().ToLowerInvariant();
             if (tomeType == "checklist")
             {
-                AddSection(PropsContent, "ЗАДАЧИ");
+                AddSection(PropsContent, Loc.T("props_tasks"));
                 BuildChecklistProps(item, tome, canvas);
             }
             else
             {
-                AddLabel(PropsContent, "Превью");
+                AddLabel(PropsContent, Loc.T("props_preview"));
                 AddText(PropsContent, tome?.Content is { Length: > 0 } c
                     ? (c.Length > 180 ? c[..180] + "…" : c)
-                    : (item.Preview ?? "Пустой том"), 11, "AppTextDim");
+                    : (item.Preview ?? Loc.T("props_empty_tome")), 11, "AppTextDim");
             }
         }
 
         if (item.Type == "image")
         {
-            AddLabel(PropsContent, "Файл");
-            AddText(PropsContent, string.IsNullOrWhiteSpace(item.Src) ? "Не выбрано" : item.Src!,
+            AddLabel(PropsContent, Loc.T("props_file"));
+            AddText(PropsContent, string.IsNullOrWhiteSpace(item.Src) ? Loc.T("props_not_selected") : item.Src!,
                 10, "AppTextFaint");
-            var replace = MakeAction("Выбрать изображение…",
+            var replace = MakeAction(Loc.T("props_pick_image"),
                 () => _ = canvas.ReplaceSelectedImageAsync(), false);
             PropsContent.Children.Add(replace);
         }
@@ -998,7 +997,7 @@ public partial class MainWindow : Window
         {
             var collapsed = new CheckBox
             {
-                Content = "Свёрнута",
+                Content = Loc.T("props_collapsed"),
                 IsChecked = item.Collapsed == true,
                 Foreground = ResBrush("AppText", Colors.Gainsboro),
                 FontSize = 11,
@@ -1015,7 +1014,7 @@ public partial class MainWindow : Window
 
         if (item.Type is "note" or "paragraph" or "tome" or "link" or "image")
         {
-            AddLabel(PropsContent, "Тег");
+            AddLabel(PropsContent, Loc.T("props_tag"));
             var tag = MakeInput(item.Tag ?? "");
             tag.LostFocus += (_, _) => ApplyText(item, tag.Text, v => item.Tag = v, canvas);
             PropsContent.Children.Add(tag);
@@ -1023,7 +1022,7 @@ public partial class MainWindow : Window
 
         if (item.Type == "note")
         {
-            AddLabel(PropsContent, "Статус");
+            AddLabel(PropsContent, Loc.T("props_status"));
             var statuses = BuildStatusList(canvas, item);
             var statusBox = new ComboBox
             {
@@ -1043,28 +1042,28 @@ public partial class MainWindow : Window
             };
             PropsContent.Children.Add(statusBox);
 
-            AddLabel(PropsContent, "Автор");
+            AddLabel(PropsContent, Loc.T("props_author"));
             var author = MakeInput(item.Author ?? "");
             author.LostFocus += (_, _) => ApplyText(item, author.Text, v => item.Author = v, canvas);
             PropsContent.Children.Add(author);
 
-            AddLabel(PropsContent, "Срок (ГГГГ-ММ-ДД)");
+            AddLabel(PropsContent, Loc.T("props_deadline"));
             var deadline = MakeInput(item.Deadline ?? "");
             deadline.LostFocus += (_, _) => ApplyText(item, deadline.Text, v => item.Deadline = v, canvas);
             PropsContent.Children.Add(deadline);
         }
 
-        AddSection(PropsContent, "МЕТКИ");
+        AddSection(PropsContent, Loc.T("props_labels"));
         var labelsPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 12,
         };
-        foreach (var (id, mark, title) in Labels)
+        foreach (var (id, mark) in Labels)
         {
             var check = new CheckBox
             {
-                Content = $"{mark}  {title}",
+                Content = $"{mark}  {Loc.T("label_" + id)}",
                 IsChecked = (item.Labels ?? new List<string>()).Contains(id),
                 Foreground = ResBrush("AppText", Colors.Gainsboro),
                 FontSize = 11,
@@ -1088,11 +1087,11 @@ public partial class MainWindow : Window
         }
         PropsContent.Children.Add(labelsPanel);
 
-        AddSection(PropsContent, "ОТОБРАЖЕНИЕ");
+        AddSection(PropsContent, Loc.T("props_display"));
         var flags = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         var hidden = new CheckBox
         {
-            Content = "Скрыть",
+            Content = Loc.T("props_hide"),
             IsChecked = item.Hidden == true,
             Foreground = ResBrush("AppText", Colors.Gainsboro),
             FontSize = 11,
@@ -1106,7 +1105,7 @@ public partial class MainWindow : Window
         };
         var locked = new CheckBox
         {
-            Content = "Закрепить",
+            Content = Loc.T("props_pin"),
             IsChecked = item.Locked == true,
             Foreground = ResBrush("AppText", Colors.Gainsboro),
             FontSize = 11,
@@ -1122,19 +1121,19 @@ public partial class MainWindow : Window
         flags.Children.Add(locked);
         PropsContent.Children.Add(flags);
 
-        AddSection(PropsContent, "ПОЛОЖЕНИЕ");
+        AddSection(PropsContent, Loc.T("props_position"));
         AddText(PropsContent, $"X: {Math.Round(item.X)}    Y: {Math.Round(item.Y)}", 11, "AppTextDim");
-        AddText(PropsContent, $"Ширина: {Math.Round(item.W)}    Высота: {Math.Round(item.H)}", 11, "AppTextDim");
+        AddText(PropsContent, Loc.F("props_size", Math.Round(item.W), Math.Round(item.H)), 11, "AppTextDim");
 
         AddActions(PropsContent,
-            ("Дублировать", () => canvas.DuplicateItem(item), false),
-            ("Удалить", () => canvas.DeleteItem(item), true));
+            (Loc.T("props_duplicate"), () => canvas.DuplicateItem(item), false),
+            (Loc.T("props_delete"), () => canvas.DeleteItem(item), true));
     }
 
     private List<StatusDefinition> BuildStatusList(BoardCanvas canvas, CardItem item)
     {
         var list = new List<StatusDefinition>();
-        list.AddRange(BaseStatuses);
+        list.AddRange(BaseStatusList());
 
         var board = Vm?.CurrentBoard;
         if (board != null)
@@ -1255,12 +1254,12 @@ public partial class MainWindow : Window
         "image" => Loc.T("type_image"),
         "frame" => Loc.T("type_frame"),
         "checklist" => Loc.T("type_checklist"),
-        _ => "Карточка",
+        _ => Loc.T("type_card"),
     };
 
     private static string StatusName(Board board, string id)
     {
-        var status = BaseStatuses.FirstOrDefault(s => s.Id == id)
+        var status = BaseStatusList().FirstOrDefault(s => s.Id == id)
                      ?? board.Statuses.FirstOrDefault(s => s.Id == id);
         return status == null ? id : StatusDisplay(status);
     }
@@ -1330,50 +1329,18 @@ public partial class MainWindow : Window
 
     private async Task ShowHotkeysAsync()
     {
-        var text =
-            "Ctrl+S — сохранить доску\n" +
-            "Ctrl+Z / Ctrl+Y — отменить / повторить\n" +
-            "Ctrl+A — выделить всё\n" +
-            "Ctrl+C / Ctrl+V — копировать / вставить\n" +
-            "Ctrl+D — дублировать\n" +
-            "Delete — удалить выделенное\n" +
-            "Ctrl+F — поиск по доске\n" +
-            "Ctrl+Shift+F — поиск по томам\n" +
-            "Ctrl+колесо — масштаб\n" +
-            "Средняя кнопка мыши — панорама\n" +
-            "Ctrl+0 — масштаб 100%\n" +
-            "Ctrl+1 — вписать доску\n" +
-            "Ctrl+клик по карточкам — связь (якорь → цели)\n" +
-            "Esc — снять выделение / отмена\n\n" +
-            "Инструменты:\n" +
-            "V — выделение, H — рука, Z — зум\n" +
-            "N — заметка, P — абзац, B — том, K — чек-лист\n" +
-            "L — ссылка, R — область, I — изображение";
-
-        var dlg = new InfoDialog(Loc.T("menu_help_hotkeys"), text);
+        var dlg = new HotkeysWindow();
         await dlg.ShowDialog(this);
     }
 
     private async Task ShowTutorialAsync()
     {
-        var text =
-            "• Создавайте карточки инструментами слева или через ПКМ на холсте.\n" +
-            "• Перетаскивайте карточки мышью; средняя кнопка — панорама, Ctrl+колесо — масштаб.\n" +
-            "• Связи: кликните по карточке-якорю, затем Ctrl+клик по другим карточкам (якорь сохраняется).\n" +
-            "• Двойной клик по тому/заметке — открыть редактор. Чек-лист — отдельный тип с задачами.\n" +
-            "• Статусы и действия — в ПКМ по карточке. Канбан поддерживает перетаскивание между колонками.\n" +
-            "• Данные сохраняются в %APPDATA%\\CheckLore\\CheckLoreWorkspace (совместимо с Electron).";
-        await new InfoDialog(Loc.T("menu_help_tutorial"), text).ShowDialog(this);
+        await new InfoDialog(Loc.T("menu_help_tutorial"), Loc.T("tutorial_body")).ShowDialog(this);
     }
 
     private async Task ShowAboutAsync()
     {
-        var dlg = new InfoDialog(
-            "О программе CheckLore",
-            "CheckLore — визуальная доска и редактор томов.\n\n" +
-            "Версия C# / .NET: 0.3 (миграция с Electron)\n" +
-            "Avalonia UI · .NET 9\n\n" +
-            "Данные хранятся в %APPDATA%\\CheckLore\\CheckLoreWorkspace.");
+        var dlg = new InfoDialog(Loc.T("about_title"), Loc.T("about_body"));
         await dlg.ShowDialog(this);
     }
 
@@ -1385,12 +1352,12 @@ public partial class MainWindow : Window
 
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Экспорт доски",
+            Title = Loc.T("export_board_title"),
             SuggestedFileName = (vm.CurrentBoard?.Name ?? "board") + ".json",
             DefaultExtension = "json",
             FileTypeChoices = new[]
             {
-                new FilePickerFileType("CheckLore доска") { Patterns = new[] { "*.json" } },
+                new FilePickerFileType(Loc.T("filetype_board")) { Patterns = new[] { "*.json" } },
             },
         });
 
@@ -1407,11 +1374,11 @@ public partial class MainWindow : Window
 
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Импорт доски",
+            Title = Loc.T("import_board_title"),
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("CheckLore доска") { Patterns = new[] { "*.json" } },
+                new FilePickerFileType(Loc.T("filetype_board")) { Patterns = new[] { "*.json" } },
             },
         });
 
@@ -1479,11 +1446,11 @@ public partial class MainWindow : Window
     private void BuildChecklistProps(CardItem item, CheckLore.Core.Models.Tome? tome, BoardCanvas canvas)
     {
         if (Vm == null || PropsContent == null) return;
-        var title = tome?.Title ?? item.Title ?? "Чек-лист";
+        var title = tome?.Title ?? item.Title ?? Loc.T("type_checklist");
         var tasks = ParsePropChecklist(tome?.Content ?? "");
         var listHost = new StackPanel { Spacing = 4 };
         var searchBox = MakeInput("");
-        searchBox.PlaceholderText = "Поиск задачи…";
+        searchBox.PlaceholderText = Loc.T("props_task_search");
 
         string BuildContent() => string.Join("\n", tasks.Select(i =>
         {
@@ -1508,15 +1475,15 @@ public partial class MainWindow : Window
         async Task EditDesc(int index)
         {
             if (index < 0 || index >= tasks.Count) return;
-            var box = new TextBox { Text = tasks[index].Description ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 130, Margin = new Thickness(0, 8, 0, 0), PlaceholderText = "Описание задачи" };
+            var box = new TextBox { Text = tasks[index].Description ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 130, Margin = new Thickness(0, 8, 0, 0), PlaceholderText = Loc.T("tome_task_desc_placeholder") };
             var ok = false;
-            var dlg = new Window { Title = "Описание", Width = 400, Height = 250, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
-            var cancelBtn = new Button { Content = "Отмена", Height = 30, MinWidth = 80 };
-            var saveBtn = new Button { Content = "Сохранить", Height = 30, MinWidth = 90, Background = ResBrush("AppAccent", Color.Parse("#4c8dff")), Foreground = Brushes.White, BorderThickness = new Thickness(0) };
+            var dlg = new Window { Title = Loc.T("tome_task_description"), Width = 400, Height = 250, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
+            var cancelBtn = new Button { Content = Loc.T("btn_cancel"), Height = 30, MinWidth = 80 };
+            var saveBtn = new Button { Content = Loc.T("btn_save"), Height = 30, MinWidth = 90, Background = ResBrush("AppAccent", Color.Parse("#4c8dff")), Foreground = Brushes.White, BorderThickness = new Thickness(0) };
             cancelBtn.Click += (_, _) => { ok = false; dlg.Close(); };
             saveBtn.Click += (_, _) => { ok = true; dlg.Close(); };
             var bp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0), Children = { cancelBtn, saveBtn } };
-            var grid = new Grid { RowDefinitions = RowDefinitions.Parse("Auto,*,Auto"), Children = { new TextBlock { Text = "Описание (под названием)", FontWeight = FontWeight.SemiBold, Foreground = ResBrush("AppText", Colors.Gainsboro) }, box, bp } };
+            var grid = new Grid { RowDefinitions = RowDefinitions.Parse("Auto,*,Auto"), Children = { new TextBlock { Text = Loc.T("props_task_desc_under"), FontWeight = FontWeight.SemiBold, Foreground = ResBrush("AppText", Colors.Gainsboro) }, box, bp } };
             Grid.SetRow(box, 1); Grid.SetRow(bp, 2);
             dlg.Content = new Border { Padding = new Thickness(14), Background = ResBrush("AppPanel", Color.Parse("#1e1e1e")), Child = grid };
             await dlg.ShowDialog(this);
@@ -1572,7 +1539,7 @@ public partial class MainWindow : Window
                 .ToList();
 
             if (visible.Count == 0)
-                AddText(listHost, tasks.Count == 0 ? "Нет задач. Добавьте ниже." : "Ничего не найдено.", 11, "AppTextFaint");
+                AddText(listHost, tasks.Count == 0 ? Loc.T("props_no_tasks") : Loc.T("props_nothing_found"), 11, "AppTextFaint");
 
             foreach (var (t, idx) in visible)
             {
@@ -1608,11 +1575,11 @@ public partial class MainWindow : Window
                 }
 
                 var descBtn = new Button { Content = "≡", MinWidth = 22, Height = 22, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ResBrush("AppTextDim", Colors.Gray), Cursor = new Cursor(StandardCursorType.Hand), VerticalAlignment = VerticalAlignment.Top };
-                ToolTip.SetTip(descBtn, "Описание");
+                ToolTip.SetTip(descBtn, Loc.T("tome_task_description"));
                 descBtn.Click += async (_, _) => await EditDesc(index);
 
                 var star = new Button { Content = t.Star ? "★" : "☆", MinWidth = 22, Height = 22, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = t.Star ? new SolidColorBrush(Color.Parse("#f59e0b")) : ResBrush("AppTextDim", Colors.Gray), Cursor = new Cursor(StandardCursorType.Hand), VerticalAlignment = VerticalAlignment.Top };
-                ToolTip.SetTip(star, "Важно");
+                ToolTip.SetTip(star, Loc.T("label_important"));
                 star.Click += (_, _) => { if (_propsBuilding) return; if (index >= tasks.Count) return; tasks[index].Star = !tasks[index].Star; SaveTasks(); Render(); };
 
                 var del = new Button { Content = "✕", MinWidth = 22, Height = 22, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ResBrush("AppTextDim", Colors.Gray), Cursor = new Cursor(StandardCursorType.Hand), VerticalAlignment = VerticalAlignment.Top };
@@ -1690,7 +1657,7 @@ public partial class MainWindow : Window
                         dragOverDelete = overDelete;
                         dragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : ResBrush("AppPanel2", Color.Parse("#2f2f2f"));
                         dragGhost.BorderBrush = overDelete ? new SolidColorBrush(Color.Parse("#ef4444")) : ResBrush("AppAccent", Color.Parse("#4c8dff"));
-                        if (dragGhost.Child is TextBlock tb) tb.Text = overDelete ? "✕  Удалить задачу" : (index < tasks.Count ? tasks[index].Text : "…");
+                        if (dragGhost.Child is TextBlock tb) tb.Text = overDelete ? Loc.T("tome_delete_task") : (index < tasks.Count ? tasks[index].Text : "…");
                     }
 
                     if (!overDelete)
@@ -1762,7 +1729,7 @@ public partial class MainWindow : Window
 
         var addRow = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("*,Auto"), Margin = new Thickness(0, 8, 0, 14) };
         var addBox = MakeInput("");
-        addBox.PlaceholderText = "Новая задача…";
+        addBox.PlaceholderText = Loc.T("tome_new_task");
         var addBtn = new Button { Content = "+", Classes = { "tb-btn" }, MinWidth = 30, Height = 28, Margin = new Thickness(6, 0, 0, 0) };
         void DoAdd()
         {

@@ -61,13 +61,22 @@ public partial class App : Application
         try
         {
             var menu = new NativeMenu();
-            var open = new NativeMenuItem("Открыть CheckLore");
+            var open = new NativeMenuItem(Loc.T("tray_open"));
             open.Click += (_, _) => window.RestoreFromTray();
-            var quit = new NativeMenuItem("Выход");
+            var quit = new NativeMenuItem(Loc.T("tray_quit"));
             quit.Click += (_, _) => window.ExitFromTray();
             menu.Add(open);
             menu.Add(new NativeMenuItemSeparator());
             menu.Add(quit);
+
+            Loc.LanguageChanged += () =>
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    open.Header = Loc.T("tray_open");
+                    quit.Header = Loc.T("tray_quit");
+                });
+            };
 
             WindowIcon? icon = null;
             try

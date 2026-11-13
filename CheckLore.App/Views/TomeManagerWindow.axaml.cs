@@ -40,7 +40,12 @@ public partial class TomeManagerWindow : Window
         TomesList.DoubleTapped += OnDoubleTapped;
         KeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } };
         Opened += (_, _) => { Load(); SearchBox.Focus(); };
+        Loc.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged()
+        => Avalonia.Threading.Dispatcher.UIThread.Post(Render);
 
     private void Load()
     {
@@ -61,23 +66,24 @@ public partial class TomeManagerWindow : Window
     {
         var rows = _filtered.Select(t =>
         {
-            var date = DateTimeOffset.FromUnixTimeMilliseconds(t.UpdatedAt)
-                .ToLocalTime().ToString("dd.MM.yyyy HH:mm");
+            var date = t.UpdatedAt is > 0 and <= 253402300799999
+                ? DateTimeOffset.FromUnixTimeMilliseconds(t.UpdatedAt).ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                : "";
             var links = t.LinkedBoards.Count > 0
-                ? "Доски: " + string.Join(", ", t.LinkedBoards.Select(b => b.Name))
-                : "Нет связей с досками";
+                ? Loc.F("tm_links", string.Join(", ", t.LinkedBoards.Select(b => b.Name)))
+                : Loc.T("tm_no_links");
             return new TomeRow
             {
                 FilePath = t.FilePath,
                 Title = t.Title,
-                Meta = $"{date} · {Math.Max(1, t.Chars)} симв. · {links}",
+                Meta = Loc.F("tm_meta", date, Math.Max(1, t.Chars), links),
             };
         }).ToList();
 
         TomesList.ItemsSource = rows;
         CountText.Text = rows.Count == _all.Count
-            ? $"Томов: {_all.Count}"
-            : $"Показано: {rows.Count} из {_all.Count}";
+            ? Loc.F("tm_count", _all.Count)
+            : Loc.F("tm_filtered", rows.Count, _all.Count);
     }
 
     private TomeService.TomeListItem? ItemByPath(string? path) =>
@@ -120,14 +126,14 @@ public partial class TomeManagerWindow : Window
         var safe = Sanitize(item.Title) + ".md";
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Экспорт тома",
+            Title = Loc.T("tm_export_title"),
             SuggestedFileName = safe,
             DefaultExtension = "md",
             FileTypeChoices = new[]
             {
-                new FilePickerFileType("Markdown") { Patterns = new[] { "*.md" } },
-                new FilePickerFileType("Текст") { Patterns = new[] { "*.txt" } },
-                new FilePickerFileType("Все файлы") { Patterns = new[] { "*.*" } },
+                new FilePickerFileType(Loc.T("filetype_markdown")) { Patterns = new[] { "*.md" } },
+                new FilePickerFileType(Loc.T("filetype_text")) { Patterns = new[] { "*.txt" } },
+                new FilePickerFileType(Loc.T("filetype_all")) { Patterns = new[] { "*.*" } },
             },
         });
         if (file == null) return;
@@ -135,13 +141,13 @@ public partial class TomeManagerWindow : Window
         var dest = file.TryGetLocalPath();
         if (dest == null)
         {
-            await new InfoDialog("Экспорт тома", "Не удалось получить путь для сохранения.").ShowDialog(this);
+            await new InfoDialog(Loc.T("tm_export_title"), Loc.T("tm_export_no_path")).ShowDialog(this);
             return;
         }
 
         var ok = _vm.TomeService.Export(item.FilePath, dest);
         if (!ok)
-            await new InfoDialog("Экспорт тома", "Не удалось экспортировать том.").ShowDialog(this);
+            await new InfoDialog(Loc.T("tm_export_title"), Loc.T("tm_export_failed")).ShowDialog(this);
     }
 
     private async void OnDeleteItem(object? sender, RoutedEventArgs e)
@@ -149,7 +155,7 @@ public partial class TomeManagerWindow : Window
         var item = ItemByPath((sender as Button)?.Tag as string);
         if (item == null) return;
 
-        var res = await MessageBoxHelper.ConfirmAsync(this, "Удалить том?", $"Том «{item.Title}» будет удалён с диска.\n\nКарточки тома на досках останутся, но файл будет потерян.");
+        var res = await MessageBoxHelper.ConfirmAsync(this, Loc.T("tm_delete_title"), Loc.F("tm_delete_msg", item.Title));
         if (!res) return;
 
         _vm.TomeService.DeleteFile(item.FilePath);
@@ -161,11 +167,11 @@ public partial class TomeManagerWindow : Window
         var empty = _all.Where(t => t.Chars == 0 && t.LinkedBoards.Count == 0).ToList();
         if (empty.Count == 0)
         {
-            await new InfoDialog("Очистка", "Пустых томов без связей не найдено.").ShowDialog(this);
+            await new InfoDialog(Loc.T("tm_clean_title"), Loc.T("tm_clean_none")).ShowDialog(this);
             return;
         }
 
-        var res = await MessageBoxHelper.ConfirmAsync(this, "Очистить пустые тома?", $"Найдено пустых томов без связей: {empty.Count}.\nУдалить их?");
+        var res = await MessageBoxHelper.ConfirmAsync(this, Loc.T("tm_clean_confirm_title"), Loc.F("tm_clean_confirm_msg", empty.Count));
         if (!res) return;
 
         foreach (var t in empty) _vm.TomeService.DeleteFile(t.FilePath);

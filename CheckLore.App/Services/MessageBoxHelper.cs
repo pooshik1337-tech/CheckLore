@@ -16,21 +16,23 @@ public static class MessageBoxHelper
 {
     public static async Task<bool> ConfirmAsync(Window owner, string title, string message)
     {
+        var yes = Loc.T("btn_yes");
+        var no = Loc.T("btn_no");
         var box = MessageBoxManager.GetMessageBoxCustom(new MessageBoxCustomParams
         {
             ContentTitle = title,
             ContentMessage = message,
             ButtonDefinitions = new[]
             {
-                new ButtonDefinition { Name = "Да", IsDefault = true },
-                new ButtonDefinition { Name = "Нет", IsCancel = true },
+                new ButtonDefinition { Name = yes, IsDefault = true },
+                new ButtonDefinition { Name = no, IsCancel = true },
             },
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             WindowDecorations = WindowDecorations.BorderOnly,
             Background = ResolveBrush("AppPanel"),
         });
 
-        return await box.ShowWindowDialogAsync(owner) == "Да";
+        return await box.ShowWindowDialogAsync(owner) == yes;
     }
 
     public static async Task InfoAsync(Window owner, string title, string message)
@@ -41,7 +43,7 @@ public static class MessageBoxHelper
             ContentMessage = message,
             ButtonDefinitions = new[]
             {
-                new ButtonDefinition { Name = "ОК", IsDefault = true, IsCancel = true },
+                new ButtonDefinition { Name = Loc.T("btn_ok"), IsDefault = true, IsCancel = true },
             },
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             WindowDecorations = WindowDecorations.BorderOnly,

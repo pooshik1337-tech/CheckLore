@@ -1,7 +1,8 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:CheckLore.App.Services"
         x:Class="CheckLore.App.Views.RenamePromptDialog"
-        Title=""
+        Title="{loc:Tr rename_title}"
         Width="400" Height="180"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
@@ -11,7 +12,7 @@
           BorderBrush="{DynamicResource AppBorderSoft}"
           BorderThickness="1">
     <StackPanel Margin="20" Spacing="12">
-      <TextBlock Text="Новое название"
+      <TextBlock Text="{loc:Tr rename_title}"
                  FontSize="13"
                  Foreground="{DynamicResource AppTextDim}"/>
       <TextBox x:Name="NameBox"
@@ -22,7 +23,7 @@
                CornerRadius="3"
                Padding="8,6"/>
       <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-        <Button Content="Отмена" Classes="welcome-btn" Width="100" Height="32"
+        <Button Content="{loc:Tr btn_cancel}" Classes="welcome-btn" Width="100" Height="32"
                 Click="OnCancel"/>
         <Button Content="OK" Classes="welcome-btn primary" Width="100" Height="32"
                 Click="OnOk"/>

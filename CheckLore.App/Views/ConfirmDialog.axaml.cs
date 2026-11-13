@@ -1,11 +1,12 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using CheckLore.App.Services;
 
 namespace CheckLore.App.Views;
 
 public partial class ConfirmDialog : Window
 {
-    public ConfirmDialog() : this("Подтверждение", "", "OK") { }
+    public ConfirmDialog() : this(Loc.T("confirm_title"), "", Loc.T("btn_ok")) { }
 
     public ConfirmDialog(string title, string message, string confirmText = "OK")
     {

@@ -18,12 +18,12 @@ namespace CheckLore.App.Views;
 
 public partial class KanbanView : UserControl
 {
-    private static readonly StatusDefinition[] BaseStatuses =
+    private static readonly (string Id, string Color)[] BaseStatuses =
     {
-        new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению", Color = "#6b7280" },
-        new() { Id = "in_progress", Label = "В работе",  Title = "В работе",     Color = "#3b82f6" },
-        new() { Id = "done",        Label = "Готово",    Title = "Готово",       Color = "#16a34a" },
-        new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",     Color = "#b91c1c" },
+        ("todo", "#6b7280"),
+        ("in_progress", "#3b82f6"),
+        ("done", "#16a34a"),
+        ("cancelled", "#b91c1c"),
     };
 
     private MainWindowViewModel? _vm;
@@ -64,6 +64,7 @@ public partial class KanbanView : UserControl
                 outer.AddHandler(InputElement.PointerWheelChangedEvent, OnOuterWheel, RoutingStrategies.Tunnel);
             }
         };
+        Loc.LanguageChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(Render);
     }
 
 
@@ -162,7 +163,15 @@ public partial class KanbanView : UserControl
 
     private static List<StatusDefinition> GetAllStatuses(Board board)
     {
-        var list = BaseStatuses.ToList();
+        var list = BaseStatuses
+            .Select(s => new StatusDefinition
+            {
+                Id = s.Id,
+                Label = Loc.StatusTitle(s.Id),
+                Title = Loc.StatusTitle(s.Id),
+                Color = s.Color,
+            })
+            .ToList();
         if (board.Statuses != null)
         {
             foreach (var s in board.Statuses)
@@ -192,7 +201,7 @@ public partial class KanbanView : UserControl
             BorderThickness = new Thickness(0, 0, 0, 2),
             Child = new Grid
             {
-                ColumnDefinitions = ColumnDefinitions.Parse("*,Auto"),
+                ColumnDefinitions = ColumnDefinitions.Parse("*,Auto,Auto"),
                 Children =
                 {
                     new TextBlock
@@ -215,7 +224,8 @@ public partial class KanbanView : UserControl
                             FontSize = 11,
                             Foreground = GetBrush("AppTextDim"),
                         }
-                    }
+                    },
+                    BuildAddButton(st.Id)
                 }
             }
         };
@@ -225,7 +235,7 @@ public partial class KanbanView : UserControl
         {
             body.Children.Add(new TextBlock
             {
-                Text = Loc.T("kanban_empty") == "kanban_empty" ? "Пусто" : Loc.T("kanban_empty"),
+                Text = Loc.T("kanban_empty"),
                 FontSize = 12,
                 Foreground = GetBrush("AppTextFaint"),
                 Margin = new Thickness(4, 8),
@@ -272,6 +282,45 @@ public partial class KanbanView : UserControl
         };
     }
 
+    private Button BuildAddButton(string statusId)
+    {
+        var btn = new Button
+        {
+            [Grid.ColumnProperty] = 2,
+            Content = "+",
+            Width = 24,
+            Height = 24,
+            MinWidth = 24,
+            MinHeight = 24,
+            Padding = new Thickness(0),
+            Margin = new Thickness(6, 0, 0, 0),
+            FontSize = 16,
+            FontWeight = FontWeight.SemiBold,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Foreground = GetBrush("AppTextDim"),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        ToolTip.SetTip(btn, Loc.T("kanban_add_card"));
+        btn.Click += (_, _) => _ = AddCardToColumnAsync(statusId);
+        return btn;
+    }
+
+    private async Task AddCardToColumnAsync(string statusId)
+    {
+        if (TopLevel.GetTopLevel(this) is not MainWindow mw) return;
+        var canvas = mw.FindCanvas();
+        if (canvas == null) return;
+
+        var item = canvas.CreateNoteOnBoard(statusId, openEditor: false);
+        Render();
+        if (item != null) await mw.EditBoardItemAsync(item);
+        Render();
+    }
+
     private Control BuildCard(Board board, CardItem item)
     {
         var title = string.IsNullOrWhiteSpace(item.Title) ? Loc.T("type_note") : item.Title!;
@@ -307,7 +356,7 @@ public partial class KanbanView : UserControl
             if (!string.IsNullOrWhiteSpace(item.Tag))
                 sp.Children.Add(new TextBlock { Text = item.Tag, FontSize = 10, Foreground = GetBrush("AppTextDim") });
             if (!string.IsNullOrWhiteSpace(item.Deadline))
-                sp.Children.Add(new TextBlock { Text = "до " + item.Deadline, FontSize = 10, Foreground = GetBrush("AppTextFaint") });
+                sp.Children.Add(new TextBlock { Text = Loc.F("deadline_prefix", item.Deadline), FontSize = 10, Foreground = GetBrush("AppTextFaint") });
             if (!string.IsNullOrWhiteSpace(item.Content))
             {
                 var preview = item.Content!.Length > 120 ? item.Content.Substring(0, 120) + "…" : item.Content;
@@ -533,13 +582,13 @@ public partial class KanbanView : UserControl
                     item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                     _vm?.MarkDirty();
                     _vm?.SaveCurrentBoard(showStatus: false);
-                    if (_vm != null) _vm.StatusText = $"→ {targetStatus}";
+                    if (_vm != null) _vm.StatusText = Loc.F("kanban_moved", Loc.StatusTitle(targetStatus));
                 }
                 else if (_vm != null) _vm.StatusText = "";
             }
             else if (_vm != null && wasDragging)
             {
-                _vm.StatusText = "Перетащите в другую колонку";
+                _vm.StatusText = Loc.T("kanban_drop_hint");
             }
             Render();
         }

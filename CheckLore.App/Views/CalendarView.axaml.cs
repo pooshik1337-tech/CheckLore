@@ -110,9 +110,12 @@ public partial class CalendarView : UserControl
         host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         for (var r = 0; r < 6; r++) host.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 110 });
 
-        string[] names = Loc.CurrentLanguage == "en"
-            ? new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
-            : new[] { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
+        string[] names =
+        {
+            Loc.T("weekday_mon"), Loc.T("weekday_tue"), Loc.T("weekday_wed"),
+            Loc.T("weekday_thu"), Loc.T("weekday_fri"), Loc.T("weekday_sat"),
+            Loc.T("weekday_sun"),
+        };
         for (var c = 0; c < 7; c++)
         {
             var hdrBorder = new Border
@@ -149,15 +152,21 @@ public partial class CalendarView : UserControl
         var start = StartOfWeek(_anchor);
         var end = start.AddDays(6);
         if (period != null)
-            period.Text = $"{start:dd MMM} — {end:dd MMM yyyy}";
+        {
+            var ci = Loc.CurrentLanguage == "en" ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("ru-RU");
+            period.Text = $"{start.ToString("dd MMM", ci)} — {end.ToString("dd MMM yyyy", ci)}";
+        }
 
         for (var c = 0; c < 7; c++) host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 150 });
         host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         host.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 300 });
 
-        string[] names = Loc.CurrentLanguage == "en"
-            ? new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
-            : new[] { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
+        string[] names =
+        {
+            Loc.T("weekday_mon"), Loc.T("weekday_tue"), Loc.T("weekday_wed"),
+            Loc.T("weekday_thu"), Loc.T("weekday_fri"), Loc.T("weekday_sat"),
+            Loc.T("weekday_sun"),
+        };
         var byDate = GroupByDeadline(board);
         for (var c = 0; c < 7; c++)
         {
@@ -206,7 +215,7 @@ public partial class CalendarView : UserControl
                 stack.Children.Add(BuildItemChip(item));
             }
             if (items.Count > 8)
-                stack.Children.Add(new TextBlock { Text = $"+ ещё {items.Count - 8}", FontSize = 10, Foreground = GetBrush("AppTextFaint") });
+                stack.Children.Add(new TextBlock { Text = Loc.F("cal_more", items.Count - 8), FontSize = 10, Foreground = GetBrush("AppTextFaint") });
         }
 
         var cell = new Border
@@ -220,9 +229,35 @@ public partial class CalendarView : UserControl
             Opacity = inMonth ? 1.0 : 0.55,
             Margin = new Thickness(0),
         };
+        cell.ContextRequested += (_, e) =>
+        {
+            e.Handled = true;
+            ShowDayMenu(cell, day);
+        };
         Grid.SetColumn(cell, col);
         Grid.SetRow(cell, row);
         return cell;
+    }
+
+    private void ShowDayMenu(Control anchor, DateTime day)
+    {
+        var menu = new ContextMenu();
+        var create = new MenuItem { Header = Loc.F("cal_create_day", day.ToString("dd.MM.yyyy")) };
+        create.Click += (_, _) => _ = CreateOnDayAsync(day);
+        menu.Items.Add(create);
+        menu.Open(anchor);
+    }
+
+    private async Task CreateOnDayAsync(DateTime day)
+    {
+        if (TopLevel.GetTopLevel(this) is not MainWindow mw) return;
+        var canvas = mw.FindCanvas();
+        if (canvas == null) return;
+
+        var item = canvas.CreateNoteOnBoard(null, day.ToString("yyyy-MM-dd"), openEditor: false);
+        Render();
+        if (item != null) await mw.EditBoardItemAsync(item);
+        Render();
     }
 
     private Control BuildItemChip(CardItem item)
@@ -238,7 +273,7 @@ public partial class CalendarView : UserControl
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = new TextBlock
             {
-                Text = string.IsNullOrWhiteSpace(item.Title) ? "Заметка" : item.Title,
+                Text = string.IsNullOrWhiteSpace(item.Title) ? Loc.T("type_note") : item.Title,
                 FontSize = 11,
                 Foreground = GetBrush("AppText"),
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -309,7 +344,7 @@ public partial class CalendarView : UserControl
                 RenderTransformOrigin = new RelativePoint(0.5, 1.0, RelativeUnit.Relative),
                 Child = new TextBlock
                 {
-                    Text = string.IsNullOrWhiteSpace(_dragItem.Title) ? "Заметка" : _dragItem.Title,
+                    Text = string.IsNullOrWhiteSpace(_dragItem.Title) ? Loc.T("type_note") : _dragItem.Title,
                     FontSize = 12, Foreground = GetBrush("AppText"), TextTrimming = TextTrimming.CharacterEllipsis
                 }
             };

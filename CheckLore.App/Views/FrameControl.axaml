@@ -1,5 +1,6 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:CheckLore.App.Services"
              xmlns:vm="using:CheckLore.App.ViewModels"
              x:Class="CheckLore.App.Views.FrameControl"
              x:DataType="vm:CardItemVm">
@@ -54,7 +55,7 @@
                 Cursor="SizeAll">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <Button Grid.Column="0" Name="CollapseButton" Classes="frame-btn"
-                    Content="▼" ToolTip.Tip="Свернуть / развернуть"
+                    Content="▼" ToolTip.Tip="{loc:Tr frame_collapse_tip}"
                     Click="OnCollapseClick"/>
             <TextBlock Grid.Column="1" Name="FrameTitle"
                        Text="{Binding Title}"
@@ -66,7 +67,7 @@
                        TextWrapping="NoWrap"
                        TextTrimming="CharacterEllipsis"/>
             <Button Grid.Column="2" Name="DeleteButton" Classes="frame-btn frame-del"
-                    Content="✕" ToolTip.Tip="Удалить область"
+                    Content="✕" ToolTip.Tip="{loc:Tr frame_delete_tip}"
                     Click="OnDeleteClick"/>
           </Grid>
         </Border>

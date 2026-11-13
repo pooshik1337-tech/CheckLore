@@ -47,7 +47,7 @@ public partial class BrowseBoardsDialog : Window
             {
                 Id = b.Id,
                 Name = b.Name,
-                Meta = $"{dt:dd.MM.yyyy HH:mm} · {b.ItemsCount} карточек",
+                Meta = Loc.F("browse_meta", $"{dt:dd.MM.yyyy HH:mm}", b.ItemsCount),
             });
         }
     }
@@ -88,10 +88,10 @@ public partial class BrowseBoardsDialog : Window
     private async void OnDeleteClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || btn.Tag is not string id) return;
-        var name = _rows.FirstOrDefault(r => r.Id == id)?.Name ?? "доску";
+        var name = _rows.FirstOrDefault(r => r.Id == id)?.Name ?? Loc.T("board_generic");
         var res = await MessageBoxHelper.ConfirmAsync(this,
-            "Удалить доску?",
-            $"Доска «{name}» будет удалена.\nЭто действие нельзя отменить.");
+            Loc.T("browse_delete_title"),
+            Loc.F("browse_delete_msg", name));
         if (!res) return;
         _boards.Delete(id);
         Reload();

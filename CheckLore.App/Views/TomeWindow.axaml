@@ -1,7 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:CheckLore.App.Services"
         x:Class="CheckLore.App.Views.TomeWindow"
-        Title=""
+        Title="{loc:Tr tome_default_title}"
         Width="1180" Height="780"
         MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterOwner"
@@ -23,37 +24,37 @@
                  Background="Transparent" BorderThickness="0"
                  Foreground="{DynamicResource AppText}"
                  FontSize="16" FontWeight="SemiBold"
-                 VerticalAlignment="Center" PlaceholderText="Название тома"/>
+                 VerticalAlignment="Center" PlaceholderText="{loc:Tr tome_title_placeholder}"/>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0">
           <Button Name="SoundPlayBtn" Classes="editor-btn" Width="28" Height="28" Padding="0"
                   HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTip.Tip="Фоновый звук" Click="OnSoundPlayClick">
+                  ToolTip.Tip="{loc:Tr tome_sound_tip}" Click="OnSoundPlayClick">
             <TextBlock Name="SoundPlayIcon" Text="▶" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0"/>
           </Button>
           <ComboBox Name="SoundSelect" Width="150" Height="28" MinHeight="28" FontSize="13"
-                    VerticalAlignment="Center" PlaceholderText="Звук…"
-                    ToolTip.Tip="Выбор фонового звука"/>
+                    VerticalAlignment="Center" PlaceholderText="{loc:Tr tome_sound_placeholder}"
+                    ToolTip.Tip="{loc:Tr tome_sound_select_tip}"/>
           <Slider Name="SoundVolume" Width="72" Height="28" Minimum="0" Maximum="100" Value="15"
-                  VerticalAlignment="Center" ToolTip.Tip="Громкость"/>
+                  VerticalAlignment="Center" ToolTip.Tip="{loc:Tr tome_volume_tip}"/>
           <Border Classes="editor-sep" Margin="2,0"/>
           <ComboBox Name="EditorFontFamilyBox" Width="150" Height="28" MinHeight="28" FontSize="13"
-                    VerticalAlignment="Center" ToolTip.Tip="Шрифт редактора"/>
+                    VerticalAlignment="Center" ToolTip.Tip="{loc:Tr tome_font_tip}"/>
           <ComboBox Name="EditorFontSizeBox" Width="72" Height="28" MinHeight="28" FontSize="13"
-                    VerticalAlignment="Center" ToolTip.Tip="Размер шрифта"/>
+                    VerticalAlignment="Center" ToolTip.Tip="{loc:Tr tome_font_size_tip}"/>
         </StackPanel>
         <ComboBox Grid.Column="3" Name="ModeBox" Classes="field-input"
                   Width="170" Height="28" MinHeight="28" Margin="8,0"
-                  VerticalAlignment="Center" ToolTip.Tip="Тип редактора">
-          <ComboBoxItem Content="Простой текст" Tag="plain"/>
-          <ComboBoxItem Content="Markdown" Tag="markdown"/>
-          <ComboBoxItem Content="План / структура" Tag="outline"/>
-          <ComboBoxItem Content="Чек-лист" Tag="checklist"/>
+                  VerticalAlignment="Center" ToolTip.Tip="{loc:Tr tome_mode_tip}">
+          <ComboBoxItem Content="{loc:Tr tome_mode_plain}" Tag="plain"/>
+          <ComboBoxItem Content="{loc:Tr tome_mode_markdown}" Tag="markdown"/>
+          <ComboBoxItem Content="{loc:Tr tome_mode_outline}" Tag="outline"/>
+          <ComboBoxItem Content="{loc:Tr tome_mode_checklist}" Tag="checklist"/>
         </ComboBox>
         <TextBlock Grid.Column="4" Name="SaveStatus" Text="" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}"
                    VerticalAlignment="Center" Margin="8,0"/>
         <Button Grid.Column="5" Name="PdfExportBtn" Classes="editor-btn" Content="PDF"
-                ToolTip.Tip="Экспорт тома в PDF" Margin="8,0" VerticalAlignment="Center"/>
+                ToolTip.Tip="{loc:Tr tome_pdf_tip}" Margin="8,0" VerticalAlignment="Center"/>
         <StackPanel Grid.Column="6" Orientation="Horizontal">
           <Button Classes="wc-btn" Content="–" Click="OnMinimizeClick"/>
           <Button Classes="wc-btn" Content="□" Click="OnMaximizeClick"/>
@@ -70,7 +71,7 @@
         <Border Grid.Row="0" Background="{DynamicResource AppPanel2}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
                 Padding="14,8">
-          <TextBlock Text="Простой редактор — только текст, без разметки и превью."
+          <TextBlock Text="{loc:Tr tome_plain_hint}"
                      FontSize="14" Foreground="{DynamicResource AppTextDim}"/>
         </Border>
         <TextBox Grid.Row="1" Name="PlainBox"
@@ -80,7 +81,7 @@
                  FontFamily="Georgia, Cambria, Segoe UI, serif"
                  FontSize="18" LineHeight="28"
                  Padding="56,36" VerticalContentAlignment="Top"
-                 PlaceholderText="Начните писать здесь…"
+                 PlaceholderText="{loc:Tr tome_plain_placeholder}"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"/>
       </Grid>
 
@@ -90,25 +91,25 @@
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
                 Padding="10,5">
           <WrapPanel Orientation="Horizontal">
-            <Button Classes="editor-btn" Content="H1" Click="OnH1Click" ToolTip.Tip="Заголовок 1"/>
-            <Button Classes="editor-btn" Content="H2" Click="OnH2Click" ToolTip.Tip="Заголовок 2"/>
-            <Button Classes="editor-btn" Content="H3" Click="OnH3Click" ToolTip.Tip="Заголовок 3"/>
+            <Button Classes="editor-btn" Content="H1" Click="OnH1Click" ToolTip.Tip="{loc:Tr tome_h1}"/>
+            <Button Classes="editor-btn" Content="H2" Click="OnH2Click" ToolTip.Tip="{loc:Tr tome_h2}"/>
+            <Button Classes="editor-btn" Content="H3" Click="OnH3Click" ToolTip.Tip="{loc:Tr tome_h3}"/>
             <Border Classes="editor-sep"/>
             <Button Classes="editor-btn" Content="B" FontWeight="Bold" Click="OnBoldClick"/>
             <Button Classes="editor-btn" Content="I" FontStyle="Italic" Click="OnItalicClick"/>
             <Button Classes="editor-btn" Content="S" Click="OnStrikeClick"/>
             <Button Classes="editor-btn" Content="`" FontFamily="Consolas" Click="OnCodeClick"/>
             <Border Classes="editor-sep"/>
-            <Button Classes="editor-btn" Content="• Список" Click="OnBulletClick"/>
-            <Button Classes="editor-btn" Content="1. Список" Click="OnNumberClick"/>
+            <Button Classes="editor-btn" Content="{loc:Tr tome_bullet}" Click="OnBulletClick"/>
+            <Button Classes="editor-btn" Content="{loc:Tr tome_number}" Click="OnNumberClick"/>
             <Button Classes="editor-btn" Content="❝" Click="OnQuoteClick"/>
             <Border Classes="editor-sep"/>
             <Button Classes="editor-btn" Content="🔗" Click="OnLinkClick"/>
             <Button Classes="editor-btn" Content="—" Click="OnHrClick"/>
             <Border Classes="editor-sep"/>
-            <Button Classes="editor-btn" Content="💾 Сохранить" Click="OnSaveClick"/>
-            <Button Name="TocToggleBtn" Classes="editor-btn" Content="☰" ToolTip.Tip="Оглавление"/>
-            <Button Name="SearchToggleBtn" Classes="editor-btn" Content="🔍" ToolTip.Tip="Поиск и замена"/>
+            <Button Classes="editor-btn" Content="{loc:Tr tome_save}" Click="OnSaveClick"/>
+            <Button Name="TocToggleBtn" Classes="editor-btn" Content="☰" ToolTip.Tip="{loc:Tr tome_toc}"/>
+            <Button Name="SearchToggleBtn" Classes="editor-btn" Content="🔍" ToolTip.Tip="{loc:Tr tome_search}"/>
           </WrapPanel>
         </Border>
         <Border Grid.Row="1" Name="SearchBar" IsVisible="False"
@@ -117,15 +118,15 @@
                 Padding="10,6">
           <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
             <TextBox Name="SearchBox" Classes="field-input" Width="220" Height="30" MinHeight="30"
-                     PlaceholderText="Найти…" Margin="0,0,4,0"/>
-            <Button Name="SearchPrevBtn" Classes="editor-btn" Content="◀" ToolTip.Tip="Предыдущее"/>
-            <Button Name="SearchNextBtn" Classes="editor-btn" Content="▶" ToolTip.Tip="Следующее"/>
+                     PlaceholderText="{loc:Tr tome_find}" Margin="0,0,4,0"/>
+            <Button Name="SearchPrevBtn" Classes="editor-btn" Content="◀" ToolTip.Tip="{loc:Tr tome_prev}"/>
+            <Button Name="SearchNextBtn" Classes="editor-btn" Content="▶" ToolTip.Tip="{loc:Tr tome_next}"/>
             <Border Classes="editor-sep"/>
             <TextBox Name="ReplaceBox" Classes="field-input" Width="180" Height="30" MinHeight="30"
-                     PlaceholderText="Заменить…" Margin="0,0,4,0"/>
-            <Button Name="ReplaceBtn" Classes="editor-btn" Content="Заменить"/>
-            <Button Name="ReplaceAllBtn" Classes="editor-btn" Content="Все"/>
-            <Button Name="SearchCloseBtn" Classes="editor-btn" Content="✕" ToolTip.Tip="Закрыть поиск"/>
+                     PlaceholderText="{loc:Tr tome_replace}" Margin="0,0,4,0"/>
+            <Button Name="ReplaceBtn" Classes="editor-btn" Content="{loc:Tr tome_replace_btn}"/>
+            <Button Name="ReplaceAllBtn" Classes="editor-btn" Content="{loc:Tr tome_replace_all}"/>
+            <Button Name="SearchCloseBtn" Classes="editor-btn" Content="✕" ToolTip.Tip="{loc:Tr tome_close_search}"/>
           </WrapPanel>
         </Border>
         <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,6,*">
@@ -134,10 +135,10 @@
                   BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,1,0">
             <Grid RowDefinitions="Auto,*">
               <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="10,8,8,4">
-                <TextBlock Text="ОГЛАВЛЕНИЕ" FontSize="12" FontWeight="Bold"
+                <TextBlock Text="{loc:Tr tome_toc_title}" FontSize="12" FontWeight="Bold"
                            Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
                 <Button Grid.Column="1" Name="TocRefreshBtn" Classes="editor-btn" Content="↻"
-                        ToolTip.Tip="Обновить оглавление" Padding="6,0"/>
+                        ToolTip.Tip="{loc:Tr tome_toc_refresh}" Padding="6,0"/>
               </Grid>
               <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                 <StackPanel Name="TocList" Margin="8" Spacing="2"/>
@@ -149,7 +150,7 @@
           <Grid Grid.Column="2" RowDefinitions="Auto,*">
             <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
                     BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1" Padding="16,4">
-              <TextBlock Text="MARKDOWN" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
+              <TextBlock Text="{loc:Tr tome_markdown}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
             </Border>
             <TextBox Grid.Row="1" Name="MarkdownBox"
                      AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
@@ -163,7 +164,7 @@
           <Grid Grid.Column="4" RowDefinitions="Auto,*">
             <Border Grid.Row="0" Background="{DynamicResource AppPanel}"
                     BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1" Padding="16,4">
-              <TextBlock Text="ПРЕВЬЮ" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
+              <TextBlock Text="{loc:Tr tome_preview}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AppTextDim}"/>
             </Border>
             <ScrollViewer Grid.Row="1">
               <StackPanel Name="PreviewPanel" Margin="28,24" Spacing="10"/>
@@ -178,14 +179,14 @@
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,0,0,1"
                 Padding="10,6">
           <StackPanel Orientation="Horizontal" Spacing="4">
-            <Button Classes="editor-btn" Content="+ Пункт" Click="OnOutlineAdd"/>
-            <Button Classes="editor-btn" Content="→ Вложить" Click="OnOutlineIndent" ToolTip.Tip="Сделать подпунктом"/>
-            <Button Classes="editor-btn" Content="← Вверх уровнем" Click="OnOutlineOutdent"/>
-            <Button Classes="editor-btn" Content="↑" Click="OnOutlineUp" ToolTip.Tip="Переместить выше"/>
-            <Button Classes="editor-btn" Content="↓" Click="OnOutlineDown" ToolTip.Tip="Переместить ниже"/>
-            <Button Classes="editor-btn" Content="Удалить" Click="OnOutlineDelete"/>
+            <Button Classes="editor-btn" Content="{loc:Tr tome_outline_add}" Click="OnOutlineAdd"/>
+            <Button Classes="editor-btn" Content="{loc:Tr tome_outline_indent}" Click="OnOutlineIndent" ToolTip.Tip="{loc:Tr tome_outline_indent_tip}"/>
+            <Button Classes="editor-btn" Content="{loc:Tr tome_outline_outdent}" Click="OnOutlineOutdent"/>
+            <Button Classes="editor-btn" Content="↑" Click="OnOutlineUp" ToolTip.Tip="{loc:Tr tome_outline_up}"/>
+            <Button Classes="editor-btn" Content="↓" Click="OnOutlineDown" ToolTip.Tip="{loc:Tr tome_outline_down}"/>
+            <Button Classes="editor-btn" Content="{loc:Tr tome_outline_delete}" Click="OnOutlineDelete"/>
             <Border Classes="editor-sep"/>
-            <TextBlock Text="Структурный план: пункты, подпункты и порядок."
+            <TextBlock Text="{loc:Tr tome_outline_hint}"
                        FontSize="13" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
           </StackPanel>
         </Border>
@@ -202,10 +203,10 @@
           <Grid ColumnDefinitions="Auto,Auto,*,Auto">
             <TextBox Grid.Column="0" Name="NewTaskBox" Classes="field-input"
                      Width="320" Height="32" MinHeight="32"
-                     PlaceholderText="Новая задача… (Enter)"/>
+                     PlaceholderText="{loc:Tr tome_new_task}"/>
             <TextBox Grid.Column="1" Name="TaskSearchBox" Classes="field-input"
                      Width="220" Height="32" MinHeight="32" Margin="8,0,0,0"
-                     PlaceholderText="🔍 Поиск задачи…"/>
+                     PlaceholderText="{loc:Tr tome_task_search}"/>
             <TextBlock Grid.Column="3" Name="ChecklistProgress"
                        FontSize="15" FontWeight="SemiBold"
                        Foreground="{DynamicResource AppAccent}"
@@ -220,13 +221,13 @@
                          Foreground="{DynamicResource AppAccent}" Background="{DynamicResource AppPanel3}"
                          VerticalAlignment="Center" Margin="0,0,8,0"/>
             <Button Name="FilterDoneOnlyBtn" Classes="tb-btn" Content="✓" MinWidth="28" Height="26" Padding="0"
-                    ToolTip.Tip="Только выполненные"/>
+                    ToolTip.Tip="{loc:Tr tome_done_only}"/>
             <Button Name="FilterUndoneOnlyBtn" Classes="tb-btn" Content="○" MinWidth="28" Height="26" Padding="0"
-                    ToolTip.Tip="Только невыполненные"/>
+                    ToolTip.Tip="{loc:Tr tome_undone_only}"/>
             <Button Name="FilterStarOnlyBtn" Classes="tb-btn" Content="★" MinWidth="28" Height="26" Padding="0"
-                    ToolTip.Tip="Только важные"/>
+                    ToolTip.Tip="{loc:Tr tome_star_only}"/>
             <Button Name="FilterNoStarOnlyBtn" Classes="tb-btn" Content="☆" MinWidth="28" Height="26" Padding="0"
-                    ToolTip.Tip="Только неважные"/>
+                    ToolTip.Tip="{loc:Tr tome_nostar_only}"/>
           </StackPanel>
         </Border>
 
@@ -239,10 +240,10 @@
         <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource AppPanel}"
                 BorderBrush="{DynamicResource AppBorder}" BorderThickness="1,0,0,0">
           <Grid RowDefinitions="Auto,*" Margin="12">
-            <TextBlock Grid.Row="0" Text="ЗАДАЧА" FontSize="12" FontWeight="Bold"
+            <TextBlock Grid.Row="0" Text="{loc:Tr tome_task}" FontSize="12" FontWeight="Bold"
                        Foreground="{DynamicResource AppTextDim}" Margin="0,0,0,10"/>
             <StackPanel Grid.Row="1" Name="TaskDetailPanel" Spacing="10">
-              <TextBlock Text="Выберите задачу в списке, чтобы изменить её здесь."
+              <TextBlock Text="{loc:Tr tome_task_empty}"
                          FontSize="14" Foreground="{DynamicResource AppTextFaint}" TextWrapping="Wrap"/>
             </StackPanel>
           </Grid>
@@ -257,7 +258,7 @@
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Grid.Column="0" Name="StatsText" Text="" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
-        <TextBlock Grid.Column="1" Text="Ctrl+S — сохранить" FontSize="13"
+        <TextBlock Grid.Column="1" Text="{loc:Tr tome_ctrl_s_hint}" FontSize="13"
                    Foreground="{DynamicResource AppTextFaint}" VerticalAlignment="Center"/>
       </Grid>
     </Border>

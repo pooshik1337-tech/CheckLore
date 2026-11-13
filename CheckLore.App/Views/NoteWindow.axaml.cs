@@ -5,6 +5,7 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using CheckLore.App.Services;
 using CheckLore.Core.Models;
 
 namespace CheckLore.App.Views;
@@ -16,12 +17,12 @@ public sealed class NoteSavedEventArgs : EventArgs
 
 public partial class NoteWindow : Window
 {
-    private static readonly StatusDefinition[] BaseStatuses =
+    private static List<StatusDefinition> BaseStatusList() => new()
     {
-        new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению", Color = "#6b7280" },
-        new() { Id = "in_progress", Label = "В работе",  Title = "В работе",     Color = "#3b82f6" },
-        new() { Id = "done",        Label = "Готово",    Title = "Готово",       Color = "#16a34a" },
-        new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",     Color = "#b91c1c" },
+        new() { Id = "todo",        Label = Loc.StatusTitle("todo"),        Title = Loc.StatusTitle("todo"),        Color = "#6b7280" },
+        new() { Id = "in_progress", Label = Loc.StatusTitle("in_progress"), Title = Loc.StatusTitle("in_progress"), Color = "#3b82f6" },
+        new() { Id = "done",        Label = Loc.StatusTitle("done"),        Title = Loc.StatusTitle("done"),        Color = "#16a34a" },
+        new() { Id = "cancelled",   Label = Loc.StatusTitle("cancelled"),   Title = Loc.StatusTitle("cancelled"),   Color = "#b91c1c" },
     };
 
     private readonly CardItem _item;
@@ -36,11 +37,12 @@ public partial class NoteWindow : Window
         _item = item;
         InitializeComponent();
 
-        _statuses = new List<StatusDefinition> { new() { Id = "", Label = "— без статуса —" } };
-        _statuses.AddRange(BaseStatuses);
-        _statuses.AddRange(boardStatuses.Where(s => BaseStatuses.All(b => b.Id != s.Id)));
+        var bases = BaseStatusList();
+        _statuses = new List<StatusDefinition> { new() { Id = "", Label = Loc.T("without_status") } };
+        _statuses.AddRange(bases);
+        _statuses.AddRange(boardStatuses.Where(s => bases.All(b => b.Id != s.Id)));
 
-        Title = string.IsNullOrWhiteSpace(item.Title) ? "Заметка" : item.Title;
+        Title = string.IsNullOrWhiteSpace(item.Title) ? Loc.T("note_title") : item.Title;
         TitleBox.Text = item.Title ?? "";
         TagBox.Text = item.Tag ?? "";
         ContentBox.Text = item.Content ?? "";
@@ -85,7 +87,7 @@ public partial class NoteWindow : Window
         if (StatusBox.SelectedItem is StatusDefinition status)
             _item.Status = string.IsNullOrWhiteSpace(status.Id) ? null : status.Id;
         _item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        Title = string.IsNullOrWhiteSpace(_item.Title) ? "Заметка" : _item.Title;
+        Title = string.IsNullOrWhiteSpace(_item.Title) ? Loc.T("note_title") : _item.Title;
         Saved?.Invoke(this, new NoteSavedEventArgs { CardId = _item.Id ?? "" });
     }
 }

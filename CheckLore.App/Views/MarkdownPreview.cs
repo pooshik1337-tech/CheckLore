@@ -10,6 +10,7 @@ using Markdig;
 using Markdig.Extensions.Tables;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using CheckLore.App.Services;
 
 namespace CheckLore.App.Views;
 
@@ -49,7 +50,7 @@ public static class MarkdownPreview
         {
             panel.Children.Add(new TextBlock
             {
-                Text = "Пустой документ. Начните печатать слева — превью появится здесь.",
+                Text = Loc.T("tome_preview_empty"),
                 FontSize = 13,
                 Foreground = Res("AppTextFaint", "#5c5c5c"),
                 TextWrapping = TextWrapping.Wrap,

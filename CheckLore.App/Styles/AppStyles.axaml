@@ -360,6 +360,9 @@
 
   <Style Selector="Button.tool-btn Path">
     <Setter Property="Stroke" Value="{DynamicResource AppTextDim}"/>
+    <Setter Property="Stretch" Value="Uniform"/>
+    <Setter Property="Width" Value="20"/>
+    <Setter Property="Height" Value="20"/>
   </Style>
   <Style Selector="Button.tool-btn:pointerover Path">
     <Setter Property="Stroke" Value="{DynamicResource AppText}"/>

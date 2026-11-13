@@ -4,6 +4,7 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using CheckLore.App.Services;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Services;
 
@@ -69,9 +70,9 @@ public partial class TomeSearchDialog : Window
         ResultsList.ItemsSource = _filtered.Select(t =>
         {
             var boards = t.LinkedBoards.Count > 0
-                ? " · " + string.Join(", ", t.LinkedBoards.Select(b => b.Name))
+                ? Loc.F("ts_linked", string.Join(", ", t.LinkedBoards.Select(b => b.Name)))
                 : "";
-            return $"{t.Title}  ({Math.Max(1, t.Chars)} симв.){boards}";
+            return Loc.F("ts_meta", t.Title, Math.Max(1, t.Chars), boards);
         }).ToList();
 
         if (_filtered.Count > 0 && ResultsList.SelectedIndex < 0)

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Globalization;
 using Avalonia.Data.Converters;
+using CheckLore.App.Services;
 
 namespace CheckLore.App.Converters;
 
@@ -48,10 +49,10 @@ public sealed class StatusToLabelConverter : IValueConverter
         var status = value?.ToString() ?? "";
         return status switch
         {
-            "todo"        => "К выполнению",
-            "in_progress" => "В РАБОТЕ",
-            "done"        => "ГОТОВО",
-            "cancelled"   => "ОТМЕНЕНО",
+            "todo"        => Loc.T("status_todo").ToUpperInvariant(),
+            "in_progress" => Loc.T("status_in_progress").ToUpperInvariant(),
+            "done"        => Loc.T("status_done").ToUpperInvariant(),
+            "cancelled"   => Loc.T("status_cancelled").ToUpperInvariant(),
             _             => status.ToUpperInvariant(),
         };
     }

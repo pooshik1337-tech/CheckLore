@@ -1,11 +1,12 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Interactivity;
+using CheckLore.App.Services;
 
 namespace CheckLore.App.Views;
 
 public partial class CreateBoardDialog : Window
 {
-    public string BoardName { get; private set; } = "Новая доска";
+    public string BoardName { get; private set; } = Loc.T("create_default_name");
     public string TemplateKey { get; private set; } = "default";
 
     public CreateBoardDialog()

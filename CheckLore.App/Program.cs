@@ -37,10 +37,10 @@ internal sealed class Program
         try
         {
             MessageBoxW(IntPtr.Zero,
-                "CheckLore не смог запуститься." + Environment.NewLine + Environment.NewLine +
-                (ex?.Message ?? "Неизвестная ошибка") + Environment.NewLine + Environment.NewLine +
-                "Подробности: " + logPath,
-                "CheckLore — ошибка запуска",
+                "CheckLore не смог запуститься. / CheckLore failed to start." + Environment.NewLine + Environment.NewLine +
+                (ex?.Message ?? "Неизвестная ошибка / Unknown error") + Environment.NewLine + Environment.NewLine +
+                "Подробности / Details: " + logPath,
+                "CheckLore — ошибка запуска / startup error",
                 0x00000010); // MB_ICONERROR | MB_OK
         }
         catch { }

@@ -1,11 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:CheckLore.App.Services"
              x:Class="CheckLore.App.Views.KanbanView">
   <Grid Background="{DynamicResource AppBoardBg}">
     <ScrollViewer Name="OuterScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
       <StackPanel Name="ColumnsHost" Orientation="Horizontal" Spacing="10" Margin="12"/>
     </ScrollViewer>
-    <TextBlock Name="EmptyText" Text="Откройте доску, чтобы увидеть канбан"
+    <TextBlock Name="EmptyText" Text="{loc:Tr kanban_empty_board}"
                IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
                FontSize="15" Foreground="{DynamicResource AppTextDim}"/>
     <Canvas Name="DragOverlay" IsHitTestVisible="False" ZIndex="999"/>

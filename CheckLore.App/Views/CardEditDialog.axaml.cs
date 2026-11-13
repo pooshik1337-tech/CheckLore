@@ -5,18 +5,19 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using CheckLore.App.Services;
 using CheckLore.Core.Models;
 
 namespace CheckLore.App.Views;
 
 public partial class CardEditDialog : Window
 {
-    private static readonly StatusDefinition[] BaseStatuses =
+    private static List<StatusDefinition> BaseStatusList() => new()
     {
-        new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению", Color = "#6b7280" },
-        new() { Id = "in_progress", Label = "В работе",  Title = "В работе",     Color = "#3b82f6" },
-        new() { Id = "done",        Label = "Готово",    Title = "Готово",       Color = "#16a34a" },
-        new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",     Color = "#b91c1c" },
+        new() { Id = "todo",        Label = Loc.StatusTitle("todo"),        Title = Loc.StatusTitle("todo"),        Color = "#6b7280" },
+        new() { Id = "in_progress", Label = Loc.StatusTitle("in_progress"), Title = Loc.StatusTitle("in_progress"), Color = "#3b82f6" },
+        new() { Id = "done",        Label = Loc.StatusTitle("done"),        Title = Loc.StatusTitle("done"),        Color = "#16a34a" },
+        new() { Id = "cancelled",   Label = Loc.StatusTitle("cancelled"),   Title = Loc.StatusTitle("cancelled"),   Color = "#b91c1c" },
     };
 
     private readonly CardItem _item;
@@ -35,10 +36,11 @@ public partial class CardEditDialog : Window
 
         InitializeComponent();
 
-        _statuses = new List<StatusDefinition> { new() { Id = "", Label = "— без статуса —" } };
-        _statuses.AddRange(BaseStatuses);
+        var bases = BaseStatusList();
+        _statuses = new List<StatusDefinition> { new() { Id = "", Label = Loc.T("without_status") } };
+        _statuses.AddRange(bases);
         _statuses.AddRange(boardStatuses.Where(s =>
-            BaseStatuses.All(b => b.Id != s.Id)));
+            bases.All(b => b.Id != s.Id)));
 
         var titleBox = this.FindControl<TextBox>("TitleBox")!;
         var tagBox = this.FindControl<TextBox>("TagBox")!;
@@ -55,13 +57,13 @@ public partial class CardEditDialog : Window
         {
             headerText.Text = item.Type switch
             {
-                "note" => "Заметка",
-                "paragraph" => "Абзац",
-                "tome" => "Том",
-                "link" => "Ссылка",
-                "image" => "Изображение",
-                "frame" => "Область",
-                _ => "Карточка",
+                "note" => Loc.T("type_note"),
+                "paragraph" => Loc.T("type_paragraph"),
+                "tome" => Loc.T("type_tome"),
+                "link" => Loc.T("type_link"),
+                "image" => Loc.T("type_image"),
+                "frame" => Loc.T("frame_default"),
+                _ => Loc.T("type_card"),
             };
         }
 

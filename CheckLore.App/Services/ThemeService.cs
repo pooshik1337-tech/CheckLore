@@ -33,7 +33,10 @@ public sealed record ThemePalette(
     string TomeBd,
     string LinkBg,
     string LinkBd,
-    string ImgBg);
+    string ImgBg)
+{
+    public string DisplayName => Loc.ThemeName(Key);
+}
 
 public static class ThemeService
 {

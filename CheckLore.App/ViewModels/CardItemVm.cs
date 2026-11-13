@@ -18,12 +18,12 @@ public sealed record ChecklistPreviewItem(bool Done, bool Star, string Text)
 
 public partial class CardItemVm : ObservableObject
 {
-    private static readonly StatusDefinition[] BaseStatuses =
+    private static List<StatusDefinition> BaseStatusList() => new()
     {
-        new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению", Color = "#6b7280" },
-        new() { Id = "in_progress", Label = "В работе",  Title = "В работе",     Color = "#3b82f6" },
-        new() { Id = "done",        Label = "Готово",    Title = "Готово",       Color = "#16a34a" },
-        new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",     Color = "#b91c1c" },
+        new() { Id = "todo",        Label = Loc.StatusTitle("todo"),        Title = Loc.StatusTitle("todo"),        Color = "#6b7280" },
+        new() { Id = "in_progress", Label = Loc.StatusTitle("in_progress"), Title = Loc.StatusTitle("in_progress"), Color = "#3b82f6" },
+        new() { Id = "done",        Label = Loc.StatusTitle("done"),        Title = Loc.StatusTitle("done"),        Color = "#16a34a" },
+        new() { Id = "cancelled",   Label = Loc.StatusTitle("cancelled"),   Title = Loc.StatusTitle("cancelled"),   Color = "#b91c1c" },
     };
 
     private static readonly Dictionary<string, string> LabelMarks = new()
@@ -63,13 +63,13 @@ public partial class CardItemVm : ObservableObject
 
     public string Title => Model.Title ?? Model.Type switch
     {
-        "note" => "Заметка",
-        "paragraph" => "Абзац",
-        "tome" => "Том",
-        "link" => "Ссылка",
+        "note" => Loc.T("type_note"),
+        "paragraph" => Loc.T("type_paragraph"),
+        "tome" => Loc.T("type_tome"),
+        "link" => Loc.T("type_link"),
         "image" => "",
-        "frame" => "Область",
-        _ => "Карточка",
+        "frame" => Loc.T("frame_default"),
+        _ => Loc.T("type_card"),
     };
 
     public string Content => Model.Content ?? "";
@@ -94,9 +94,9 @@ public partial class CardItemVm : ObservableObject
     public bool IsPlainTome => IsTome && string.Equals(TomeType, "plain", StringComparison.OrdinalIgnoreCase);
     public string TomeTypeLabel => (TomeType ?? "markdown").Trim().ToLowerInvariant() switch
     {
-        "checklist" => "☑ Чек-лист",
-        "outline" => "▸ План",
-        "plain" => "TXT Текст",
+        "checklist" => Loc.T("tome_type_checklist"),
+        "outline" => Loc.T("tome_type_outline"),
+        "plain" => Loc.T("tome_type_plain"),
         _ => "MD Markdown",
     };
     public IReadOnlyList<ChecklistPreviewItem> ChecklistPreviewItems { get; private set; } = Array.Empty<ChecklistPreviewItem>();
@@ -109,9 +109,9 @@ public partial class CardItemVm : ObservableObject
         {
             var parts = new List<string>();
             if (!string.IsNullOrWhiteSpace(Author)) parts.Add(Author);
-            if (Model.CreatedAt is { } ts)
+            if (Model.CreatedAt is { } ts && ts is > 0 and <= 253402300799999)
                 parts.Add(DateTimeOffset.FromUnixTimeMilliseconds(ts).ToLocalTime().ToString("dd.MM.yyyy HH:mm"));
-            if (!string.IsNullOrWhiteSpace(Deadline)) parts.Add("до " + Deadline);
+            if (!string.IsNullOrWhiteSpace(Deadline)) parts.Add(Loc.F("deadline_prefix", Deadline));
             return string.Join(" · ", parts);
         }
     }
@@ -123,7 +123,7 @@ public partial class CardItemVm : ObservableObject
     private StatusDefinition? FindStatus()
     {
         if (string.IsNullOrWhiteSpace(Status)) return null;
-        return BaseStatuses.FirstOrDefault(s => s.Id == Status)
+        return BaseStatusList().FirstOrDefault(s => s.Id == Status)
                ?? Statuses.FirstOrDefault(s => s.Id == Status);
     }
 
@@ -220,7 +220,7 @@ public partial class CardItemVm : ObservableObject
 
     public int AttachmentCount => Model.Attachments?.Count ?? 0;
     public bool HasAttachments => AttachmentCount > 0;
-    public string AttachmentText => AttachmentCount == 1 ? "1 вложение" : $"{AttachmentCount} вложений";
+    public string AttachmentText => AttachmentCount == 1 ? Loc.T("attachment_one") : Loc.F("attachment_many", AttachmentCount);
 
     // ---------- изображение ----------
 

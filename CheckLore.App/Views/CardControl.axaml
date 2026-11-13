@@ -1,5 +1,6 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:CheckLore.App.Services"
              xmlns:vm="using:CheckLore.App.ViewModels"
              xmlns:fa="clr-namespace:Fluid.Avalonia.Acrylic;assembly=Fluid.Avalonia.Acrylic"
              x:Class="CheckLore.App.Views.CardControl"
@@ -336,7 +337,7 @@
             <TextBlock Classes="card-body" Text="{Binding Preview}" MaxLines="6" FontSize="13"
                        IsVisible="{Binding ShowTomeTextPreview}"/>
           </Grid>
-          <TextBlock Grid.Row="4" Classes="card-meta" Text="Двойной клик — открыть" Margin="0,4,0,0"/>
+          <TextBlock Grid.Row="4" Classes="card-meta" Text="{loc:Tr card_tome_open}" Margin="0,4,0,0"/>
         </Grid>
 
         <!-- ССЫЛКА -->
@@ -362,7 +363,7 @@
                       Spacing="8" Opacity="0.7">
             <TextBlock Text="🖼" FontSize="36" HorizontalAlignment="Center"
                        Foreground="{DynamicResource AppTextDim}"/>
-            <TextBlock Text="Двойной клик — выбрать изображение"
+            <TextBlock Text="{loc:Tr card_image_double_click}"
                        FontSize="13" Foreground="{DynamicResource AppTextDim}"
                        TextWrapping="Wrap" TextAlignment="Center"/>
           </StackPanel>

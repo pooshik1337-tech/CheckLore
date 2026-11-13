@@ -326,6 +326,29 @@ public partial class BoardCanvas : UserControl
         else CreateCard(type, boardPoint);
     }
 
+    /// <summary>
+    /// Создать заметку из другого представления (календарь/канбан): карточка
+    /// сразу получает нужный срок или статус и появляется на доске.
+    /// </summary>
+    public CardItem? CreateNoteOnBoard(string? status = null, string? deadline = null,
+        bool openEditor = false, string? title = null)
+    {
+        if (_board == null) return null;
+
+        var offset = (_board.Items.Count(i => i.Type == "note") % 12) * 28.0;
+        var at = new Point(260 + offset, 200 + offset);
+        var item = CreateCard("note", at, status: status, deadline: deadline,
+            openEditor: openEditor, title: title);
+        if (item != null) _appVm?.SaveCurrentBoard(showStatus: false);
+        return item;
+    }
+
+    public void RefreshCollapsedFrames()
+    {
+        UpdateCollapsedFrameVisibility();
+        MarkChanged();
+    }
+
     public CardItem? SelectedItem =>
         _selected.Count > 0 ? _board?.Items.FirstOrDefault(i => i.Id == _selected.First()) : null;
 
@@ -964,7 +987,7 @@ public partial class BoardCanvas : UserControl
             _selected.Add(cardVm.Id);
             UpdateSelectionVisual();
             NotifySelectionChanged();
-            if (_appVm != null) _appVm.StatusText = $"Связь: якорь «{ShortTitle(cardVm.Model)}» — Ctrl+клик по другим карточкам (повтор по якорю — отмена)";
+            if (_appVm != null) _appVm.StatusText = Loc.F("link_anchor_set", ShortTitle(cardVm.Model));
             return;
         }
 
@@ -972,7 +995,7 @@ public partial class BoardCanvas : UserControl
         if (_linkAnchorId == cardVm.Id)
         {
             _linkAnchorId = null;
-            if (_appVm != null) _appVm.StatusText = "Режим связи отменён";
+            if (_appVm != null) _appVm.StatusText = Loc.T("link_cancelled");
             return;
         }
 
@@ -985,7 +1008,7 @@ public partial class BoardCanvas : UserControl
             _selected.Add(cardVm.Id);
             UpdateSelectionVisual();
             NotifySelectionChanged();
-            if (_appVm != null) _appVm.StatusText = $"Связь: якорь «{ShortTitle(cardVm.Model)}» — Ctrl+клик по другим карточкам";
+            if (_appVm != null) _appVm.StatusText = Loc.F("link_anchor_new", ShortTitle(cardVm.Model));
             return;
         }
 
@@ -994,7 +1017,7 @@ public partial class BoardCanvas : UserControl
         if (existing != null)
         {
             _board.Links.Remove(existing);
-            if (_appVm != null) _appVm.StatusText = $"Связь удалена: «{ShortTitle(anchor)}» — «{ShortTitle(cardVm.Model)}»";
+            if (_appVm != null) _appVm.StatusText = Loc.F("link_removed", ShortTitle(anchor), ShortTitle(cardVm.Model));
         }
         else
         {
@@ -1004,7 +1027,7 @@ public partial class BoardCanvas : UserControl
                 From = anchor.Id,
                 To = cardVm.Id
             });
-            if (_appVm != null) _appVm.StatusText = $"Связь: «{ShortTitle(anchor)}» → «{ShortTitle(cardVm.Model)}» (якорь сохранён — кликайте дальше)";
+            if (_appVm != null) _appVm.StatusText = Loc.F("link_created", ShortTitle(anchor), ShortTitle(cardVm.Model));
         }
 
         // Якорь НЕ сбрасываем (fan-режим, как в Electron): можно связать якорь с несколькими карточками подряд.
@@ -1021,7 +1044,7 @@ public partial class BoardCanvas : UserControl
     {
         var t = (item.Title ?? "").Trim();
         if (string.IsNullOrEmpty(t))
-            t = item.Type switch { "note" => "Заметка", "paragraph" => "Абзац", "tome" => "Том", "link" => "Ссылка", "image" => "Картинка", _ => "Карточка" };
+            t = Loc.TypeName(item.Type);
         return t.Length > 28 ? t[..28] + "…" : t;
     }
 
@@ -1083,7 +1106,7 @@ public partial class BoardCanvas : UserControl
             NotifySelectionChanged();
 
             var menu = new ContextMenu();
-            AddMenu(menu, vm.IsCollapsed ? "Развернуть область" : "Свернуть область", () =>
+            AddMenu(menu, vm.IsCollapsed ? Loc.T("frame_expand") : Loc.T("frame_collapse"), () =>
             {
                 vm.Model.Collapsed = !vm.IsCollapsed;
                 vm.Refresh();
@@ -1091,9 +1114,9 @@ public partial class BoardCanvas : UserControl
                 UpdateCollapsedFrameVisibility();
                 MarkChanged();
             });
-            AddMenu(menu, "Переименовать", () => _ = RenameFrameAsync(vm.Model));
+            AddMenu(menu, Loc.T("frame_rename"), () => _ = RenameFrameAsync(vm.Model));
             AddMenu(menu, "——", null);
-            AddMenu(menu, "Удалить область", () => DeleteItem(vm.Model));
+            AddMenu(menu, Loc.T("frame_delete"), () => DeleteItem(vm.Model));
             menu.Open(control);
         };
     }
@@ -1150,10 +1173,10 @@ public partial class BoardCanvas : UserControl
     {
         var list = new List<StatusDefinition>
         {
-            new() { Id = "todo",        Label = "К выполнению",      Title = "К выполнению",        Color = "#6b7280" },
-            new() { Id = "in_progress", Label = "В работе",  Title = "В работе",       Color = "#3b82f6" },
-            new() { Id = "done",        Label = "Готово",    Title = "Готово",         Color = "#22c55e" },
-            new() { Id = "cancelled",   Label = "Отменено",  Title = "Отменено",       Color = "#ef4444" },
+            new() { Id = "todo",        Label = Loc.StatusTitle("todo"),        Title = Loc.StatusTitle("todo"),        Color = "#6b7280" },
+            new() { Id = "in_progress", Label = Loc.StatusTitle("in_progress"), Title = Loc.StatusTitle("in_progress"), Color = "#3b82f6" },
+            new() { Id = "done",        Label = Loc.StatusTitle("done"),        Title = Loc.StatusTitle("done"),        Color = "#22c55e" },
+            new() { Id = "cancelled",   Label = Loc.StatusTitle("cancelled"),   Title = Loc.StatusTitle("cancelled"),   Color = "#ef4444" },
         };
         if (_board?.Statuses != null)
         {
@@ -1321,11 +1344,11 @@ public partial class BoardCanvas : UserControl
 
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Выберите изображение",
+            Title = Loc.T("pick_image_title"),
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("Изображения")
+                new FilePickerFileType(Loc.T("filetype_images"))
                 {
                     Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.webp", "*.svg" },
                 },
@@ -1335,9 +1358,11 @@ public partial class BoardCanvas : UserControl
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
-    private void CreateCard(string type, Point at, bool blankImage = false)
+    private CardItem? CreateCard(string type, Point at, bool blankImage = false,
+        string? status = null, string? deadline = null, bool openEditor = true,
+        string? title = null)
     {
-        if (_board == null) return;
+        if (_board == null) return null;
 
         var (w, h) = type switch
         {
@@ -1358,24 +1383,25 @@ public partial class BoardCanvas : UserControl
             Y = at.Y - h / 2,
             W = w,
             H = h,
-            Title = type switch
+            Title = title ?? type switch
             {
-                "note" => "Новая заметка",
-                "paragraph" => "Новый абзац",
-                "tome" => "Новый том",
-                "link" => "Новая ссылка",
-                "image" => blankImage ? "" : "Изображение",
-                "frame" => "Область",
-                _ => "Карточка",
+                "note" => Loc.T("new_note_title"),
+                "paragraph" => Loc.T("new_paragraph_title"),
+                "tome" => Loc.T("new_tome_title"),
+                "link" => Loc.T("new_link_title"),
+                "image" => blankImage ? "" : Loc.T("type_image"),
+                "frame" => Loc.T("frame_default"),
+                _ => Loc.T("type_card"),
             },
-            Content = type == "note" ? "Текст заметки…" : null,
-            Status = type == "note" ? "todo" : null,
+            Content = type == "note" ? Loc.T("note_default_content") : null,
+            Status = status ?? (type == "note" ? "todo" : null),
+            Deadline = deadline,
             Url = type == "link" ? "https://example.com" : null,
             Tag = type switch
             {
-                "note" => "тег",
-                "paragraph" => "абзац",
-                "link" => "ссылка",
+                "note" => Loc.T("tag_note"),
+                "paragraph" => Loc.T("tag_paragraph"),
+                "link" => Loc.T("tag_link"),
                 _ => null,
             },
             CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
@@ -1399,8 +1425,10 @@ public partial class BoardCanvas : UserControl
 
         // Сразу открываем форму редактирования для текстовых карточек.
         var vm = _vms.FirstOrDefault(v => v.Id == item.Id);
-        if (vm != null && type is "note" or "paragraph" or "link")
+        if (openEditor && vm != null && type is "note" or "paragraph" or "link")
             _ = EditItemAsync(vm);
+
+        return item;
     }
 
     private async Task AddImageAsync(Point at)
@@ -1455,7 +1483,7 @@ public partial class BoardCanvas : UserControl
         }
 
         var id = "t" + Guid.NewGuid().ToString("N")[..8];
-        var title = "Новый том";
+        var title = Loc.T("tome_default_title");
         var filePath = _appVm.TomeService.Create(id, title, "", tomeType);
 
         var item = new CardItem
@@ -1467,7 +1495,7 @@ public partial class BoardCanvas : UserControl
             W = 260,
             H = 150,
             Title = title,
-            Preview = "Пустой том — откройте редактор",
+            Preview = Loc.T("empty_tome_preview"),
             FilePath = filePath,
             TomeType = tomeType,
             Tag = "",
@@ -1509,7 +1537,7 @@ public partial class BoardCanvas : UserControl
                 items.Add((done ? "☑ " : "☐ ") + t);
                 if (items.Count >= 6) break;
             }
-            return items.Count > 0 ? string.Join("\n", items) : "Пустой чек-лист";
+            return items.Count > 0 ? string.Join("\n", items) : Loc.T("empty_checklist_short");
         }
 
         if (type == "outline")
@@ -1524,7 +1552,7 @@ public partial class BoardCanvas : UserControl
                     return s.Length > 48 ? "• " + s[..48] + "…" : "• " + s;
                 });
             var text = string.Join("\n", lines);
-            return text.Length > 0 ? text : "Пустой план";
+            return text.Length > 0 ? text : Loc.T("empty_outline_short");
         }
 
         return Core.Services.TomeService.PlainText(content, 220);
@@ -1542,7 +1570,7 @@ public partial class BoardCanvas : UserControl
                 ? "t" + Guid.NewGuid().ToString("N")[..8]
                 : vm.Model.Id;
             vm.Model.FilePath = _appVm.TomeService.Create(
-                id, vm.Model.Title ?? "Новый том", vm.Model.Content ?? "", vm.Model.TomeType ?? "markdown");
+                id, vm.Model.Title ?? Loc.T("tome_default_title"), vm.Model.Content ?? "", vm.Model.TomeType ?? "markdown");
             vm.Model.TomeType ??= "markdown";
             MarkChanged();
         }
@@ -1567,7 +1595,7 @@ public partial class BoardCanvas : UserControl
         if (_board == null || _appVm == null) return;
 
         var id = "t" + Guid.NewGuid().ToString("N")[..8];
-        const string title = "Новый чек-лист";
+        var title = Loc.T("checklist_new_title");
         const string tomeType = "checklist";
         var filePath = _appVm.TomeService.Create(id, title, "", tomeType);
 
@@ -1580,7 +1608,7 @@ public partial class BoardCanvas : UserControl
             W = 260,
             H = 170,
             Title = title,
-            Preview = "Чек-лист — откройте редактор",
+            Preview = Loc.T("empty_checklist_preview"),
             FilePath = filePath,
             TomeType = tomeType,
             Tag = "",
@@ -1606,7 +1634,7 @@ public partial class BoardCanvas : UserControl
         var owner = TopLevel.GetTopLevel(this) as Window;
         if (owner == null) return;
 
-        var dlg = new RenamePromptDialog(frame.Title ?? "Область");
+        var dlg = new RenamePromptDialog(frame.Title ?? Loc.T("frame_default"));
         if (await dlg.ShowDialog<bool?>(owner) == true && !string.IsNullOrWhiteSpace(dlg.NewName))
         {
             frame.Title = dlg.NewName;
@@ -1628,8 +1656,8 @@ public partial class BoardCanvas : UserControl
             if (owner != null)
             {
                 var res = await MessageBoxHelper.ConfirmAsync(owner,
-                    "Удалить область?",
-                    "Содержимое области останется на доске, но сама область будет удалена.");
+                    Loc.T("frame_delete_title"),
+                    Loc.T("frame_delete_confirm_msg"));
                 if (!res) return;
             }
             DeleteItemSilent(model);
@@ -1638,8 +1666,8 @@ public partial class BoardCanvas : UserControl
 
         if (owner != null)
         {
-            var title = string.IsNullOrWhiteSpace(model.Title) ? "карточку" : $"«{model.Title}»";
-            var res = await MessageBoxHelper.ConfirmAsync(owner, "Удалить карточку?", $"Удалить {title}?");
+            var title = string.IsNullOrWhiteSpace(model.Title) ? Loc.T("card_delete_generic") : $"«{model.Title}»";
+            var res = await MessageBoxHelper.ConfirmAsync(owner, Loc.T("card_delete_title"), Loc.F("card_delete_msg", title));
             if (!res) return;
         }
         DeleteItemSilent(model);
@@ -1718,9 +1746,9 @@ public partial class BoardCanvas : UserControl
         if (owner != null)
         {
             var msg = items.Count == 1
-                ? "Удалить выбранную карточку?"
-                : $"Удалить выбранные элементы ({items.Count})?";
-            var res = await MessageBoxHelper.ConfirmAsync(owner, "Удаление", msg);
+                ? Loc.T("delete_selection_one")
+                : Loc.F("delete_selection_many", items.Count);
+            var res = await MessageBoxHelper.ConfirmAsync(owner, Loc.T("delete_selection_title"), msg);
             if (!res) return;
         }
 
@@ -1897,7 +1925,7 @@ public partial class BoardCanvas : UserControl
         var items = _board.Items.ToList();
         if (items.Count == 0)
         {
-            await new InfoDialog("Экспорт в PNG", "На доске пока нет карточек.").ShowDialog(owner);
+            await new InfoDialog(Loc.T("export_png_title"), Loc.T("export_png_empty")).ShowDialog(owner);
             return;
         }
 
@@ -1943,7 +1971,7 @@ public partial class BoardCanvas : UserControl
             var safeName = SanitizeFileName(_board.Name ?? "board") + ".png";
             var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Экспорт доски в PNG",
+                Title = Loc.T("export_png_save_title"),
                 SuggestedFileName = safeName,
                 DefaultExtension = "png",
                 FileTypeChoices = new[]
@@ -1960,12 +1988,12 @@ public partial class BoardCanvas : UserControl
             }
 
             var path = file.TryGetLocalPath();
-            await new InfoDialog("Экспорт в PNG",
-                "Изображение сохранено." + (path != null ? "\n\n" + path : "")).ShowDialog(owner);
+            await new InfoDialog(Loc.T("export_png_title"),
+                Loc.T("export_png_done") + (path != null ? "\n\n" + path : "")).ShowDialog(owner);
         }
         catch (Exception ex)
         {
-            await new InfoDialog("Экспорт в PNG", "Не удалось сохранить PNG:\n" + ex.Message).ShowDialog(owner);
+            await new InfoDialog(Loc.T("export_png_title"), Loc.F("export_png_failed", ex.Message)).ShowDialog(owner);
         }
         finally
         {

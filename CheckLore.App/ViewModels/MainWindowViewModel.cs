@@ -1,5 +1,6 @@
 ﻿using System;
 using Avalonia.Threading;
+using CheckLore.App.Services;
 using CheckLore.Core.Models;
 using CheckLore.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -124,7 +125,7 @@ public partial class MainWindowViewModel : ObservableObject
     public void MarkDirty()
     {
         IsDirty = true;
-        StatusText = "Изменено…";
+        StatusText = Loc.T("status_changed");
         _autosaveTimer.Stop();
         _autosaveTimer.Start();
     }
@@ -137,13 +138,13 @@ public partial class MainWindowViewModel : ObservableObject
         if (ok)
         {
             IsDirty = false;
-            StatusText = showStatus ? $"Сохранено в {DateTime.Now:HH:mm:ss}" : "";
+            StatusText = showStatus ? Loc.F("status_saved", DateTime.Now.ToString("HH:mm:ss")) : "";
             BoardService.SetLastBoard(CurrentBoardId);
             BoardSaved?.Invoke(this, EventArgs.Empty);
         }
         else
         {
-            StatusText = "Не удалось сохранить";
+            StatusText = Loc.T("status_save_failed");
         }
         return ok;
     }

@@ -61,7 +61,7 @@ public partial class TomeWindow : Window
 
         _loading = true;
         var data = appVm?.TomeService.Read(filePath);
-        var title = data?.Title ?? "Без названия";
+        var title = data?.Title ?? Loc.T("tome_untitled");
         var content = data?.Content ?? "";
         _tomeType = NormalizeTomeType(data?.TomeType);
 
@@ -80,7 +80,7 @@ public partial class TomeWindow : Window
         {
             if (_loading) return;
             MarkDirty();
-            Title = (string.IsNullOrWhiteSpace(TitleBox.Text) ? "Без названия" : TitleBox.Text);
+            Title = (string.IsNullOrWhiteSpace(TitleBox.Text) ? Loc.T("tome_untitled") : TitleBox.Text);
         };
         PlainBox.TextChanged += (_, _) => { if (!_loading) { MarkDirty(); UpdateStats(); } };
         MarkdownBox.TextChanged += (_, _) =>
@@ -163,7 +163,24 @@ public partial class TomeWindow : Window
         ApplyModeUi();
         _loading = false;
         UpdateStats();
+
+        Loc.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged()
+        => Dispatcher.UIThread.Post(() =>
+        {
+            UpdateStats();
+            if (_tomeType == "checklist")
+            {
+                _loading = true;
+                try { RenderChecklistUi(); UpdateTaskDetails(); }
+                finally { _loading = false; }
+            }
+            else if (_tomeType == "outline") RenderOutline(_outline.ToList());
+            if (_dirty) SaveStatus.Text = Loc.T("tome_modified");
+        });
 
     // ---------- режимы ----------
 
@@ -259,7 +276,7 @@ public partial class TomeWindow : Window
         {
             TocList.Children.Add(new TextBlock
             {
-                Text = "Заголовков пока нет.\nДобавьте строку, начинающуюся с #.",
+                Text = Loc.T("tome_toc_empty"),
                 FontSize = 12,
                 Foreground = Brush("AppTextFaint", "#5c5c5c"),
                 TextWrapping = TextWrapping.Wrap,
@@ -426,7 +443,7 @@ public partial class TomeWindow : Window
         MarkdownBox.Text = sb.ToString();
         MarkDirty();
         UpdateStats();
-        SaveStatus.Text = $"Заменено: {count}";
+        SaveStatus.Text = Loc.F("tome_replaced", count);
     }
 
     private async void OnPdfExportClick(object? sender, RoutedEventArgs e)
@@ -435,19 +452,19 @@ public partial class TomeWindow : Window
         {
             if (_dirty) Save();
 
-            var title = string.IsNullOrWhiteSpace(TitleBox.Text) ? "Без названия" : TitleBox.Text.Trim();
+            var title = string.IsNullOrWhiteSpace(TitleBox.Text) ? Loc.T("tome_untitled") : TitleBox.Text.Trim();
             var safe = new string(title.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray()).Trim();
             if (safe.Length == 0) safe = "tome";
 
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Экспорт тома в PDF",
+                Title = Loc.T("tome_pdf_export"),
                 SuggestedFileName = safe + ".pdf",
                 DefaultExtension = "pdf",
                 FileTypeChoices = new[]
                 {
                     new FilePickerFileType("PDF") { Patterns = new[] { "*.pdf" } },
-                    new FilePickerFileType("Все файлы") { Patterns = new[] { "*.*" } },
+                    new FilePickerFileType(Loc.T("filetype_all")) { Patterns = new[] { "*.*" } },
                 },
             });
             if (file == null) return;
@@ -455,21 +472,21 @@ public partial class TomeWindow : Window
             var dest = file.TryGetLocalPath();
             if (dest == null)
             {
-                await MessageBoxHelper.InfoAsync(this, "Экспорт в PDF", "Не удалось получить путь для сохранения.");
+                await MessageBoxHelper.InfoAsync(this, Loc.T("tome_pdf_dialog_title"), Loc.T("tome_pdf_no_path"));
                 return;
             }
 
             var content = GetCurrentText();
             var type = _tomeType;
             var ok = await Task.Run(() => TomePdfExporter.Export(content, title, dest, type));
-            if (ok) SaveStatus.Text = "PDF сохранён";
-            else await MessageBoxHelper.InfoAsync(this, "Экспорт в PDF",
-                "Не удалось создать PDF. Проверьте путь и попробуйте снова." +
+            if (ok) SaveStatus.Text = Loc.T("tome_pdf_saved");
+            else await MessageBoxHelper.InfoAsync(this, Loc.T("tome_pdf_dialog_title"),
+                Loc.T("tome_pdf_error_retry") +
                 (string.IsNullOrEmpty(TomePdfExporter.LastError) ? "" : "\n\n" + TomePdfExporter.LastError));
         }
         catch (Exception ex)
         {
-            await MessageBoxHelper.InfoAsync(this, "Экспорт в PDF", "Ошибка экспорта: " + ex.Message);
+            await MessageBoxHelper.InfoAsync(this, Loc.T("tome_pdf_dialog_title"), Loc.F("tome_pdf_exception", ex.Message));
         }
     }
 
@@ -637,9 +654,9 @@ public partial class TomeWindow : Window
 
         var visible = VisibleTaskIndices();
         if (_checklist.Count == 0)
-            ChecklistList.Children.Add(Hint("Пока нет задач. Введите задачу сверху и нажмите Enter."));
+            ChecklistList.Children.Add(Hint(Loc.T("tome_checklist_empty")));
         else if (visible.Count == 0)
-            ChecklistList.Children.Add(Hint("По текущим фильтрам/поиску задач не найдено."));
+            ChecklistList.Children.Add(Hint(Loc.T("tome_checklist_no_filter")));
 
         foreach (var index in visible)
         {
@@ -663,7 +680,7 @@ public partial class TomeWindow : Window
                 Foreground = item.Star ? new SolidColorBrush(Color.Parse("#f59e0b")) : Brush("AppTextDim", "#8a8a8a"),
                 VerticalAlignment = VerticalAlignment.Top,
             };
-            ToolTip.SetTip(starBtn, "Важно");
+            ToolTip.SetTip(starBtn, Loc.T("label_important"));
             starBtn.Click += (_, _) =>
             {
                 if (_loading || index >= _checklist.Count) return;
@@ -672,11 +689,11 @@ public partial class TomeWindow : Window
             };
 
             var descBtn = new Button { Content = "≡", Classes = { "tb-btn" }, MinWidth = 28, Height = 26, Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Top };
-            ToolTip.SetTip(descBtn, "Описание");
+            ToolTip.SetTip(descBtn, Loc.T("tome_task_description"));
             descBtn.Click += async (_, _) => await EditTaskDescriptionAsync(index);
 
             var delBtn = new Button { Content = "✕", Classes = { "tb-btn" }, MinWidth = 28, Height = 26, Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Top };
-            ToolTip.SetTip(delBtn, "Удалить");
+            ToolTip.SetTip(delBtn, Loc.T("btn_delete"));
             delBtn.Click += (_, _) =>
             {
                 if (_loading || index >= _checklist.Count) return;
@@ -735,7 +752,7 @@ public partial class TomeWindow : Window
         }
 
         var doneCount = _checklist.Count(i => i.Done);
-        ChecklistProgress.Text = $"{doneCount} из {_checklist.Count}";
+        ChecklistProgress.Text = Loc.F("tome_checklist_progress", doneCount, _checklist.Count);
         ChecklistBar.Maximum = Math.Max(1, _checklist.Count);
         ChecklistBar.Value = doneCount;
     }
@@ -790,7 +807,7 @@ public partial class TomeWindow : Window
             _taskDragGhost.Background = overDelete ? new SolidColorBrush(Color.FromArgb(0xEE, 0xB9, 0x1C, 0x1C)) : Brush("AppPanel2", "#2f2f2f");
             _taskDragGhost.BorderBrush = overDelete ? new SolidColorBrush(Color.Parse("#ef4444")) : Brush("AppAccent", "#4c8dff");
             if (_taskDragGhost.Child is TextBlock tb)
-                tb.Text = overDelete ? "✕  Удалить задачу" : (index < _checklist.Count ? _checklist[index].Text : "…");
+                tb.Text = overDelete ? Loc.T("tome_delete_task") : (index < _checklist.Count ? _checklist[index].Text : "…");
         }
 
         if (!overDelete) UpdateTaskDragShift(e);
@@ -1006,12 +1023,12 @@ public partial class TomeWindow : Window
         TaskDetailPanel.Children.Clear();
         if (_taskSelected < 0 || _taskSelected >= _checklist.Count)
         {
-            TaskDetailPanel.Children.Add(new TextBlock { Text = "Выберите задачу в списке.", FontSize = 12, Foreground = Brush("AppTextFaint", "#5c5c5c"), TextWrapping = TextWrapping.Wrap });
+            TaskDetailPanel.Children.Add(new TextBlock { Text = Loc.T("tome_task_details_empty"), FontSize = 12, Foreground = Brush("AppTextFaint", "#5c5c5c"), TextWrapping = TextWrapping.Wrap });
             return;
         }
         var it = _checklist[_taskSelected];
 
-        TaskDetailPanel.Children.Add(new TextBlock { Text = "Задача", FontSize = 11, Foreground = Brush("AppTextDim", "#8a8a8a") });
+        TaskDetailPanel.Children.Add(new TextBlock { Text = Loc.T("tome_task_label"), FontSize = 11, Foreground = Brush("AppTextDim", "#8a8a8a") });
         var textBox = new TextBox { Classes = { "field-input" }, Text = it.Text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 70 };
         textBox.LostFocus += (_, _) =>
         {
@@ -1022,11 +1039,11 @@ public partial class TomeWindow : Window
         };
         TaskDetailPanel.Children.Add(textBox);
 
-        var descBtn = new Button { Content = "Описание…", Classes = { "welcome-btn" }, Height = 30, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var descBtn = new Button { Content = Loc.T("tome_task_desc_btn"), Classes = { "welcome-btn" }, Height = 30, HorizontalAlignment = HorizontalAlignment.Stretch };
         descBtn.Click += async (_, _) => await EditTaskDescriptionAsync(_taskSelected);
         TaskDetailPanel.Children.Add(descBtn);
 
-        var starCb = new CheckBox { Content = "Важно", IsChecked = it.Star };
+        var starCb = new CheckBox { Content = Loc.T("label_important"), IsChecked = it.Star };
         starCb.IsCheckedChanged += (_, _) =>
         {
             if (_loading || _taskSelected < 0 || _taskSelected >= _checklist.Count) return;
@@ -1035,7 +1052,7 @@ public partial class TomeWindow : Window
         };
         TaskDetailPanel.Children.Add(starCb);
 
-        var delBtn = new Button { Content = "Удалить", Classes = { "welcome-btn" }, Height = 30, HorizontalAlignment = HorizontalAlignment.Left };
+        var delBtn = new Button { Content = Loc.T("btn_delete"), Classes = { "welcome-btn" }, Height = 30, HorizontalAlignment = HorizontalAlignment.Left };
         delBtn.Click += (_, _) =>
         {
             if (_taskSelected < 0 || _taskSelected >= _checklist.Count) return;
@@ -1049,15 +1066,15 @@ public partial class TomeWindow : Window
     private async Task EditTaskDescriptionAsync(int index)
     {
         if (index < 0 || index >= _checklist.Count) return;
-        var box = new TextBox { Text = _checklist[index].Description ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 140, Margin = new Thickness(0, 8, 0, 0), PlaceholderText = "Описание задачи" };
+        var box = new TextBox { Text = _checklist[index].Description ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 140, Margin = new Thickness(0, 8, 0, 0), PlaceholderText = Loc.T("tome_task_desc_placeholder") };
         var ok = false;
-        var dlg = new Window { Title = "Описание", Width = 420, Height = 260, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
-        var cancelBtn = MakeDlgBtn("Отмена", false);
-        var saveBtn = MakeDlgBtn("Сохранить", true);
+        var dlg = new Window { Title = Loc.T("tome_task_description"), Width = 420, Height = 260, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
+        var cancelBtn = MakeDlgBtn(Loc.T("btn_cancel"), false);
+        var saveBtn = MakeDlgBtn(Loc.T("btn_save"), true);
         cancelBtn.Click += (_, _) => { ok = false; dlg.Close(); };
         saveBtn.Click += (_, _) => { ok = true; dlg.Close(); };
         var btnPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0), Children = { cancelBtn, saveBtn } };
-        var grid = new Grid { RowDefinitions = RowDefinitions.Parse("Auto,*,Auto"), Children = { new TextBlock { Text = "Описание (под названием)", FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brush("AppText", "#ddd") }, box, btnPanel } };
+        var grid = new Grid { RowDefinitions = RowDefinitions.Parse("Auto,*,Auto"), Children = { new TextBlock { Text = Loc.T("tome_task_modal"), FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brush("AppText", "#ddd") }, box, btnPanel } };
         Grid.SetRow(box, 1); Grid.SetRow(btnPanel, 2);
         dlg.Content = new Border { Padding = new Thickness(14), Background = Brush("AppPanel", "#1e1e1e"), Child = grid };
         await dlg.ShowDialog(this);
@@ -1125,7 +1142,7 @@ public partial class TomeWindow : Window
 
         if (_outline.Count == 0)
         {
-            OutlineList.Children.Add(Hint("Пустой план. Нажмите «+ Пункт», чтобы добавить первый шаг."));
+            OutlineList.Children.Add(Hint(Loc.T("tome_outline_empty")));
         }
 
         for (var i = 0; i < _outline.Count; i++)
@@ -1139,7 +1156,7 @@ public partial class TomeWindow : Window
             var tb = new TextBox
             {
                 Text = item.Text,
-                PlaceholderText = "Новый пункт",
+                PlaceholderText = Loc.T("tome_outline_placeholder"),
                 BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,
                 Foreground = Brush(item.Level == 0 ? "AppText" : "AppTextDim", "#d6d6d6"),
@@ -1283,7 +1300,7 @@ public partial class TomeWindow : Window
     private void MarkDirty()
     {
         _dirty = true;
-        SaveStatus.Text = "Изменено…";
+        SaveStatus.Text = Loc.T("tome_modified");
     }
 
     private void UpdateStats()
@@ -1293,26 +1310,26 @@ public partial class TomeWindow : Window
         var lines = text.Length == 0 ? 0 : text.Count(c => c == '\n') + 1;
         var extra = _tomeType switch
         {
-            "checklist" => $" · задач: {_checklist.Count}, готово: {_checklist.Count(i => i.Done)}",
-            "outline" => $" · пунктов: {_outline.Count}",
+            "checklist" => Loc.F("tome_stats_checklist", _checklist.Count, _checklist.Count(i => i.Done)),
+            "outline" => Loc.F("tome_stats_outline", _outline.Count),
             _ => "",
         };
-        StatsText.Text = $"{text.Length} символов · {words} слов · {lines} строк{extra}";
+        StatsText.Text = Loc.F("tome_stats", text.Length, words, lines, extra);
     }
 
     private bool Save()
     {
-        var title = string.IsNullOrWhiteSpace(TitleBox.Text) ? "Без названия" : TitleBox.Text.Trim();
+        var title = string.IsNullOrWhiteSpace(TitleBox.Text) ? Loc.T("tome_untitled") : TitleBox.Text.Trim();
         var content = GetCurrentText();
         var ok = _appVm?.TomeService.Write(_filePath, title, content, _tomeType) ?? false;
         if (ok)
         {
             _dirty = false;
-            SaveStatus.Text = $"Сохранено в {DateTime.Now:HH:mm:ss}";
+            SaveStatus.Text = Loc.F("tome_saved", DateTime.Now.ToString("HH:mm:ss"));
             Saved?.Invoke(this, new TomeSavedEventArgs { Title = title, Content = content, TomeType = _tomeType });
             BackupIfNeeded(force: false);
         }
-        else SaveStatus.Text = "Ошибка сохранения";
+        else SaveStatus.Text = Loc.T("tome_save_error");
         return ok;
     }
 
@@ -1485,8 +1502,8 @@ public partial class TomeWindow : Window
             ReplaceBox.Focus();
             ReplaceBox.SelectAll();
         }
-        else if (e.Key == Key.B && _tomeType == "markdown") { e.Handled = true; WrapSelection("**", "**", "жирный текст"); }
-        else if (e.Key == Key.I && _tomeType == "markdown") { e.Handled = true; WrapSelection("*", "*", "курсив"); }
+        else if (e.Key == Key.B && _tomeType == "markdown") { e.Handled = true; WrapSelection("**", "**", Loc.T("wrap_bold")); }
+        else if (e.Key == Key.I && _tomeType == "markdown") { e.Handled = true; WrapSelection("*", "*", Loc.T("wrap_italic")); }
     }
 
     // ---------- форматирование markdown ----------
@@ -1495,14 +1512,14 @@ public partial class TomeWindow : Window
     private void OnH1Click(object? sender, RoutedEventArgs e) => PrefixLines("# ");
     private void OnH2Click(object? sender, RoutedEventArgs e) => PrefixLines("## ");
     private void OnH3Click(object? sender, RoutedEventArgs e) => PrefixLines("### ");
-    private void OnBoldClick(object? sender, RoutedEventArgs e) => WrapSelection("**", "**", "жирный текст");
-    private void OnItalicClick(object? sender, RoutedEventArgs e) => WrapSelection("*", "*", "курсив");
-    private void OnStrikeClick(object? sender, RoutedEventArgs e) => WrapSelection("~~", "~~", "зачёркнутый текст");
-    private void OnCodeClick(object? sender, RoutedEventArgs e) => WrapSelection("`", "`", "код");
+    private void OnBoldClick(object? sender, RoutedEventArgs e) => WrapSelection("**", "**", Loc.T("wrap_bold"));
+    private void OnItalicClick(object? sender, RoutedEventArgs e) => WrapSelection("*", "*", Loc.T("wrap_italic"));
+    private void OnStrikeClick(object? sender, RoutedEventArgs e) => WrapSelection("~~", "~~", Loc.T("wrap_strike"));
+    private void OnCodeClick(object? sender, RoutedEventArgs e) => WrapSelection("`", "`", Loc.T("wrap_code"));
     private void OnBulletClick(object? sender, RoutedEventArgs e) => PrefixLines("- ");
     private void OnNumberClick(object? sender, RoutedEventArgs e) => PrefixLines("1. ");
     private void OnQuoteClick(object? sender, RoutedEventArgs e) => PrefixLines("> ");
-    private void OnLinkClick(object? sender, RoutedEventArgs e) => WrapSelection("[", "](https://example.com)", "текст ссылки");
+    private void OnLinkClick(object? sender, RoutedEventArgs e) => WrapSelection("[", "](https://example.com)", Loc.T("wrap_link"));
     private void OnHrClick(object? sender, RoutedEventArgs e)
     {
         var editor = ActiveMarkdownBox; if (editor == null) return;

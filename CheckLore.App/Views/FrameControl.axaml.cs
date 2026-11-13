@@ -20,6 +20,7 @@ public partial class FrameControl : UserControl
     private Point _resizeStart;
     private double _startW;
     private double _startH;
+    private DateTime _lastCollapseClick = DateTime.MinValue;
 
     public FrameControl()
     {
@@ -61,10 +62,11 @@ public partial class FrameControl : UserControl
     private void OnCollapseClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not CardItemVm vm) return;
+        _lastCollapseClick = DateTime.UtcNow;
         vm.Model.Collapsed = !(vm.Model.Collapsed ?? false);
         vm.Refresh();
         ApplyState();
-        FindCanvas()?.MarkChanged();
+        FindCanvas()?.RefreshCollapsedFrames();
         e.Handled = true;
     }
 
@@ -78,6 +80,10 @@ public partial class FrameControl : UserControl
     private async void OnHeaderDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (DataContext is not CardItemVm vm) return;
+        // Не открываем переименование, если двойной клик пришёл по кнопкам
+        // заголовка (свернуть/удалить) или сразу после клика по «стрелке».
+        if ((e.Source as Control)?.FindAncestorOfType<Button>() != null) return;
+        if ((DateTime.UtcNow - _lastCollapseClick).TotalMilliseconds < 400) return;
         var canvas = FindCanvas();
         if (canvas == null) return;
         e.Handled = true;

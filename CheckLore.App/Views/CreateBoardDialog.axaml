@@ -1,7 +1,8 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:CheckLore.App.Services"
         x:Class="CheckLore.App.Views.CreateBoardDialog"
-        Title=""
+        Title="{loc:Tr create_title}"
         Width="460" Height="280"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
@@ -13,15 +14,15 @@
           BorderThickness="1">
     <StackPanel Margin="24" Spacing="14">
 
-      <TextBlock Text="Новая доска"
+      <TextBlock Text="{loc:Tr create_title}"
                  FontSize="17" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
 
       <StackPanel Spacing="6">
-        <TextBlock Text="Название" FontSize="13"
+        <TextBlock Text="{loc:Tr create_name}" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}"/>
         <TextBox x:Name="NameBox"
-                 Text="Новая доска"
+                 Text="{loc:Tr create_default_name}"
                  Background="{DynamicResource AppPanel3}"
                  Foreground="{DynamicResource AppText}"
                  BorderBrush="{DynamicResource AppBorderSoft}"
@@ -31,7 +32,7 @@
       </StackPanel>
 
       <StackPanel Spacing="6">
-        <TextBlock Text="Шаблон" FontSize="13"
+        <TextBlock Text="{loc:Tr create_template}" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}"/>
         <ComboBox x:Name="TemplateBox"
                   HorizontalAlignment="Stretch"
@@ -40,19 +41,19 @@
                   BorderBrush="{DynamicResource AppBorderSoft}"
                   BorderThickness="1"
                   Padding="8,6">
-          <ComboBoxItem Content="По умолчанию"    Tag="default"/>
-          <ComboBoxItem Content="Сценарист"       Tag="writer"/>
-          <ComboBoxItem Content="SMM / Контент"   Tag="smm"/>
-          <ComboBoxItem Content="Художник"        Tag="artist"/>
-          <ComboBoxItem Content="Стартап"         Tag="startup"/>
+          <ComboBoxItem Content="{loc:Tr template_default}"    Tag="default"/>
+          <ComboBoxItem Content="{loc:Tr template_writer}"       Tag="writer"/>
+          <ComboBoxItem Content="{loc:Tr template_smm}"   Tag="smm"/>
+          <ComboBoxItem Content="{loc:Tr template_artist}"        Tag="artist"/>
+          <ComboBoxItem Content="{loc:Tr template_startup}"         Tag="startup"/>
         </ComboBox>
       </StackPanel>
 
       <StackPanel Orientation="Horizontal" Spacing="8"
                   HorizontalAlignment="Right" Margin="0,8,0,0">
-        <Button x:Name="CancelBtn" Content="Отмена" Classes="welcome-btn"
+        <Button x:Name="CancelBtn" Content="{loc:Tr btn_cancel}" Classes="welcome-btn"
                 Width="100" Height="32" Click="OnCancel"/>
-        <Button x:Name="OkBtn" Content="Создать" Classes="welcome-btn primary"
+        <Button x:Name="OkBtn" Content="{loc:Tr create_btn}" Classes="welcome-btn primary"
                 Width="100" Height="32" Click="OnOk"/>
       </StackPanel>
 
