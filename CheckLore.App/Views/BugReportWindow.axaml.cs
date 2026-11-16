@@ -22,7 +22,16 @@ public partial class BugReportWindow : Window
     {
         InitializeComponent();
 
-        Opened += (_, _) => this.FindControl<TextBox>("DescriptionBox")?.Focus();
+        Opened += (_, _) =>
+        {
+            var sendBtn = this.FindControl<Button>("SendBtn");
+            if (!_service.IsConfigured)
+            {
+                if (sendBtn != null) sendBtn.IsEnabled = false;
+                Log.Warning("Bug report window opened but service is not configured: {Reason}", _service.LastError);
+            }
+            this.FindControl<TextBox>("DescriptionBox")?.Focus();
+        };
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
     }
 
@@ -67,6 +76,12 @@ public partial class BugReportWindow : Window
     private async Task SendAsync()
     {
         if (_sending) return;
+        if (!_service.IsConfigured)
+        {
+            Log.Warning("Bug report send skipped: service not configured. {Reason}", _service.LastError);
+            await MessageBoxHelper.InfoAsync(this, Loc.T("bug_fail_title"), Loc.T("bug_fail_msg"));
+            return;
+        }
 
         var descriptionBox = this.FindControl<TextBox>("DescriptionBox");
         var emailBox = this.FindControl<TextBox>("EmailBox");

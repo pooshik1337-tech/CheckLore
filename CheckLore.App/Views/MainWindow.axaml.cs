@@ -22,7 +22,7 @@ namespace CheckLore.App.Views;
 public partial class MainWindow : Window
 {
     // Отправка отчётов об ошибках заморожена: код и сервис сохранены, пункт меню скрыт.
-    // Чтобы вернуть функцию, достаточно поставить true.
+    // Чтобы вернуть функцию, достаточно поставить true (при наличии secrets.json).
     private static readonly bool BugReportEnabled = false;
 
     private bool _stateRestored;
@@ -1074,7 +1074,7 @@ public partial class MainWindow : Window
         var menu = new ContextMenu();
         AddMenu(menu, Loc.T("menu_help_hotkeys"), async () => await ShowHotkeysAsync());
         AddMenu(menu, Loc.T("menu_help_analytics"), () => OnAnalyticsClick(btn, new RoutedEventArgs()));
-        if (BugReportEnabled)
+        if (BugReportEnabled && CheckLore.Core.Services.BugReportService.IsSecretsConfigured())
             AddMenu(menu, Loc.T("menu_help_report"), () => _ = ShowBugReportAsync());
         AddMenu(menu, "——", null);
         AddMenu(menu, Loc.T("menu_help_about"), async () => await ShowAboutAsync());

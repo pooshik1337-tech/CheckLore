@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using CheckLore.Core.Models;
+using CheckLore.Core.Constants;
 
 namespace CheckLore.Core.Services;
 
@@ -178,7 +179,7 @@ public static class BoardTemplates
             St("idea", "Идея", "#8b5cf6"),
             St("draft", "Черновик", "#3b82f6"),
             St("inprogress", "В работе", "#f59e0b"),
-            St("done", "Готово", "#10b981"),
+            St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
 
         b.Items.AddRange(new[]
@@ -217,7 +218,7 @@ public static class BoardTemplates
             St("idea", "Идея", "#ec4899"),
             St("plan", "В плане", "#3b82f6"),
             St("inprogress", "В работе", "#f59e0b"),
-            St("done", "Готово", "#10b981"),
+            St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
 
         b.Items.AddRange(new[]
@@ -232,7 +233,7 @@ public static class BoardTemplates
             Paragraph(NewId(), "Темы недели", "Ключевые темы и месседжи.", 730, 95, 210, 240, "План", "plan"),
 
             Frame(NewId(), "Написано", 1000, 40, 380, 360, "#51cf66", "rgba(81,207,102,.06)"),
-            Note(NewId(), "Готовый текст", "Финальная версия поста.", 1030, 95, "done", "Текст"),
+            Note(NewId(), "Готовый текст", "Финальная версия поста.", 1030, 95, StatusConstants.Done, "Текст"),
             Paragraph(NewId(), "Черновик копирайта", "Текст в работе.", 1054, 225, 280, 140, "Текст", "inprogress"),
 
             Frame(NewId(), "Визуал", 40, 430, 520, 320, "#ffa94d", "rgba(255,169,77,.08)"),
@@ -251,10 +252,10 @@ public static class BoardTemplates
     {
         b.Statuses = new()
         {
-            St("todo", "К выполнению", "#6b7280"),
-            St("inprogress", "В работе", "#3b82f6"),
-            St("review", "На проверке", "#f59e0b"),
-            St("done", "Готово", "#10b981"),
+            St(StatusConstants.Todo, "К выполнению", StatusConstants.TodoColor),
+            St("inprogress", "В работе", StatusConstants.InProgressColor),
+            St(StatusConstants.Review, "На проверке", StatusConstants.ReviewColor),
+            St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
 
         b.Items.AddRange(new[]
@@ -266,16 +267,16 @@ public static class BoardTemplates
 
             Frame(NewId(), "Скетчи", 490, 40, 420, 360, "#4dabf7", "rgba(77,171,247,.08)"),
             Note(NewId(), "Скетч A", "Поиск формы и композиции.", 520, 95, "inprogress", "Скетч"),
-            Note(NewId(), "Скетч B", "Вариант/идея.", 544, 235, "todo", "Скетч"),
+            Note(NewId(), "Скетч B", "Вариант/идея.", 544, 235, StatusConstants.Todo, "Скетч"),
             Paragraph(NewId(), "Заметки по композиции", "Пропорции, ракурс, акценты.", 760, 95, 120, 240, "Скетч", "inprogress"),
 
             Frame(NewId(), "Заказы", 940, 40, 420, 520, "#51cf66", "rgba(81,207,102,.06)"),
             Note(NewId(), "Заказ #1", "Бриф и дедлайн.", 970, 95, "inprogress", "Заказ"),
-            Note(NewId(), "Заказ #2", "Ожидает старта.", 994, 235, "todo", "Заказ"),
-            Note(NewId(), "Правки / сдача", "На проверке у клиента.", 1018, 375, "review", "Заказ"),
+            Note(NewId(), "Заказ #2", "Ожидает старта.", 994, 235, StatusConstants.Todo, "Заказ"),
+            Note(NewId(), "Правки / сдача", "На проверке у клиента.", 1018, 375, StatusConstants.Review, "Заказ"),
 
             // На холсте
-            Note(NewId(), "Идея", "Свободная мысль на доске.", 70, 440, "todo", "Идея"),
+            Note(NewId(), "Идея", "Свободная мысль на доске.", 70, 440, StatusConstants.Todo, "Идея"),
             LinkCard(NewId(), "Вдохновение", "https://example.com", 310, 440, "Референс"),
         });
     }
@@ -286,9 +287,9 @@ public static class BoardTemplates
         b.Statuses = new()
         {
             St("idea", "Идея", "#8b5cf6"),
-            St("inprogress", "В работе", "#3b82f6"),
+            St("inprogress", "В работе", StatusConstants.InProgressColor),
             St("testing", "Проверка", "#f59e0b"),
-            St("done", "Готово", "#10b981"),
+            St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
 
         b.Items.AddRange(new[]
@@ -325,9 +326,9 @@ public static class BoardTemplates
         b.Statuses = new()
         {
             St("backlog", "Backlog", "#6b7280"),
-            St("inprogress", "In Progress", "#3b82f6"),
-            St("review", "Code Review", "#f59e0b"),
-            St("done", "Done", "#10b981"),
+            St("inprogress", "In Progress", StatusConstants.InProgressColor),
+            St(StatusConstants.Review, "Code Review", StatusConstants.ReviewColor),
+            St(StatusConstants.Done, StatusConstants.Done, StatusConstants.DoneColor),
         };
 
         b.Items.AddRange(new[]
@@ -342,8 +343,8 @@ public static class BoardTemplates
             Paragraph(NewId(), "Заметки по реализации", "Детали, решения, ссылки.", 484, 235, 280, 150, "Заметки", "inprogress"),
 
             Frame(NewId(), "Code Review", 820, 40, 360, 420, "#ffa94d", "rgba(255,169,77,.08)"),
-            Note(NewId(), "PR на ревью", "Ожидает проверки.", 850, 95, "review", "PR"),
-            Note(NewId(), "Замечания", "Что нужно поправить.", 874, 235, "review", "PR"),
+            Note(NewId(), "PR на ревью", "Ожидает проверки.", 850, 95, StatusConstants.Review, "PR"),
+            Note(NewId(), "Замечания", "Что нужно поправить.", 874, 235, StatusConstants.Review, "PR"),
             LinkCard(NewId(), "Ссылка на PR/репо", "https://example.com", 898, 365, "PR"),
 
             Frame(NewId(), "Баги", 1210, 40, 360, 420, "#ff6b6b", "rgba(255,107,107,.06)"),
@@ -361,10 +362,10 @@ public static class BoardTemplates
     {
         b.Statuses = new()
         {
-            St("todo", "К изучению", "#6b7280"),
-            St("inprogress", "В процессе", "#3b82f6"),
-            St("review", "Повторение", "#f59e0b"),
-            St("done", "Сдано", "#10b981"),
+            St(StatusConstants.Todo, "К изучению", StatusConstants.TodoColor),
+            St("inprogress", "В процессе", StatusConstants.InProgressColor),
+            St(StatusConstants.Review, "Повторение", StatusConstants.ReviewColor),
+            St(StatusConstants.Done, "Сдано", StatusConstants.DoneColor),
         };
 
         b.Items.AddRange(new[]
@@ -375,12 +376,12 @@ public static class BoardTemplates
             LinkCard(NewId(), "Материалы курса", "https://example.com", 220, 95, "Лекция"),
 
             Frame(NewId(), "Домашка", 450, 40, 380, 380, "#ffa94d", "rgba(255,169,77,.08)"),
-            Note(NewId(), "ДЗ #1", "Задание и дедлайн.", 480, 95, "todo", "ДЗ", null, null, "2026-11-05"),
+            Note(NewId(), "ДЗ #1", "Задание и дедлайн.", 480, 95, StatusConstants.Todo, "ДЗ", null, null, "2026-11-05"),
             Note(NewId(), "ДЗ #2", "В работе.", 504, 235, "inprogress", "ДЗ"),
 
             Frame(NewId(), "Экзамены", 860, 40, 360, 380, "#ff6b6b", "rgba(255,107,107,.06)"),
-            Note(NewId(), "Экзамен: предмет", "Дата и формат.", 890, 95, "todo", "Экзамен", null, null, "2026-12-01"),
-            Note(NewId(), "Темы к повторению", "Список тем.", 914, 235, "review", "Экзамен"),
+            Note(NewId(), "Экзамен: предмет", "Дата и формат.", 890, 95, StatusConstants.Todo, "Экзамен", null, null, "2026-12-01"),
+            Note(NewId(), "Темы к повторению", "Список тем.", 914, 235, StatusConstants.Review, "Экзамен"),
 
             Frame(NewId(), "Проекты", 40, 450, 520, 300, "#51cf66", "rgba(81,207,102,.06)"),
             Note(NewId(), "Проект / курсовая", "Цель и этапы.", 70, 505, "inprogress", "Проект"),
@@ -388,8 +389,8 @@ public static class BoardTemplates
             LinkCard(NewId(), "Репозиторий / ресурс", "https://example.com", 70, 645, "Проект"),
 
             // На холсте
-            Note(NewId(), "Важно сегодня", "Приоритет на день.", 600, 480, "todo", "Фокус", new[] { "important" }),
-            Note(NewId(), "Идея", "Свободная заметка.", 840, 480, "todo", "Заметка"),
+            Note(NewId(), "Важно сегодня", "Приоритет на день.", 600, 480, StatusConstants.Todo, "Фокус", new[] { "important" }),
+            Note(NewId(), "Идея", "Свободная заметка.", 840, 480, StatusConstants.Todo, "Заметка"),
         });
     }
 
@@ -399,9 +400,9 @@ public static class BoardTemplates
         b.Statuses = new()
         {
             St("idea", "Идея", "#8b5cf6"),
-            St("inprogress", "В работе", "#3b82f6"),
-            St("review", "Фидбек", "#f59e0b"),
-            St("done", "Готово", "#10b981"),
+            St("inprogress", "В работе", StatusConstants.InProgressColor),
+            St(StatusConstants.Review, "Фидбек", StatusConstants.ReviewColor),
+            St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
 
         b.Items.AddRange(new[]
@@ -422,8 +423,8 @@ public static class BoardTemplates
             TomeCard(NewId(), "Гайдлайн", "Двойной клик — открыть", 910, 310, "UI Kit", "idea"),
 
             Frame(NewId(), "Фидбек", 40, 430, 520, 300, "#ffa94d", "rgba(255,169,77,.08)"),
-            Note(NewId(), "Комментарий #1", "Правка от ревью.", 70, 485, "review", "Фидбек"),
-            Note(NewId(), "Правка #2", "Что уточнить.", 310, 485, "review", "Фидбек"),
+            Note(NewId(), "Комментарий #1", "Правка от ревью.", 70, 485, StatusConstants.Review, "Фидбек"),
+            Note(NewId(), "Правка #2", "Что уточнить.", 310, 485, StatusConstants.Review, "Фидбек"),
             Paragraph(NewId(), "Итоги ревью", "Сводка и приоритеты.", 70, 615, 440, 90, "Фидбек", "review"),
 
             // На холсте
@@ -438,9 +439,9 @@ public static class BoardTemplates
         b.Statuses = new()
         {
             St("idea", "Идея", "#8b5cf6"),
-            St("inprogress", "В работе", "#3b82f6"),
+            St("inprogress", "В работе", StatusConstants.InProgressColor),
             St("mix", "Сведение", "#f59e0b"),
-            St("done", "Готово", "#10b981"),
+            St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
 
         b.Items.AddRange(new[]
@@ -475,10 +476,10 @@ public static class BoardTemplates
     {
         b.Statuses = new()
         {
-            St("todo", "К выполнению", "#6b7280"),
-            St("inprogress", "В работе", "#3b82f6"),
-            St("review", "На проверке", "#f59e0b"),
-            St("done", "Готово", "#10b981"),
+            St(StatusConstants.Todo, "К выполнению", StatusConstants.TodoColor),
+            St("inprogress", "В работе", StatusConstants.InProgressColor),
+            St(StatusConstants.Review, "На проверке", StatusConstants.ReviewColor),
+            St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
 
         b.Items.AddRange(new[]
@@ -488,12 +489,12 @@ public static class BoardTemplates
             Paragraph(NewId(), "Бэклог спринта", "Ключевые задачи спринта.", 94, 235, 320, 130, "Спринт", "inprogress"),
 
             Frame(NewId(), "Задачи на сегодня", 490, 40, 360, 360, "#51cf66", "rgba(81,207,102,.06)"),
-            Note(NewId(), "Задача 1", "Приоритет на сегодня.", 520, 95, "todo", "Сегодня"),
+            Note(NewId(), "Задача 1", "Приоритет на сегодня.", 520, 95, StatusConstants.Todo, "Сегодня"),
             Note(NewId(), "Задача 2", "В работе.", 544, 235, "inprogress", "Сегодня"),
             Note(NewId(), "Срочно", "Требует внимания.", 568, 320, "inprogress", "Сегодня", new[] { "important" }),
 
             Frame(NewId(), "Встречи", 880, 40, 400, 360, "#ffa94d", "rgba(255,169,77,.08)"),
-            Note(NewId(), "Встреча / 1:1", "Время и участники.", 910, 95, "todo", "Встреча", null, null, "2026-11-02"),
+            Note(NewId(), "Встреча / 1:1", "Время и участники.", 910, 95, StatusConstants.Todo, "Встреча", null, null, "2026-11-02"),
             Paragraph(NewId(), "Повестка", "Вопросы к обсуждению.", 934, 225, 300, 130, "Встреча", "todo"),
             LinkCard(NewId(), "Ссылка / док", "https://example.com", 910, 310, "Встреча"),
 
@@ -504,7 +505,7 @@ public static class BoardTemplates
 
             // На холсте
             Note(NewId(), "Фокус дня", "Главный приоритет.", 600, 460, "inprogress", "Фокус", new[] { "important" }),
-            Note(NewId(), "Напоминание", "Свободная заметка.", 840, 460, "todo", "Заметка"),
+            Note(NewId(), "Напоминание", "Свободная заметка.", 840, 460, StatusConstants.Todo, "Заметка"),
         });
     }
 
@@ -518,7 +519,7 @@ public static class BoardTemplates
             St("todo", "В работу", "#3b82f6"),
             St("dev", "В разработке", "#f59e0b"),
             St("test", "Тестирование", "#8b5cf6"),
-            St("done", "Готово", "#10b981"),
+            St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
         b.Items.AddRange(new[]
         {
@@ -529,7 +530,7 @@ public static class BoardTemplates
             Frame(NewId(), "Баги", 50, 400, 950, 200, "#ff6b6b", "rgba(255,107,107,.06)"),
             Note(NewId(), "Краш", "NullReference.", 80, 450, "test", "Критический", new[] { "important" }, "#FF6B6B66"),
             Note(NewId(), "Идея фичи", "Быстрая заметка прямо на доске.", 1040, 80, "backlog", "Идея", null, "#60A5FA66"),
-            Note(NewId(), "Напоминание", "Свободная карточка вне папок.", 1040, 260, "todo", "Задача", null, "#FBBF2466"),
+            Note(NewId(), "Напоминание", "Свободная карточка вне папок.", 1040, 260, StatusConstants.Todo, "Задача", null, "#FBBF2466"),
         });
     }
 
@@ -548,7 +549,7 @@ public static class BoardTemplates
 
     private static void FillEvent(Board b)
     {
-        b.Statuses = new() { St("idea", "Идея", "#6b7280"), St("approved", "Согласовано", "#3b82f6"), St("booked", "Забронировано", "#8b5cf6"), St("done", "Готово", "#10b981") };
+        b.Statuses = new() { St("idea", "Идея", "#6b7280"), St("approved", "Согласовано", "#3b82f6"), St("booked", "Забронировано", "#8b5cf6"), St(StatusConstants.Done, "Готово", StatusConstants.DoneColor) };
         b.Items.AddRange(new[] {
             Frame(NewId(), "Место", 50, 50, 350, 300, "#4c8dff", "rgba(76,141,255,.06)"),
             Note(NewId(), "Зал", "Вместимость 50.", 80, 100, "booked", "Место", new[] { "done" }),
@@ -572,7 +573,7 @@ public static class BoardTemplates
 
     private static void FillRenovation(Board b)
     {
-        b.Statuses = new() { St("plan", "План", "#6b7280"), St("buy", "Купить", "#f59e0b"), St("work", "В работе", "#3b82f6"), St("done", "Готово", "#10b981") };
+        b.Statuses = new() { St("plan", "План", "#6b7280"), St("buy", "Купить", "#f59e0b"), St("work", "В работе", "#3b82f6"), St(StatusConstants.Done, "Готово", StatusConstants.DoneColor) };
         b.Items.AddRange(new[] {
             Frame(NewId(), "Гостиная", 50, 50, 400, 400, "#4c8dff", "rgba(76,141,255,.06)"),
             Note(NewId(), "Краска", "Белый матовый.", 80, 100, "buy", "Материалы"),
@@ -583,7 +584,7 @@ public static class BoardTemplates
 
     private static void FillRecipe(Board b)
     {
-        b.Statuses = new() { St("ing", "Ингредиенты", "#6b7280"), St("prep", "Подготовка", "#3b82f6"), St("cook", "Готовка", "#f59e0b"), St("done", "Готово", "#10b981") };
+        b.Statuses = new() { St("ing", "Ингредиенты", "#6b7280"), St("prep", "Подготовка", "#3b82f6"), St("cook", "Готовка", "#f59e0b"), St(StatusConstants.Done, "Готово", StatusConstants.DoneColor) };
         b.Items.AddRange(new[] {
             Frame(NewId(), "Блюдо", 50, 50, 600, 450, "#ffa94d", "rgba(255,169,77,.08)"),
             Note(NewId(), "Ингредиент 1", "200 грамм.", 80, 100, "ing", "Ингредиент"),
@@ -620,7 +621,7 @@ public static class BoardTemplates
 
     private static void FillFitness(Board b)
     {
-        b.Statuses = new() { St("plan", "План", "#6b7280"), St("active", "Активно", "#3b82f6"), St("done", "Достигнуто", "#10b981") };
+        b.Statuses = new() { St("plan", "План", "#6b7280"), St("active", "Активно", "#3b82f6"), St(StatusConstants.Done, "Достигнуто", StatusConstants.DoneColor) };
         b.Items.AddRange(new[] {
             Frame(NewId(), "Тренировки", 50, 50, 400, 400, "#51cf66", "rgba(81,207,102,.06)"),
             Note(NewId(), "Понедельник", "Грудь, трицепс.", 80, 100, "active", "Спортзал"),
@@ -632,7 +633,7 @@ public static class BoardTemplates
 
     private static void FillGoals(Board b)
     {
-        b.Statuses = new() { St("idea", "Идея", "#6b7280"), St("progress", "В процессе", "#3b82f6"), St("done", "Выполнено", "#10b981") };
+        b.Statuses = new() { St("idea", "Идея", "#6b7280"), St("progress", "В процессе", "#3b82f6"), St(StatusConstants.Done, "Выполнено", StatusConstants.DoneColor) };
         b.Items.AddRange(new[] {
             Frame(NewId(), "2026", 50, 50, 400, 400, "#4c8dff", "rgba(76,141,255,.06)"),
             Note(NewId(), "Прочитать 12 книг", "Одна книга в месяц.", 80, 100, "progress", "Чтение", null, "#4DABF766"),
@@ -647,19 +648,20 @@ public static class BoardTemplates
     {
         b.Statuses = new()
         {
-            St("todo", "К выполнению", "#6b7280"),
-            St("inprogress", "В работе", "#3b82f6"),
-            St("done", "Готово", "#10b981"),
+            St(StatusConstants.Todo, "К выполнению", StatusConstants.TodoColor),
+            St("inprogress", "В работе", StatusConstants.InProgressColor),
+            St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
         b.Items.AddRange(new[]
         {
             Frame(NewId(), "Область", 40, 40, 400, 320, "#4c8dff", "rgba(76,141,255,.06)"),
-            Note(NewId(), "Заметка", "Создайте свою первую карточку.", 70, 95, "todo", "Заметка"),
+            Note(NewId(), "Заметка", "Создайте свою первую карточку.", 70, 95, StatusConstants.Todo, "Заметка"),
             Note(NewId(), "В работе", "Пример карточки со статусом.", 94, 235, "inprogress", "Задача"),
 
             // На холсте
-            Note(NewId(), "Идея на холсте", "Карточка прямо на доске — вне зон.", 480, 80, "todo", "Идея", null, "#60A5FA66"),
+            Note(NewId(), "Идея на холсте", "Карточка прямо на доске — вне зон.", 480, 80, StatusConstants.Todo, "Идея", null, "#60A5FA66"),
             TomeCard(NewId(), "Новый том", "Двойной клик — открыть редактор", 480, 240, "Том", "todo"),
         });
     }
 }
+

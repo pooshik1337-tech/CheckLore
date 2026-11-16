@@ -1,34 +1,100 @@
 using System.Text;
+using System.Text.Json;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
+using Serilog;
 
 namespace CheckLore.Core.Services;
 
 /// <summary>
 /// Отправляет баг-репорт на почту: описание пользователя + последние 100 строк лога.
-/// Учётные данные пока захардкожены (заменить после генерации app-пароля Gmail).
+/// Учётные данные SMTP читаются из локального secrets.json (не хранится в Git).
 /// </summary>
 public sealed class BugReportService
 {
-    // === ЗАПОЛНИТЕ САМИ ===
-    // 1) Включите двухфакторную аутентификацию в Google-аккаунте.
-    // 2) Создайте «пароль приложения» (16 символов): https://myaccount.google.com/apppasswords
-    // 3) Вставьте email и пароль приложения ниже.
-    // Для релиза лучше использовать отдельный бот-ящик (например, checklore.bot@gmail.com),
-    // а не личный ящик разработчика: пароль приложения хранится в exe и извлекается.
-    private const string SenderEmail = "pooshik.1337@gmail.com";
-    private const string SenderName = "CheckLore Bug Bot";
-    private const string SenderAppPassword = "emzvpwddvpdkjvhl";
-    private const string RecipientEmail = "pooshik.1337@gmail.com"; // ваш личный ящик
-
-    private const string SmtpHost = "smtp.gmail.com";
-    private const int SmtpPort = 587;
     private const int LogTailLines = 100;
 
-    /// <summary>Последняя ошибка отправки (для лога/диагностики).</summary>
+    private sealed class BugReportSecrets
+    {
+        public string? SenderEmail { get; set; }
+        public string? SenderName { get; set; }
+        public string? SenderAppPassword { get; set; }
+        public string? RecipientEmail { get; set; }
+        public string? SmtpHost { get; set; }
+        public int? SmtpPort { get; set; }
+    }
+
+    private readonly BugReportSecrets? _secrets;
+
+    public static string DefaultSecretsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "CheckLore", "CheckLoreWorkspace", "secrets.json");
+
+    /// <summary>Последняя ошибка отправки/конфигурации (для лога/диагностики).</summary>
     public string? LastError { get; private set; }
+
+    /// <summary>True, если secrets.json найден и содержит валидные SMTP-данные.</summary>
+    public bool IsConfigured => _secrets is not null;
+
+    public BugReportService(string? secretsPath = null)
+    {
+        var path = secretsPath ?? DefaultSecretsPath;
+        _secrets = TryLoadSecrets(path, out var reason);
+        if (_secrets is null)
+        {
+            LastError = reason;
+            Serilog.Log.Warning("Bug report disabled: secrets config missing or invalid. Path={Path}. Reason={Reason}", path, reason);
+        }
+    }
+
+    public static bool IsSecretsConfigured(string? secretsPath = null)
+        => TryLoadSecrets(secretsPath ?? DefaultSecretsPath, out _) is not null;
+
+    private static BugReportSecrets? TryLoadSecrets(string path, out string reason)
+    {
+        try
+        {
+            if (!File.Exists(path))
+            {
+                reason = "secrets.json not found";
+                return null;
+            }
+
+            var json = File.ReadAllText(path, Encoding.UTF8);
+            var opts = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var s = JsonSerializer.Deserialize<BugReportSecrets>(json, opts);
+            if (s is null)
+            {
+                reason = "secrets.json is empty or invalid";
+                return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(s.SenderEmail) ||
+                string.IsNullOrWhiteSpace(s.SenderAppPassword) ||
+                string.IsNullOrWhiteSpace(s.RecipientEmail))
+            {
+                reason = "secrets.json is missing required fields (senderEmail, senderAppPassword, recipientEmail)";
+                return null;
+            }
+
+            s.SenderEmail = s.SenderEmail.Trim();
+            s.SenderAppPassword = s.SenderAppPassword.Trim();
+            s.RecipientEmail = s.RecipientEmail.Trim();
+            s.SenderName = string.IsNullOrWhiteSpace(s.SenderName) ? "CheckLore Bug Bot" : s.SenderName.Trim();
+            s.SmtpHost = string.IsNullOrWhiteSpace(s.SmtpHost) ? "smtp.gmail.com" : s.SmtpHost.Trim();
+            if (s.SmtpPort is null or <= 0) s.SmtpPort = 587;
+
+            reason = string.Empty;
+            return s;
+        }
+        catch (Exception ex)
+        {
+            reason = ex.Message;
+            return null;
+        }
+    }
 
     /// <summary>
     /// Формирует и отправляет письмо. Возвращает true при успехе;
@@ -38,14 +104,21 @@ public sealed class BugReportService
     public async Task<bool> SendReportAsync(string userDescription, string? userEmail = null)
     {
         LastError = null;
+        if (_secrets is null)
+        {
+            LastError ??= "Bug report is not configured.";
+            Serilog.Log.Warning("Bug report send skipped: {Reason}", LastError);
+            return false;
+        }
+
         try
         {
             var logLines = ReadLastLogLines(LogTailLines);
             var replyEmail = userEmail?.Trim();
 
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(SenderName, SenderEmail));
-            message.To.Add(MailboxAddress.Parse(RecipientEmail));
+            message.From.Add(new MailboxAddress(_secrets.SenderName, _secrets.SenderEmail!));
+            message.To.Add(MailboxAddress.Parse(_secrets.RecipientEmail!));
             message.Subject = "Баг-репорт из CheckLore";
 
             if (!string.IsNullOrWhiteSpace(replyEmail))
@@ -70,9 +143,10 @@ public sealed class BugReportService
 
             message.Body = new TextPart("plain") { Text = body.ToString() };
 
+            var primaryPort = _secrets.SmtpPort!.Value;
             try
             {
-                await SendViaAsync(message, SmtpPort, SecureSocketOptions.StartTls);
+                await SendViaAsync(message, primaryPort, SecureSocketOptions.StartTls);
                 return true;
             }
             catch (Exception primaryEx)
@@ -86,7 +160,7 @@ public sealed class BugReportService
                 catch (Exception fallbackEx)
                 {
                     LastError =
-                        $"SMTP 587/STARTTLS: {primaryEx}{Environment.NewLine}{Environment.NewLine}" +
+                        $"SMTP {primaryPort}/STARTTLS: {primaryEx}{Environment.NewLine}{Environment.NewLine}" +
                         $"SMTP 465/SSL: {fallbackEx}";
                     return false;
                 }
@@ -94,18 +168,18 @@ public sealed class BugReportService
         }
         catch (Exception ex)
         {
-            // ошибка формирования письма/чтения лога и т.п.
             LastError = ex.ToString();
             return false;
         }
     }
 
-    private static async Task SendViaAsync(
+    private async Task SendViaAsync(
         MimeMessage message, int port, SecureSocketOptions socketOptions)
     {
+        if (_secrets is null) throw new InvalidOperationException("Bug report is not configured.");
         using var client = new SmtpClient { Timeout = 30_000 };
-        await client.ConnectAsync(SmtpHost, port, socketOptions);
-        await client.AuthenticateAsync(SenderEmail, SenderAppPassword);
+        await client.ConnectAsync(_secrets.SmtpHost!, port, socketOptions);
+        await client.AuthenticateAsync(_secrets.SenderEmail!, _secrets.SenderAppPassword!);
         await client.SendAsync(message);
         await client.DisconnectAsync(true);
     }
@@ -121,7 +195,6 @@ public sealed class BugReportService
             if (!Directory.Exists(logsDir))
                 return Array.Empty<string>();
 
-            // Serilog rolling file: app.log (текущий) и/или appYYYYMMDD.log.
             var logFile = Directory.GetFiles(logsDir, "app*.log")
                 .Select(p => new FileInfo(p))
                 .OrderByDescending(f => f.LastWriteTimeUtc)
@@ -138,7 +211,6 @@ public sealed class BugReportService
             }
             catch (IOException)
             {
-                // Файл занят Serilog-ом: читаем с разрешением совместного доступа.
                 using var fs = new FileStream(
                     logFile.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 using var sr = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);

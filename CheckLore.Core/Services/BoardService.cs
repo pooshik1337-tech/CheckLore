@@ -84,6 +84,7 @@ public sealed class BoardService
         {
             Directory.CreateDirectory(_ws.BoardsDir);
             var path = _ws.BoardPath(id);
+            Backup(id, path);
             board.Normalize();
             AtomicFile.WriteAllText(path, JsonSerializer.Serialize(board, JsonOpts));
             return true;
@@ -92,6 +93,34 @@ public sealed class BoardService
         {
             Debug.WriteLine($"[BoardService.Save] {id}: {ex}");
             return false;
+        }
+    }
+
+    private void Backup(string id, string sourcePath)
+    {
+        try
+        {
+            if (!File.Exists(sourcePath)) return;
+
+            var backupsDir = Path.Combine(_ws.BoardsDir, "backups");
+            Directory.CreateDirectory(backupsDir);
+
+            var stamp = DateTime.UtcNow.ToString("yyyy-MM-ddTHH-mm-ss-fff");
+            var dest = Path.Combine(backupsDir, $"board-{id}-{stamp}.json");
+            File.Copy(sourcePath, dest);
+
+            var olds = Directory.GetFiles(backupsDir, $"board-{id}-*.json")
+                                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                                .ToList();
+            while (olds.Count > 10)
+            {
+                try { File.Delete(olds[0]); } catch { }
+                olds.RemoveAt(0);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[BoardService.Backup] {id}: {ex.Message}");
         }
     }
 

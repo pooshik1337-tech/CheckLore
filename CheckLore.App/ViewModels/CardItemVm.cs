@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CheckLore.App.Services;
+using CheckLore.Core.Constants;
 using CheckLore.Core.Models;
 using CheckLore.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -36,17 +37,18 @@ public partial class CardItemVm : ObservableObject
 {
     private static List<StatusDefinition> BaseStatusList() => new()
     {
-        new() { Id = "todo",        Label = Loc.StatusTitle("todo"),        Title = Loc.StatusTitle("todo"),        Color = "#6b7280" },
-        new() { Id = "in_progress", Label = Loc.StatusTitle("in_progress"), Title = Loc.StatusTitle("in_progress"), Color = "#3b82f6" },
-        new() { Id = "done",        Label = Loc.StatusTitle("done"),        Title = Loc.StatusTitle("done"),        Color = "#16a34a" },
-        new() { Id = "cancelled",   Label = Loc.StatusTitle("cancelled"),   Title = Loc.StatusTitle("cancelled"),   Color = "#b91c1c" },
+        new() { Id = StatusConstants.Todo,       Label = Loc.StatusTitle(StatusConstants.Todo),       Title = Loc.StatusTitle(StatusConstants.Todo),       Color = StatusConstants.TodoColor },
+        new() { Id = StatusConstants.InProgress, Label = Loc.StatusTitle(StatusConstants.InProgress), Title = Loc.StatusTitle(StatusConstants.InProgress), Color = StatusConstants.InProgressColor },
+        new() { Id = StatusConstants.Review,     Label = Loc.StatusTitle(StatusConstants.Review),     Title = Loc.StatusTitle(StatusConstants.Review),     Color = StatusConstants.ReviewColor },
+        new() { Id = StatusConstants.Done,       Label = Loc.StatusTitle(StatusConstants.Done),       Title = Loc.StatusTitle(StatusConstants.Done),       Color = StatusConstants.DoneColor },
+        new() { Id = "cancelled",                Label = Loc.StatusTitle("cancelled"),                Title = Loc.StatusTitle("cancelled"),                Color = "#b91c1c" },
     };
 
     private static readonly Dictionary<string, string> LabelMarks = new()
     {
         ["important"] = "!",
         ["question"] = "?",
-        ["done"] = "✓",
+        ["done"] = "вњ“",
     };
 
     private readonly ImageService? _images;
@@ -129,13 +131,13 @@ public partial class CardItemVm : ObservableObject
             if (Model.CreatedAt is { } ts && ts is > 0 and <= 253402300799999)
                 parts.Add(DateTimeOffset.FromUnixTimeMilliseconds(ts).ToLocalTime().ToString("dd.MM.yyyy HH:mm"));
             if (!string.IsNullOrWhiteSpace(Deadline)) parts.Add(Loc.F("deadline_prefix", DeadlineFmt.ToDisplay(Deadline) ?? Deadline));
-            return string.Join(" · ", parts);
+            return string.Join(" В· ", parts);
         }
     }
 
     public bool HasMeta => !string.IsNullOrWhiteSpace(MetaText);
 
-    // ---------- статусы ----------
+    // ---------- СЃС‚Р°С‚СѓСЃС‹ ----------
 
     private StatusDefinition? FindStatus()
     {
@@ -163,11 +165,11 @@ public partial class CardItemVm : ObservableObject
         get
         {
             var hex = FindStatus()?.Color;
-            return ParseBrush(hex, "#6b7280");
+            return ParseBrush(hex, StatusConstants.TodoColor);
         }
     }
 
-    // ---------- метки ----------
+    // ---------- РјРµС‚РєРё ----------
 
     public string LabelsText =>
         string.Join(" ", (Model.Labels ?? new List<string>())
@@ -200,7 +202,7 @@ public partial class CardItemVm : ObservableObject
         OnPropertyChanged(nameof(FolderCountText));
     }
 
-    // ---------- поиск / фильтры ----------
+    // ---------- РїРѕРёСЃРє / С„РёР»СЊС‚СЂС‹ ----------
 
     private bool _isDimmed;
     private bool _isSearchHit;
@@ -247,13 +249,13 @@ public partial class CardItemVm : ObservableObject
 
     public bool IsInteractive => !IsFilteredOut;
 
-    // ---------- вложения ----------
+    // ---------- РІР»РѕР¶РµРЅРёСЏ ----------
 
     public int AttachmentCount => Model.Attachments?.Count ?? 0;
     public bool HasAttachments => AttachmentCount > 0;
     public string AttachmentText => AttachmentCount == 1 ? Loc.T("attachment_one") : Loc.F("attachment_many", AttachmentCount);
 
-    // ---------- изображение ----------
+    // ---------- РёР·РѕР±СЂР°Р¶РµРЅРёРµ ----------
 
     public Bitmap? ImageSource => _bitmap;
     public bool HasImage => _bitmap != null;
@@ -289,7 +291,7 @@ public partial class CardItemVm : ObservableObject
         }
     }
 
-    // ---------- цвет / прозрачность ----------
+    // ---------- С†РІРµС‚ / РїСЂРѕР·СЂР°С‡РЅРѕСЃС‚СЊ ----------
 
     public string? SimpleColorHex => Model.SimpleColorHex;
     public bool HasCustomBackground => !string.IsNullOrWhiteSpace(SimpleColorHex);
@@ -308,7 +310,7 @@ public partial class CardItemVm : ObservableObject
         }
     }
 
-    // ---------- рамки ----------
+    // ---------- СЂР°РјРєРё ----------
 
     public IBrush FrameBorderBrush
     {
@@ -353,7 +355,7 @@ public partial class CardItemVm : ObservableObject
     public bool IsCollapsed => Model.Collapsed == true;
     public double FrameHeight => IsCollapsed ? 30 : H;
 
-    // ---------- размеры ----------
+    // ---------- СЂР°Р·РјРµСЂС‹ ----------
 
     [ObservableProperty] private double _w;
     [ObservableProperty] private double _h;
@@ -454,14 +456,14 @@ public partial class CardItemVm : ObservableObject
                     var tome = System.Text.Json.JsonSerializer.Deserialize<Tome>(json,
                         new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                     source = tome?.Content ?? "";
-                    // Подхватываем тип из файла, если карточка устарела.
+                    // РџРѕРґС…РІР°С‚С‹РІР°РµРј С‚РёРї РёР· С„Р°Р№Р»Р°, РµСЃР»Рё РєР°СЂС‚РѕС‡РєР° СѓСЃС‚Р°СЂРµР»Р°.
                     if (tome != null && !string.IsNullOrWhiteSpace(tome.TomeType) &&
                         !string.Equals(Model.TomeType, tome.TomeType, StringComparison.OrdinalIgnoreCase))
                         Model.TomeType = tome.TomeType;
                 }
                 catch
                 {
-                    source = json; // fallback: старый/нестандартный формат
+                    source = json; // fallback: СЃС‚Р°СЂС‹Р№/РЅРµСЃС‚Р°РЅРґР°СЂС‚РЅС‹Р№ С„РѕСЂРјР°С‚
                 }
             }
 
@@ -482,12 +484,12 @@ public partial class CardItemVm : ObservableObject
                 { done = true; isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
                 else if (t.StartsWith("- [ ]", StringComparison.Ordinal) || t.StartsWith("* [ ]", StringComparison.Ordinal))
                 { isTask = true; t = t.Length > 5 ? t[5..].TrimStart() : ""; }
-                else if (raw.Length > 0 && char.IsWhiteSpace(raw[0])) continue; // описание — пропускаем в превью
+                else if (raw.Length > 0 && char.IsWhiteSpace(raw[0])) continue; // РѕРїРёСЃР°РЅРёРµ вЂ” РїСЂРѕРїСѓСЃРєР°РµРј РІ РїСЂРµРІСЊСЋ
                 if (!isTask) continue;
-                var star = t.StartsWith("★") || t.StartsWith("⭐") || t.StartsWith("[*]") || t.StartsWith("[!]");
-                if (t.StartsWith("★") || t.StartsWith("⭐")) t = t[1..].TrimStart();
+                var star = t.StartsWith("в…") || t.StartsWith("в­ђ") || t.StartsWith("[*]") || t.StartsWith("[!]");
+                if (t.StartsWith("в…") || t.StartsWith("в­ђ")) t = t[1..].TrimStart();
                 else if (t.StartsWith("[*]") || t.StartsWith("[!]")) t = t[3..].TrimStart();
-                if (t.Length > 60) t = t[..60] + "…";
+                if (t.Length > 60) t = t[..60] + "вЂ¦";
                 items.Add(new ChecklistPreviewItem(done, star, t));
                 if (items.Count >= 6) break;
             }
@@ -502,3 +504,4 @@ public partial class CardItemVm : ObservableObject
     public static IBrush ParseBrush(string? value, string fallback)
         => CssColor.Brush(value, fallback);
 }
+

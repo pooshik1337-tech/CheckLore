@@ -4,15 +4,43 @@ using Serilog;
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace CheckLore.App;
 
 internal sealed class Program
 {
+    private static Mutex? _singleInstanceMutex;
+    private static bool _singleInstanceOwned;
+
     [STAThread]
     public static void Main(string[] args)
     {
+        const string mutexName = @"Global\CheckLore_SingleInstance";
+        try
+        {
+            _singleInstanceMutex = new Mutex(initiallyOwned: true, name: mutexName, out _singleInstanceOwned);
+        }
+        catch
+        {
+            // Если мьютекс недоступен, не блокируем запуск приложения.
+            _singleInstanceOwned = true;
+        }
+
+        if (!_singleInstanceOwned)
+        {
+            try
+            {
+                MessageBoxW(IntPtr.Zero,
+                    "CheckLore уже запущен",
+                    "CheckLore",
+                    0x00000040 /* MB_ICONINFORMATION */ | 0x00000000 /* MB_OK */);
+            }
+            catch { }
+            return;
+        }
+
         ConfigureLogging();
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -43,6 +71,12 @@ internal sealed class Program
         {
             Log.Information("CheckLore exiting");
             Log.CloseAndFlush();
+
+            if (_singleInstanceOwned && _singleInstanceMutex != null)
+            {
+                try { _singleInstanceMutex.ReleaseMutex(); } catch { }
+            }
+            _singleInstanceMutex?.Dispose();
         }
     }
 
