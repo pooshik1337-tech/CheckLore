@@ -4,7 +4,7 @@
              x:Class="CheckLore.App.Views.KanbanView">
   <Grid Background="{DynamicResource AppBoardBg}">
     <ScrollViewer Name="OuterScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-      <StackPanel Name="ColumnsHost" Orientation="Horizontal" Spacing="10" Margin="12"/>
+      <StackPanel Name="ColumnsHost" Orientation="Horizontal" Spacing="10" Margin="12" VerticalAlignment="Stretch"/>
     </ScrollViewer>
     <TextBlock Name="EmptyText" Text="{loc:Tr kanban_empty_board}"
                IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"

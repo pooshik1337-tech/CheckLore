@@ -12,6 +12,10 @@ namespace CheckLore.App.Views;
 public partial class SettingsWindow : Window
 {
     public AppSettings ResultSettings { get; }
+
+    /// <summary>Живой предпросмотр цвета связей (до нажатия «Сохранить»).</summary>
+    public event EventHandler<string>? LinkColorChanged;
+
     private string _linkColor = "#4c8dff";
 
     public SettingsWindow() : this(new AppSettings()) { }
@@ -65,8 +69,13 @@ public partial class SettingsWindow : Window
         var picker = this.FindControl<ColorPicker>("LinkColorPicker");
         if (picker != null)
         {
+            try { picker.Palette = new FullColorPalette(); } catch { }
             try { picker.Color = Color.Parse(_linkColor); } catch { }
-            picker.ColorChanged += (_, e) => _linkColor = FormatColor(e.NewColor);
+            picker.ColorChanged += (_, e) =>
+            {
+                _linkColor = FormatColor(e.NewColor);
+                LinkColorChanged?.Invoke(this, _linkColor);
+            };
         }
         else
         {

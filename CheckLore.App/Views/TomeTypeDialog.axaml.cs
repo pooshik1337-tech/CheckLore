@@ -13,10 +13,11 @@ public partial class TomeTypeDialog : Window
     {
         InitializeComponent();
         var box = this.FindControl<ComboBox>("TypeBox")!;
+        var normalized = string.Equals(initialType, "checklist", System.StringComparison.OrdinalIgnoreCase) ? "markdown" : initialType;
         var idx = 1;
         for (var i = 0; i < box.Items.Count; i++)
         {
-            if (box.Items[i] is ComboBoxItem it && string.Equals(it.Tag as string, initialType, System.StringComparison.OrdinalIgnoreCase))
+            if (box.Items[i] is ComboBoxItem it && string.Equals(it.Tag as string, normalized, System.StringComparison.OrdinalIgnoreCase))
             { idx = i; break; }
         }
         box.SelectedIndex = idx;

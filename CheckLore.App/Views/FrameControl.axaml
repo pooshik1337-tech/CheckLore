@@ -33,7 +33,7 @@
         HorizontalAlignment="Left" VerticalAlignment="Top"
         ClipToBounds="False">
 
-    <Grid Name="FrameRoot" RowDefinitions="26,*" ClipToBounds="False">
+    <Grid Name="FrameRoot" RowDefinitions="26,*" ClipToBounds="False" Background="Transparent">
       <!-- Язычок папки -->
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,0,10,0" ClipToBounds="False">
         <Border Name="FrameHeader" Grid.Column="0"
@@ -42,10 +42,10 @@
                 BorderThickness="1,1,1,0"
                 CornerRadius="8,10,0,0"
                 Padding="6,0,8,0"
-                MinWidth="120" MaxWidth="260"
+                MinWidth="120"
                 Height="26"
                 Cursor="SizeAll">
-          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto">
             <Button Grid.Column="0" Name="CollapseButton" Classes="frame-btn"
                     Content="▼" ToolTip.Tip="{loc:Tr frame_collapse_tip}"
                     Click="OnCollapseClick"/>
@@ -55,8 +55,7 @@
                        Foreground="{DynamicResource AppText}"
                        VerticalAlignment="Center"
                        Margin="2,0,4,0"
-                       TextWrapping="NoWrap"
-                       TextTrimming="CharacterEllipsis"/>
+                       TextWrapping="NoWrap"/>
             <TextBlock Grid.Column="2" Text="{Binding FolderCountText}" FontSize="{DynamicResource AppUiFontSizeXS}"
                        Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center" Margin="0,0,4,0"/>
             <Button Grid.Column="3" Name="DeleteButton" Classes="frame-btn frame-del"
@@ -79,12 +78,8 @@
               <DataTemplate x:DataType="vm:FolderPreviewEntry">
                 <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,2">
                   <Viewbox Width="18" Height="18" VerticalAlignment="Center">
-                    <Path Data="{Binding IconData}"
-                          Stroke="{DynamicResource AppText}"
-                          StrokeThickness="1.7"
-                          StrokeLineCap="Round"
-                          StrokeJoin="Round"
-                          Fill="Transparent"/>
+                    <Path Classes="tb-icon" Width="24" Height="24"
+                          Data="{Binding IconData}"/>
                   </Viewbox>
                   <TextBlock Text="{Binding Title}" FontSize="{DynamicResource AppUiFontSizeL}"
                              Foreground="{DynamicResource AppText}"
@@ -131,13 +126,13 @@
       </Path.Transitions>
     </Path>
 
-    <Border Name="SelectionOverlay"
-            BorderBrush="{DynamicResource AppAccent}"
-            BorderThickness="2"
-            CornerRadius="8"
-            IsHitTestVisible="False"
-            IsVisible="False"
-            ZIndex="40"/>
+    <Path Name="SelectionHighlight"
+          Stroke="{DynamicResource AppAccent}"
+          StrokeThickness="2"
+          Fill="Transparent"
+          IsHitTestVisible="False"
+          IsVisible="False"
+          ZIndex="40"/>
 
   </Grid>
 </UserControl>

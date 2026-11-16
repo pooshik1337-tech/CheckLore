@@ -5,7 +5,7 @@ namespace CheckLore.Core.Models;
 public sealed class AppSettings
 {
     [JsonPropertyName("language")] public string Language { get; set; } = "ru";
-    [JsonPropertyName("theme")] public string Theme { get; set; } = "dark";
+    [JsonPropertyName("theme")] public string Theme { get; set; } = "sepia";
     [JsonPropertyName("autosaveTomeMinutes")] public int AutosaveTomeMinutes { get; set; } = 3;
     [JsonPropertyName("backupTomeMinutes")] public int BackupTomeMinutes { get; set; } = 10;
     [JsonPropertyName("boardAutosaveSeconds")] public int BoardAutosaveSeconds { get; set; } = 5;
@@ -27,6 +27,7 @@ public sealed class AppSettings
     [JsonPropertyName("calendarCardHeightWeek")] public int CalendarCardHeightWeek { get; set; } = 34;
     [JsonPropertyName("boardBackground")] public string BoardBackground { get; set; } = "PatternTopography";
     [JsonPropertyName("ai")] public AiSettings Ai { get; set; } = new();
+    [JsonPropertyName("firstRunTipShown")] public bool FirstRunTipShown { get; set; }
 
     public AppSettings Clone()
     {

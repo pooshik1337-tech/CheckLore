@@ -261,7 +261,6 @@ public partial class KanbanView : UserControl
             {
                 VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
                 Content = body,
-                MaxHeight = 700,
             },
             Tag = st.Id
         };
@@ -280,8 +279,7 @@ public partial class KanbanView : UserControl
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
             ClipToBounds = true,
-            VerticalAlignment = VerticalAlignment.Top,
-            MaxHeight = 2000,
+            VerticalAlignment = VerticalAlignment.Stretch,
             Tag = st.Id,
             Name = "KanbanCol",
             Child = new Grid
@@ -366,7 +364,7 @@ public partial class KanbanView : UserControl
             if (!string.IsNullOrWhiteSpace(item.Tag))
                 sp.Children.Add(new TextBlock { Text = item.Tag, FontSize = 10, Foreground = GetBrush("AppTextDim") });
             if (!string.IsNullOrWhiteSpace(item.Deadline))
-                sp.Children.Add(new TextBlock { Text = Loc.F("deadline_prefix", item.Deadline), FontSize = 10, Foreground = GetBrush("AppTextFaint") });
+                sp.Children.Add(new TextBlock { Text = Loc.F("deadline_prefix", DeadlineFmt.ToDisplay(item.Deadline) ?? item.Deadline), FontSize = 10, Foreground = GetBrush("AppTextFaint") });
             if (!string.IsNullOrWhiteSpace(item.Content))
             {
                 var preview = item.Content!.Length > 120 ? item.Content.Substring(0, 120) + "…" : item.Content;

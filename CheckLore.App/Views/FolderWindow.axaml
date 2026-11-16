@@ -6,7 +6,7 @@
         MinWidth="420" MinHeight="380"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
-        SystemDecorations="None"
+        WindowDecorations="None"
         Background="{DynamicResource AppBg}"
         Title="{loc:Tr folder_window_title}">
   <Border Background="{DynamicResource AppBg}">
@@ -30,8 +30,11 @@
       <TextBlock Grid.Row="1" Name="HintText" Margin="12,8,12,4" FontSize="{DynamicResource AppUiFontSizeS}"
                  Foreground="{DynamicResource AppTextDim}" TextWrapping="Wrap" IsVisible="False"/>
 
-      <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Margin="10,4,10,10">
-        <StackPanel Name="ItemsHost" Spacing="8" HorizontalAlignment="Left"/>
+      <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="10,4,10,10">
+        <Grid>
+          <WrapPanel Name="ItemsHost" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+          <StackPanel Name="ItemsList" Orientation="Vertical" HorizontalAlignment="Stretch" IsVisible="False"/>
+        </Grid>
       </ScrollViewer>
 
       <Border Grid.Row="3" Background="{DynamicResource AppPanel}"

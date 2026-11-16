@@ -515,7 +515,7 @@ public partial class CalendarView : UserControl
         {
             if (item.Hidden == true) continue;
             if (string.IsNullOrWhiteSpace(item.Deadline)) continue;
-            if (!DateTime.TryParse(item.Deadline, out var d)) continue;
+            if (!DeadlineFmt.TryParse(item.Deadline, out var d)) continue;
             var key = d.Date;
             if (!dict.TryGetValue(key, out var list)) { list = new List<CardItem>(); dict[key] = list; }
             list.Add(item);

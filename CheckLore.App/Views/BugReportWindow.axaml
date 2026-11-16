@@ -1,0 +1,144 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:CheckLore.App.Services"
+        x:Class="CheckLore.App.Views.BugReportWindow"
+        Title="{loc:Tr bug_title}"
+        Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Window.Styles>
+    <!-- Поле описания: цвета темы, корректно на светлых/тёмных темах -->
+    <Style Selector="TextBox.dialog-field">
+      <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource AppAccent}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource AppText}"/>
+    </Style>
+    <Style Selector="TextBox.dialog-field:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppAccentDim}"/>
+      <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+    </Style>
+    <Style Selector="TextBox.dialog-field:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
+      <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+    </Style>
+
+    <!-- Вторичная кнопка (Отмена) -->
+    <Style Selector="Button.dialog-secondary">
+      <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="MinWidth" Value="100"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.dialog-secondary /template/ ContentPresenter">
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.16"/>
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.16"/>
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.dialog-secondary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppAccentDim}"/>
+    </Style>
+  </Window.Styles>
+
+  <!-- Внешний слой + анимация появления -->
+  <Grid>
+    <Grid.Styles>
+      <Style Selector="Grid">
+        <Style.Animations>
+          <Animation Duration="0:0:0.2" IterationCount="1" FillMode="Forward" Easing="CubicEaseOut">
+            <KeyFrame Cue="0%">
+              <Setter Property="Opacity" Value="0"/>
+              <Setter Property="ScaleTransform.ScaleX" Value="0.95"/>
+              <Setter Property="ScaleTransform.ScaleY" Value="0.95"/>
+            </KeyFrame>
+            <KeyFrame Cue="100%">
+              <Setter Property="Opacity" Value="1"/>
+              <Setter Property="ScaleTransform.ScaleX" Value="1"/>
+              <Setter Property="ScaleTransform.ScaleY" Value="1"/>
+            </KeyFrame>
+          </Animation>
+        </Style.Animations>
+      </Style>
+    </Grid.Styles>
+    <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
+
+    <!-- Карточка диалога (цвета темы, без системной рамки) -->
+    <Border x:Name="DialogCard" Margin="12"
+            Background="{DynamicResource AppPanel}"
+            CornerRadius="16"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="1"
+            BoxShadow="0 10 30 0 #40000000"
+            Padding="24">
+      <StackPanel Spacing="16">
+
+        <TextBlock Text="{loc:Tr bug_title}"
+                   FontSize="20" FontWeight="SemiBold"
+                   Foreground="{DynamicResource AppText}"/>
+
+        <TextBox x:Name="DescriptionBox"
+                 Classes="dialog-field"
+                 Height="120"
+                 AcceptsReturn="True"
+                 TextWrapping="Wrap"
+                 VerticalContentAlignment="Top"
+                 PlaceholderText="{loc:Tr bug_placeholder}"
+                 KeyDown="OnDescriptionKeyDown"/>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="{loc:Tr bug_email_label}"
+                     FontSize="{DynamicResource AppUiFontSizeM}"
+                     Foreground="{DynamicResource AppTextDim}"/>
+          <TextBox x:Name="EmailBox"
+                   Classes="dialog-field"
+                   PlaceholderText="{loc:Tr bug_email_placeholder}"
+                   TextChanged="OnEmailChanged"/>
+          <TextBlock x:Name="EmailErrorText"
+                     Text="{loc:Tr bug_email_invalid}"
+                     FontSize="{DynamicResource AppUiFontSizeS}"
+                     Foreground="#FF6B6B"
+                     IsVisible="False"/>
+        </StackPanel>
+
+        <StackPanel x:Name="SendingPanel" Orientation="Horizontal" Spacing="10"
+                    IsVisible="False" VerticalAlignment="Center">
+          <ProgressBar IsIndeterminate="True" Width="120" Height="4"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource AppAccent}"
+                       Background="{DynamicResource AppPanel2}"/>
+          <TextBlock Text="{loc:Tr bug_sending}"
+                     FontSize="{DynamicResource AppUiFontSizeS}"
+                     Foreground="{DynamicResource AppTextDim}"
+                     VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="10"
+                    HorizontalAlignment="Right" Margin="0,6,0,0">
+          <Button x:Name="CancelBtn" Content="{loc:Tr btn_cancel}"
+                  Classes="dialog-secondary" Click="OnCancel"/>
+          <Button x:Name="SendBtn" Content="{loc:Tr bug_send}"
+                  Classes="welcome-btn welcome-primary-cta" Click="OnSend"
+                  MinWidth="110" Height="38"/>
+        </StackPanel>
+
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

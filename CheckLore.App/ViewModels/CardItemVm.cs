@@ -128,7 +128,7 @@ public partial class CardItemVm : ObservableObject
             if (!string.IsNullOrWhiteSpace(Author)) parts.Add(Author);
             if (Model.CreatedAt is { } ts && ts is > 0 and <= 253402300799999)
                 parts.Add(DateTimeOffset.FromUnixTimeMilliseconds(ts).ToLocalTime().ToString("dd.MM.yyyy HH:mm"));
-            if (!string.IsNullOrWhiteSpace(Deadline)) parts.Add(Loc.F("deadline_prefix", Deadline));
+            if (!string.IsNullOrWhiteSpace(Deadline)) parts.Add(Loc.F("deadline_prefix", DeadlineFmt.ToDisplay(Deadline) ?? Deadline));
             return string.Join(" · ", parts);
         }
     }

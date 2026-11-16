@@ -7,7 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Markdig" Version="0.37.0" />
+    <PackageReference Include="MimeKit" Version="5.0.0" />
     <PackageReference Include="QuestPDF" Version="2026.9.1" />
   </ItemGroup>
 

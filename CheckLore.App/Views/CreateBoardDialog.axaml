@@ -3,60 +3,160 @@
         xmlns:loc="using:CheckLore.App.Services"
         x:Class="CheckLore.App.Views.CreateBoardDialog"
         Title="{loc:Tr create_title}"
-        Width="460" Height="280"
+        Width="460" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
-        WindowDecorations="BorderOnly"
-        Background="{DynamicResource AppBg}">
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent">
 
-  <Border Background="{DynamicResource AppPanel}"
-          BorderBrush="{DynamicResource AppBorderSoft}"
-          BorderThickness="1">
-    <StackPanel Margin="24" Spacing="14">
+  <Window.Styles>
+    <!-- Поля ввода диалога (тема-зависимые, чтобы не быть тёмными на светлых темах) -->
+    <Style Selector="TextBox.dialog-field">
+      <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource AppAccent}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource AppText}"/>
+    </Style>
+    <Style Selector="TextBox.dialog-field:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppAccentDim}"/>
+      <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+    </Style>
+    <Style Selector="TextBox.dialog-field:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
+      <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+    </Style>
 
-      <TextBlock Text="{loc:Tr create_title}"
-                 FontSize="{DynamicResource AppUiFontSizeTitle}" FontWeight="SemiBold"
-                 Foreground="{DynamicResource AppText}"/>
+    <Style Selector="ComboBox.dialog-field">
+      <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="10,6"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="ComboBox.dialog-field:pointerover /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppAccentDim}"/>
+      <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+    </Style>
+    <Style Selector="ComboBox.dialog-field:focus /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
+      <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+    </Style>
+    <Style Selector="ComboBox.dialog-field /template/ PathIcon#DropDownGlyph">
+      <Setter Property="Foreground" Value="{DynamicResource AppTextDim}"/>
+    </Style>
 
-      <StackPanel Spacing="6">
-        <TextBlock Text="{loc:Tr create_name}" FontSize="{DynamicResource AppUiFontSizeM}"
-                   Foreground="{DynamicResource AppTextDim}"/>
-        <TextBox x:Name="NameBox"
-                 Text="{loc:Tr create_default_name}"
-                 Background="{DynamicResource AppPanel3}"
-                 Foreground="{DynamicResource AppText}"
-                 BorderBrush="{DynamicResource AppBorderSoft}"
-                 BorderThickness="1"
-                 CornerRadius="3"
-                 Padding="8,6"/>
+    <!-- Вторичная кнопка (Отмена) -->
+    <Style Selector="Button.dialog-secondary">
+      <Setter Property="Background" Value="{DynamicResource AppPanel2}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="MinWidth" Value="100"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.dialog-secondary /template/ ContentPresenter">
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.16"/>
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.16"/>
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.dialog-secondary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AppPanel3}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppAccentDim}"/>
+    </Style>
+  </Window.Styles>
+
+  <!-- Внешний слой + анимация появления -->
+  <Grid>
+    <Grid.Styles>
+      <Style Selector="Grid">
+        <Style.Animations>
+          <Animation Duration="0:0:0.2" IterationCount="1" FillMode="Forward" Easing="CubicEaseOut">
+            <KeyFrame Cue="0%">
+              <Setter Property="Opacity" Value="0"/>
+              <Setter Property="ScaleTransform.ScaleX" Value="0.95"/>
+              <Setter Property="ScaleTransform.ScaleY" Value="0.95"/>
+            </KeyFrame>
+            <KeyFrame Cue="100%">
+              <Setter Property="Opacity" Value="1"/>
+              <Setter Property="ScaleTransform.ScaleX" Value="1"/>
+              <Setter Property="ScaleTransform.ScaleY" Value="1"/>
+            </KeyFrame>
+          </Animation>
+        </Style.Animations>
+      </Style>
+    </Grid.Styles>
+    <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
+
+    <!-- Карточка диалога (цвета темы, корректно на светлых/тёмных) -->
+    <Border x:Name="DialogCard" Margin="12"
+            Background="{DynamicResource AppPanel}"
+            CornerRadius="16"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="1"
+            BoxShadow="0 10 30 0 #40000000"
+            Padding="24">
+      <StackPanel Spacing="16">
+
+        <TextBlock Text="{loc:Tr create_title}"
+                   FontSize="20" FontWeight="SemiBold"
+                   Foreground="{DynamicResource AppText}"/>
+
+        <StackPanel Spacing="6">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <TextBlock Text="{loc:Tr create_name}" FontSize="{DynamicResource AppUiFontSizeM}"
+                       Foreground="{DynamicResource AppTextDim}"/>
+            <TextBlock Text="*" FontSize="{DynamicResource AppUiFontSizeM}" Foreground="#FF5C5C"/>
+          </StackPanel>
+          <TextBox x:Name="NameBox" Classes="dialog-field"
+                   PlaceholderText="{loc:Tr create_default_name}"
+                   TextChanged="OnNameChanged"/>
+          <TextBlock x:Name="NameErrorText"
+                     Text="{loc:Tr create_name_required}"
+                     FontSize="{DynamicResource AppUiFontSizeS}"
+                     Foreground="#FF6B6B"
+                     IsVisible="False"/>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="{loc:Tr create_template}" FontSize="{DynamicResource AppUiFontSizeM}"
+                     Foreground="{DynamicResource AppTextDim}"/>
+          <ComboBox x:Name="TemplateBox" Classes="dialog-field" SelectedIndex="0">
+            <ComboBoxItem Content="{loc:Tr template_default}"   Tag="default"/>
+            <ComboBoxItem Content="{loc:Tr template_writer}"    Tag="writer"/>
+            <ComboBoxItem Content="{loc:Tr template_smm}"       Tag="smm"/>
+            <ComboBoxItem Content="{loc:Tr template_artist}"    Tag="artist"/>
+            <ComboBoxItem Content="{loc:Tr template_startup}"   Tag="startup"/>
+            <ComboBoxItem Content="{loc:Tr template_developer}" Tag="developer"/>
+            <ComboBoxItem Content="{loc:Tr template_student}"   Tag="student"/>
+            <ComboBoxItem Content="{loc:Tr template_designer}"  Tag="designer"/>
+            <ComboBoxItem Content="{loc:Tr template_musician}"  Tag="musician"/>
+            <ComboBoxItem Content="{loc:Tr template_manager}"   Tag="manager"/>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="10"
+                    HorizontalAlignment="Right" Margin="0,6,0,0">
+          <Button x:Name="CancelBtn" Content="{loc:Tr btn_cancel}"
+                  Classes="dialog-secondary" Click="OnCancel"/>
+          <Button x:Name="OkBtn" Content="{loc:Tr create_btn}"
+                  Classes="welcome-btn welcome-primary-cta" Click="OnOk"
+                  MinWidth="110" Height="38"/>
+        </StackPanel>
+
       </StackPanel>
-
-      <StackPanel Spacing="6">
-        <TextBlock Text="{loc:Tr create_template}" FontSize="{DynamicResource AppUiFontSizeM}"
-                   Foreground="{DynamicResource AppTextDim}"/>
-        <ComboBox x:Name="TemplateBox"
-                  HorizontalAlignment="Stretch"
-                  Background="{DynamicResource AppPanel3}"
-                  Foreground="{DynamicResource AppText}"
-                  BorderBrush="{DynamicResource AppBorderSoft}"
-                  BorderThickness="1"
-                  Padding="8,6">
-          <ComboBoxItem Content="{loc:Tr template_default}"    Tag="default"/>
-          <ComboBoxItem Content="{loc:Tr template_writer}"       Tag="writer"/>
-          <ComboBoxItem Content="{loc:Tr template_smm}"   Tag="smm"/>
-          <ComboBoxItem Content="{loc:Tr template_artist}"        Tag="artist"/>
-          <ComboBoxItem Content="{loc:Tr template_startup}"         Tag="startup"/>
-        </ComboBox>
-      </StackPanel>
-
-      <StackPanel Orientation="Horizontal" Spacing="8"
-                  HorizontalAlignment="Right" Margin="0,8,0,0">
-        <Button x:Name="CancelBtn" Content="{loc:Tr btn_cancel}" Classes="welcome-btn"
-                Width="100" Height="32" Click="OnCancel"/>
-        <Button x:Name="OkBtn" Content="{loc:Tr create_btn}" Classes="welcome-btn primary"
-                Width="100" Height="32" Click="OnOk"/>
-      </StackPanel>
-
-    </StackPanel>
-  </Border>
+    </Border>
+  </Grid>
 </Window>

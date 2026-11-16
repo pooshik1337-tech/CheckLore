@@ -1,11 +1,11 @@
 # CheckLore — Справочник багов, фич и технических терминов
 
 **Файл:** `CHECKLORE_DICTIONARY.md`  
-**Версия:** 1.0  
+**Версия:** 1.1  
 **Проект:** CheckLore — нативная доска на C#/.NET 9 + Avalonia 12.1.5  
 **Платформа:** Windows x64 (первая), кросс-платформенность — позже  
 **Рабочая папка:** `S:\CheckLore`  
-**Обновлено:** 2026-11-09
+**Обновлено:** 2026-11-16
 
 ---
 
@@ -211,6 +211,9 @@
 | `VIS-12` | «Свечение карточки слишком яркое, не того цвета или пропало.» | Glow/box-shadow not synced with theme or status. | `GlowEnabled`, `GlowGradientEnabled`; `BoxShadow`; `Effect`; цвет статуса из `StatusToColorConverter`; `CardGlow` в настройках. | `GlowEnabled`, `GlowGradientEnabled`, `BoxShadow`, `Effect`, `StatusToColorConverter`, `CardGlow` | Minor |
 | `VIS-13` | «При увеличении масштаба UI шрифты размытые, элементы съезжают, границы неровные.» | DPI scaling / layout rounding / transform vs layout. | Масштаб через `RenderTransform`; отсутствует `LayoutTransform`; `UseLayoutRounding=false`; фиксированные `FontSize`; `Width/Height` в пикселях. | `LayoutTransform`, `RenderTransform`, `UiScale`, `LayoutRounding`, `FontSize`, `UiFontSize` | Major |
 | `VIS-14` | «Длинный текст в карточке обрезается или наезжает на другие элементы.» | Text trimming/wrapping/clipping. | `TextWrapping=NoWrap`; `TextTrimming=None`; `MaxHeight`; `ClipToBounds`; фиксированная высота `Grid`; `TextBlock` без `MinWidth`. | `TextTrimming`, `TextWrapping`, `MaxHeight`, `ClipToBounds`, `TextBlock` | Minor |
+| `VIS-15` | В«Р’ РѕРєРЅРµ РІС‹Р±РѕСЂР° С†РІРµС‚Р° (РїР°Р»РёС‚СЂР° СЃРІСЏР·РµР№) РІРєР»Р°РґРєР° вЂњРџР°Р»РёС‚СЂР°вЂќ РїСѓСЃС‚Р°СЏ: РІРёРґРЅРѕ С‚РѕР»СЊРєРѕ С‚С‘РјРЅСѓСЋ РѕР±Р»Р°СЃС‚СЊ РёР»Рё РѕРґРёРЅ РєРІР°РґСЂР°С‚РёРє, С†РІРµС‚РѕРІ РЅРµС‚.В» | Color picker palette grid rendered but cells collapsed to zero (content 0x0) because global `ListBoxItem` padding/margin applied to `ColorView` palette items inside `FlyoutPresenter`. | Р“Р»РѕР±Р°Р»СЊРЅС‹Р№ СЃС‚РёР»СЊ `ListBoxItem` (`Padding/Margin/Min*`) РІ `AppStyles.axaml` СЃР¶РёРјР°РµС‚ СЏС‡РµР№РєРё РїР°Р»РёС‚СЂС‹; Сѓ `ColorView`/РїР°Р»РёС‚СЂС‹ РІ popup РЅРµС‚ РїСЂРµРґРєР° `ColorView` РґР»СЏ СѓР·РєРѕРіРѕ СЃРµР»РµРєС‚РѕСЂР°. РџСЂРѕРІРµСЂРёС‚СЊ `ColorView`/`ColorPicker` С€Р°Р±Р»РѕРЅ, `PaletteColors`, `UniformGrid`, С„Р°РєС‚РёС‡РµСЃРєРёРµ `Bounds` СЏС‡РµРµРє; СѓР±РµРґРёС‚СЊСЃСЏ, С‡С‚Рѕ РїРѕРґРєР»СЋС‡РµРЅР° С‚РµРјР° `Avalonia.Controls.ColorPicker`. | `ColorPicker`, `ColorView`, `IsColorPaletteVisible`, `PaletteColors`, `ListBoxItem`, `Padding`, `FlyoutPresenter.nopadding`, `UniformGrid`, `FullColorPalette`, `AppStyles.axaml` | Major |
+| `VIS-16` | В«РќР° СЃРІРµС‚Р»РѕР№ С‚РµРјРµ (РЅР°РїСЂРёРјРµСЂ, вЂњРЎРµРїРёСЏвЂќ) РѕРєРЅРѕ вЂњРЎРѕР·РґР°С‚СЊ РґРѕСЃРєСѓвЂќ С‚С‘РјРЅРѕРµ: РїРѕР»СЏ РІРІРѕРґР°/С„РѕРЅ/РєРЅРѕРїРєРё РЅРµ СЃРѕРѕС‚РІРµС‚СЃС‚РІСѓСЋС‚ С‚РµРјРµ.В» | Dialog uses hardcoded dark/glass brushes instead of theme resources. | `CreateBoardDialog.axaml`: С„РёРєСЃРёСЂРѕРІР°РЅРЅС‹Рµ `Background/BorderBrush` РєР°СЂС‚РѕС‡РєРё, РїРѕР»РµР№ Рё РєРЅРѕРїРѕРє (`#FA14161C`, `#10FFFFFF` Рё С‚.Рї.). РџСЂРѕРІРµСЂРёС‚СЊ РїСЂРёРІСЏР·РєРё Рє `AppPanel/AppPanel2/AppBorder/AppText/AppAccent`. | `CreateBoardDialog`, `AppPanel`, `AppPanel2`, `AppBorder`, `dialog-field`, `DynamicResource`, `ThemeService` | Major |
+| `VIS-17` | В«Р’РѕРєСЂСѓРі РѕРєРЅР° вЂњРЎРѕР·РґР°С‚СЊ РґРѕСЃРєСѓвЂќ РІРёРґРЅР° Р±РµР»Р°СЏ/С‡С‘СЂРЅР°СЏ СЃРёСЃС‚РµРјРЅР°СЏ СЂР°РјРєР° (РїСЂСЏРјРѕСѓРіРѕР»СЊРЅРёРє) РІ Р·Р°РІРёСЃРёРјРѕСЃС‚Рё РѕС‚ С‚РµРјС‹ вЂ” РІС‹РіР»СЏРґРёС‚ РєР°Рє РІРёР·СѓР°Р»СЊРЅС‹Р№ Р±Р°Рі.В» | Frameless transparent dialog rendered as opaque window surface, exposing system background in margin/shadow area. | `WindowDecorations="None"` + `TransparencyLevelHint="None"` РїСЂРё `Background="Transparent"`: СЃРёСЃС‚РµРјР° СЂРёСЃСѓРµС‚ РЅРµРїСЂРѕР·СЂР°С‡РЅС‹Р№ С„РѕРЅ РѕРєРЅР°. Р”Р»СЏ РєР°СЂС‚РѕС‡РєРё СЃ `Margin/BoxShadow` РЅСѓР¶РµРЅ `TransparencyLevelHint="Transparent"` (РёР»Рё РёРЅРѕР№ transparent hint). | `CreateBoardDialog`, `WindowDecorations`, `TransparencyLevelHint`, `Background="Transparent"`, `BoxShadow`, `Margin` | Minor |
 
 ### 2.1. Быстрая проверка визуальных багов
 
@@ -238,6 +241,9 @@
 | `UX-10` | «Магнит или сетка мешает ставить карточки, нельзя отключить.» | Snap mode default / threshold / missing Off mode. | `BoardSnapMode` по умолчанию `Grid` или `Magnet`; `SnapThreshold` большой; нет `Off`; кнопка `#` не переключает режим. | `BoardSnapMode`, `Snap`, `Threshold`, `GridSize`, `Magnet`, `SnapButton` | Major |
 | `UX-11` | «В подтверждении не работают Enter, Esc или кнопки.» | Default/cancel buttons and dialog result. | `IsDefault`/`IsCancel` не заданы; кастомный `MessageBox` не возвращает результат; фокус не на кнопке; `ShowDialog` вызван без `await`. | `ButtonDefinition`, `IsDefault`, `IsCancel`, `MessageBoxHelper`, `ShowDialog` | Major |
 | `UX-12` | «Тулбар или меню перекрывает контент, уезжает при изменении размера.» | Grid rows / z-order / margins. | Toolbar в той же `Grid.Row`; отрицательный `Margin`; `ZIndex`; высота кастомного заголовка; `Padding` окна. | `Grid.Row`, `Margin`, `ZIndex`, `Toolbar`, `Menu` | Minor |
+| `UX-13` | В«РџР°РїРєР°/РѕР±Р»Р°СЃС‚СЊ РІРѕРѕР±С‰Рµ РЅРµ РѕС‚РєСЂС‹РІР°РµС‚СЃСЏ РїРѕ РґРІРѕР№РЅРѕРјСѓ РєР»РёРєСѓ (РЅРё РїРѕ Р·Р°РіРѕР»РѕРІРєСѓ, РЅРё РїРѕ С‚РµР»Сѓ); РѕС‚РєСЂС‹С‚СЊ РјРѕР¶РЅРѕ С‚РѕР»СЊРєРѕ РѕР±С…РѕРґРѕРј, РµСЃР»Рё РѕРЅ РµСЃС‚СЊ.В» | Double-tap gesture broken because frame drag logic reparented the control or captured/handled pointer press too early, preventing `RouteFinished`/tap recognition. | Р’ `BoardCanvas.AttachFrameDrag`: `Children.Remove/Add` РЅР° `PointerPressed` РјРµРЅСЏРµС‚ РІРёР·СѓР°Р»СЊРЅРѕРµ РґРµСЂРµРІРѕ Рё РѕР±СЂС‹РІР°РµС‚ РјР°СЂС€СЂСѓС‚ Р¶РµСЃС‚Р°; РЅРµРјРµРґР»РµРЅРЅС‹Р№ `e.Pointer.Capture`/`e.Handled` РІ Р·Р°РіРѕР»РѕРІРєРµ Р±Р»РѕРєРёСЂСѓРµС‚ `DoubleTapped`. РџРѕРґРЅРёРјР°С‚СЊ РїРѕ Z РЅСѓР¶РЅРѕ С‡РµСЂРµР· `ZIndex`, Р·Р°С…РІР°С‚/drag РЅР°С‡РёРЅР°С‚СЊ РїРѕСЃР»Рµ РїРѕСЂРѕРіР° РґРІРёР¶РµРЅРёСЏ. РџСЂРѕРІРµСЂРёС‚СЊ `FrameControl.OnControlDoubleTapped`, `OpenFolderWindow`. | `AttachFrameDrag`, `BringFrameToFront`, `ZIndex`, `PointerPressed`, `DoubleTapped`, `RouteFinished`, `FrameControl`, `OpenFolderWindow`, `FrameHeader` | Major |
+| `UX-14` | В«РР· РѕРєРЅР° вЂњРќРµСЂР°Р·РјРµС‰С‘РЅРЅС‹РµвЂќ РєР°СЂС‚РѕС‡РєСѓ РЅРµР»СЊР·СЏ РїРµСЂРµРЅРµСЃС‚Рё СЃСЂР°Р·Сѓ РІ РїР°РїРєСѓ: РѕРЅР° РїР°РґР°РµС‚ РЅР° РґРѕСЃРєСѓ РїРѕРІРµСЂС… РїР°РїРєРё, Рё РµС‘ РїСЂРёС…РѕРґРёС‚СЃСЏ РїРµСЂРµРЅРѕСЃРёС‚СЊ РІ РїР°РїРєСѓ РїРѕРІС‚РѕСЂРЅРѕ.В» | Pending/inbox placement always materialized card on board and never checked folder hit target at drop point. | `MainWindow` РїРѕ РѕС‚РїСѓСЃРєР°РЅРёСЋ РІС‹Р·С‹РІР°РµС‚ `BoardCanvas.PlacePendingItem`, РєРѕС‚РѕСЂС‹Р№ С‚РѕР»СЊРєРѕ СЃС‚Р°РІРёР» РєР°СЂС‚РѕС‡РєСѓ РЅР° С…РѕР»СЃС‚ (`AddCard`). РќРµС‚ РїСЂРѕРІРµСЂРєРё `FindFolderAt`/СЃРѕС…СЂР°РЅРµРЅРёСЏ РІ РїР°РїРєСѓ РґР»СЏ pending-СЌР»РµРјРµРЅС‚Р°. | `PlacePendingItem`, `PendingPlacement`, `GetPendingPlacementItems`, `FindFolderAt`, `StoreItemInFolder`, `Inbox`, `РќРµСЂР°Р·РјРµС‰С‘РЅРЅС‹Рµ` | Major |
+| `UX-15` | «ПКМ по пустому месту доски не срабатывает далеко от карточек (примерно >1000–1500 px): контекстное меню не появляется.» | Canvas context menu depended on a cached right-click point and/or `ContextRequested` reaching a specific huge transformed element; in distant areas the event/point could be missed. | `OnContextRequested` брал точку из `_lastContextBoardPoint` вместо `e.TryGetPosition(this)`; обработчик висел только на `CanvasRoot`. Вычислять `boardPoint` из аргументов события, игнорировать `CardControl/FrameControl`, добавить фолбэк-обработку `ContextRequested` на уровне `BoardCanvas`. | `BoardCanvas`, `OnContextRequested`, `ContextRequested`, `TryGetPosition`, `ScreenToBoard`, `_lastContextBoardPoint`, `CanvasRoot` | Major |
 
 ### 3.1. Правило проверки drag-and-drop
 
@@ -277,6 +283,7 @@
 4. Коллекция — `ObservableCollection` или обычный `List`.
 5. Поток — не фоновая ли операция.
 6. `x:DataType` — совпадает ли тип с реальным `DataContext`.
+| `LOGIC-12` | В«Р’ РЅР°СЃС‚СЂРѕР№РєР°С… РІС‹Р±СЂР°РЅ С†РІРµС‚ СЃРІСЏР·РµР№, РЅРѕ РЅР° РґРѕСЃРєРµ Р»РёРЅРёРё РѕСЃС‚Р°СЋС‚СЃСЏ СЃС‚Р°СЂРѕРіРѕ С†РІРµС‚Р° (РёР»Рё С†РІРµС‚Р° С‚РµРјС‹); РёР·РјРµРЅРµРЅРёРµ РЅРµ РїСЂРёРјРµРЅСЏРµС‚СЃСЏ СЃСЂР°Р·Сѓ.В» | Link rendering ignored persisted `AppSettings.LinkColor` and/or had no live preview path; board used theme accent as source. | `BoardCanvas.UpdateLinks/GetAccentHex` РЅРµ С‡РёС‚Р°Р»Рё `Settings.LinkColor`; РїРѕСЃР»Рµ СЃРѕС…СЂР°РЅРµРЅРёСЏ РЅРµ Р±С‹Р»Рѕ РѕР±РЅРѕРІР»РµРЅРёСЏ Р»РёРЅРёР№. РќСѓР¶РЅС‹: РёСЃС‚РѕС‡РЅРёРє С†РІРµС‚Р° РёР· РЅР°СЃС‚СЂРѕРµРє, `SetLinkColorPreview`/СЃРѕР±С‹С‚РёРµ РёР· `SettingsWindow`, РѕР±РЅРѕРІР»РµРЅРёРµ РїСЂРё СЃРѕС…СЂР°РЅРµРЅРёРё/РѕС‚РјРµРЅРµ. | `AppSettings.LinkColor`, `LinkColorPicker`, `UpdateLinks`, `GetConfiguredLinkColorHex`, `SetLinkColorPreview`, `LinksLayer`, `SettingsWindow.LinkColorChanged` | Major |
 
 ## 5. PERF — производительность
 
@@ -861,7 +868,9 @@ Get-Content (Join-Path $ws "state.json") -Encoding UTF8
 
 | Версия | Дата | Изменения |
 |---|---|---|
-| 1.0 | 2026-11-09 | Создан словарь. Добавлены 14 `VIS`, 12 `UX`, 11 `LOGIC`, 9 `PERF`, 9 `CRASH`, 11 `DATA`, 14 `AVA`, 8 `CARD`, 7 `FRAME`, 6 `LINK`, 10 `TOME`. Добавлены карта сущностей, диагностические сценарии и English cross-reference. |
+| 1.0 | 2026-11-16 | Создан словарь. Добавлены 14 `VIS`, 12 `UX`, 11 `LOGIC`, 9 `PERF`, 9 `CRASH`, 11 `DATA`, 14 `AVA`, 8 `CARD`, 7 `FRAME`, 6 `LINK`, 10 `TOME`. Добавлены карта сущностей, диагностические сценарии и English cross-reference. |
+
+| 1.1 | 2026-11-16 | Добавлены `VIS-15`..`VIS-17`, `UX-13`, `UX-14`, `LOGIC-12` (палитра ColorPicker, применение цвета связей, открытие папок, тема/рамка диалога создания доски, перенос из «Неразмещённых» в папку). Обновлена статистика. |
 
 ### 12.2. Известные исправления (привязка к коммитам)
 
@@ -897,9 +906,9 @@ Get-Content (Join-Path $ws "state.json") -Encoding UTF8
 
 | Категория | Количество ID |
 |---|---|
-| VIS | 14 |
-| UX | 12 |
-| LOGIC | 11 |
+| VIS | 17 |
+| UX | 15 |
+| LOGIC | 12 |
 | PERF | 9 |
 | CRASH | 9 |
 | DATA | 11 |
@@ -908,7 +917,7 @@ Get-Content (Join-Path $ws "state.json") -Encoding UTF8
 | FRAME | 7 |
 | LINK | 6 |
 | TOME | 10 |
-| **Всего** | **111** |
+| **Итого** | **118** |
 
 ### 12.5. Правила ведения
 

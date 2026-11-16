@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Notifications;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -142,6 +143,7 @@ public partial class TomeWindow : Window
         UpdateFilterBtnStyles();
         InitSoundBar();
         InitTypographyControls();
+        InitWordGoalAndPomodoro();
         ModeBox.SelectionChanged += (_, _) =>
         {
             if (_loading) return;
@@ -180,7 +182,7 @@ public partial class TomeWindow : Window
                 finally { _loading = false; }
             }
             else if (_tomeType == "outline") RenderOutline(_outline.ToList());
-            if (_dirty) SaveStatus.Text = Loc.T("tome_modified");
+            // "Изменено..." не показываем по требованию UI
         });
 
     // ---------- режимы ----------
@@ -1303,8 +1305,10 @@ public partial class TomeWindow : Window
     private void MarkDirty()
     {
         _dirty = true;
-        SaveStatus.Text = Loc.T("tome_modified");
+        if (SaveStatus != null) SaveStatus.Text = "";
     }
+
+    private int _wordGoal = 1000;
 
     private void UpdateStats()
     {
@@ -1318,6 +1322,21 @@ public partial class TomeWindow : Window
             _ => "",
         };
         StatsText.Text = Loc.F("tome_stats", text.Length, words, lines, extra);
+        UpdateWordGoalUi(words);
+    }
+
+    private void UpdateWordGoalUi(int words)
+    {
+        try
+        {
+            if (WordGoalText == null) return;
+            var goal = Math.Max(1, _wordGoal);
+            WordGoalText.Text = $"{words} / {goal}";
+            WordGoalText.Foreground = words >= goal
+                ? new SolidColorBrush(Color.Parse("#22c55e"))
+                : Brush("AppTextDim", "#9a9a9a");
+        }
+        catch { }
     }
 
     private bool Save()
@@ -1403,6 +1422,245 @@ public partial class TomeWindow : Window
     }
 
     // ---------- фоновые звуки ----------
+    // ---------- Pomodoro / word goal ----------
+
+    private DispatcherTimer? _pomodoroTimer;
+    private TimeSpan _pomodoroRemaining = TimeSpan.FromMinutes(25);
+    private TimeSpan _pomodoroWork = TimeSpan.FromMinutes(25);
+    private TimeSpan _pomodoroBreak = TimeSpan.FromMinutes(5);
+    private bool _pomodoroRunning;
+    private bool _pomodoroIsBreak;
+
+    private void InitWordGoalAndPomodoro()
+    {
+        try
+        {
+            if (WordGoalBox != null)
+            {
+                WordGoalBox.Text = _wordGoal.ToString();
+                WordGoalBox.LostFocus += (_, _) => ApplyWordGoalFromBox();
+                WordGoalBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; ApplyWordGoalFromBox(); } };
+            }
+            _pomodoroRemaining = _pomodoroWork;
+            UpdatePomodoroUi();
+        }
+        catch { }
+    }
+
+    private void ApplyWordGoalFromBox()
+    {
+        if (WordGoalBox == null) return;
+        if (int.TryParse((WordGoalBox.Text ?? "").Trim(), out var g) && g > 0)
+            _wordGoal = Math.Clamp(g, 1, 1000000);
+        WordGoalBox.Text = _wordGoal.ToString();
+        UpdateStats();
+    }
+
+    private void UpdatePomodoroUi()
+    {
+        if (PomodoroBtnText == null) return;
+        if (!_pomodoroRunning)
+        {
+            PomodoroBtnText.Text = "⏱";
+            return;
+        }
+        var m = Math.Max(0, (int)_pomodoroRemaining.TotalMinutes);
+        var s = Math.Max(0, _pomodoroRemaining.Seconds);
+        var icon = _pomodoroIsBreak ? "☕" : "⏱";
+        PomodoroBtnText.Text = $"{icon} {m:00}:{s:00}";
+    }
+
+    private async void OnPomodoroClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var panel = new StackPanel { Spacing = 12 };
+            panel.Children.Add(new TextBlock
+            {
+                Text = Loc.T("pomodoro"),
+                FontSize = 16,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = Brush("AppText", "#ddd")
+            });
+
+            var inputs = new Grid
+            {
+                ColumnDefinitions = ColumnDefinitions.Parse("*,Auto"),
+                RowDefinitions = RowDefinitions.Parse("Auto,Auto"),
+                ColumnSpacing = 12,
+                RowSpacing = 12
+            };
+
+            var workLabel = new TextBlock
+            {
+                Text = Loc.T("pomodoro_work"),
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = Brush("AppTextDim", "#aaa")
+            };
+            var workBox = new NumericUpDown
+            {
+                Minimum = 1,
+                Maximum = 180,
+                Value = (decimal)_pomodoroWork.TotalMinutes,
+                Width = 80,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            Grid.SetRow(workLabel, 0); Grid.SetColumn(workLabel, 0);
+            Grid.SetRow(workBox, 0); Grid.SetColumn(workBox, 1);
+
+            var breakLabel = new TextBlock
+            {
+                Text = Loc.T("pomodoro_break"),
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = Brush("AppTextDim", "#aaa")
+            };
+            var breakBox = new NumericUpDown
+            {
+                Minimum = 1,
+                Maximum = 60,
+                Value = (decimal)_pomodoroBreak.TotalMinutes,
+                Width = 80,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            Grid.SetRow(breakLabel, 1); Grid.SetColumn(breakLabel, 0);
+            Grid.SetRow(breakBox, 1); Grid.SetColumn(breakBox, 1);
+
+            inputs.Children.Add(workLabel);
+            inputs.Children.Add(workBox);
+            inputs.Children.Add(breakLabel);
+            inputs.Children.Add(breakBox);
+            panel.Children.Add(inputs);
+
+            var btns = new Grid
+            {
+                ColumnDefinitions = ColumnDefinitions.Parse("*,*"),
+                ColumnSpacing = 8,
+                Margin = new Thickness(0, 4, 0, 0)
+            };
+            var stopBtn = new Button
+            {
+                Content = Loc.T("pomodoro_stop"),
+                Height = 32,
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
+            var startBtn = new Button
+            {
+                Content = Loc.T("pomodoro_start"),
+                Height = 32,
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
+            Grid.SetColumn(stopBtn, 0);
+            Grid.SetColumn(startBtn, 1);
+            btns.Children.Add(stopBtn);
+            btns.Children.Add(startBtn);
+            panel.Children.Add(btns);
+
+            var dlg = new Window
+            {
+                Title = Loc.T("pomodoro"),
+                Width = 280,
+                SizeToContent = SizeToContent.Height,
+                CanResize = false,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowDecorations = WindowDecorations.None,
+                Background = Brushes.Transparent,
+                Content = new Border
+                {
+                    Padding = new Thickness(16),
+                    Background = Brush("AppPanel", "#1e1e1e"),
+                    BorderBrush = Brush("AppBorder", "#3a3a3a"),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(8),
+                    Child = panel
+                }
+            };
+            dlg.PointerPressed += (_, pe) => { if (pe.GetCurrentPoint(dlg).Properties.IsLeftButtonPressed) { try { dlg.BeginMoveDrag(pe); } catch { } } };
+
+            var result = 0; // 0 none, 1 start, 2 stop
+            stopBtn.Click += (_, _) => { result = 2; dlg.Close(); };
+            startBtn.Click += (_, _) => { result = 1; dlg.Close(); };
+            await dlg.ShowDialog(this);
+
+            _pomodoroWork = TimeSpan.FromMinutes((double)(workBox.Value ?? 25));
+            _pomodoroBreak = TimeSpan.FromMinutes((double)(breakBox.Value ?? 5));
+
+            if (result == 2)
+            {
+                StopPomodoro(reset: true);
+            }
+            else if (result == 1)
+            {
+                StartPomodoro();
+            }
+        }
+        catch { }
+    }
+
+    private void StartPomodoro()
+    {
+        _pomodoroIsBreak = false;
+        _pomodoroRemaining = _pomodoroWork;
+        _pomodoroRunning = true;
+        _pomodoroTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _pomodoroTimer.Tick -= OnPomodoroTick;
+        _pomodoroTimer.Tick += OnPomodoroTick;
+        _pomodoroTimer.Start();
+        UpdatePomodoroUi();
+    }
+
+    private void StopPomodoro(bool reset)
+    {
+        _pomodoroRunning = false;
+        _pomodoroTimer?.Stop();
+        if (reset) { _pomodoroIsBreak = false; _pomodoroRemaining = _pomodoroWork; }
+        UpdatePomodoroUi();
+    }
+
+    private void OnPomodoroTick(object? sender, EventArgs e)
+    {
+        if (!_pomodoroRunning) return;
+        _pomodoroRemaining -= TimeSpan.FromSeconds(1);
+        if (_pomodoroRemaining <= TimeSpan.Zero)
+        {
+            _pomodoroTimer?.Stop();
+            _pomodoroRunning = false;
+            PlayBell();
+            ShowPomodoroDoneNotification();
+            // after work -> suggest break timer preset; keep stopped with break duration shown
+            _pomodoroIsBreak = !_pomodoroIsBreak;
+            _pomodoroRemaining = _pomodoroIsBreak ? _pomodoroBreak : _pomodoroWork;
+        }
+        UpdatePomodoroUi();
+    }
+
+    private void PlayBell()
+    {
+        try
+        {
+            var baseDir = AppContext.BaseDirectory;
+            var path = System.IO.Path.Combine(baseDir, "Assets", "Sounds", "bell.wav");
+            if (!System.IO.File.Exists(path))
+                path = System.IO.Path.GetFullPath(System.IO.Path.Combine(baseDir, "..", "..", "..", "Assets", "Sounds", "bell.wav"));
+            if (!System.IO.File.Exists(path)) return;
+            var audio = new NAudio.Wave.AudioFileReader(path);
+            var output = new NAudio.Wave.WaveOutEvent { Volume = 0.35f };
+            output.Init(audio);
+            output.PlaybackStopped += (_, _) => { try { output.Dispose(); audio.Dispose(); } catch { } };
+            output.Play();
+        }
+        catch { }
+    }
+
+    private void ShowPomodoroDoneNotification()
+    {
+        try
+        {
+            var nm = this.FindControl<WindowNotificationManager>("TomeNotifications");
+            nm?.Show(new Notification(Loc.T("pomodoro"), Loc.T("pomodoro_done"), NotificationType.Information, TimeSpan.FromSeconds(6)));
+        }
+        catch { }
+    }
+
     private void InitSoundBar()
     {
         try
@@ -1433,6 +1691,8 @@ public partial class TomeWindow : Window
         catch { }
     }
 
+    private bool _soundVolumeShown;
+
     private void UpdateSoundUi()
     {
         try
@@ -1440,6 +1700,11 @@ public partial class TomeWindow : Window
             var icon = _sound.IsPlaying ? "⏸" : "▶";
             if (SoundPlayIcon != null) { SoundPlayIcon.Text = icon; SoundPlayIcon.Margin = _sound.IsPlaying ? new Thickness(0) : new Thickness(2, 0, 0, 0); }
             else if (SoundPlayBtn != null) SoundPlayBtn.Content = icon;
+            if (_sound.IsPlaying && !_soundVolumeShown && SoundVolume != null)
+            {
+                _soundVolumeShown = true;
+                SoundVolume.IsVisible = true;
+            }
             if (SoundSelect != null && !string.IsNullOrEmpty(_sound.CurrentFile))
             {
                 var idx = -1;

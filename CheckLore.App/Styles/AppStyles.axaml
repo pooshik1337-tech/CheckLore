@@ -89,12 +89,113 @@
     <Setter Property="CornerRadius" Value="10"/>
   </Style>
 
-  <Style Selector="Border.welcome-lang-pill">
-    <Setter Property="Background" Value="#14FFFFFF"/>
-    <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+  <!-- Welcome: 3 варианта кнопок + primary gradient -->
+  <Style Selector="Button.GlassButton">
+    <Setter Property="Background" Value="#15FFFFFF"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+    <Setter Property="BorderBrush" Value="#30FFFFFF"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="14"/>
-    <Setter Property="Padding" Value="8,4"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.GlassButton /template/ ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.2"/>
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.2"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.GlassButton:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#25FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#48FFFFFF"/>
+  </Style>
+
+  <Style Selector="Button.TintButton">
+    <Setter Property="Background" Value="#20F5B041"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.TintButton /template/ ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.2"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.TintButton:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#40F5B041"/>
+  </Style>
+
+  <Style Selector="Button.GhostButton">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.GhostButton /template/ ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.2"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.GhostButton:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#10FFFFFF"/>
+  </Style>
+
+  <Style Selector="Button.welcome-primary-cta">
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+    <Setter Property="Opacity" Value="0.92"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.welcome-primary-cta /template/ ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.2"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.welcome-primary-cta:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+  </Style>
+  <Style Selector="Button.welcome-primary-cta:pointerover">
+    <Setter Property="Opacity" Value="1"/>
+  </Style>
+
+  <Style Selector="Border.welcome-lang-pill">
+    <Setter Property="Background" Value="#15FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#30FFFFFF"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="10,0"/>
   </Style>
 
   <!-- Кнопки welcome: базовая геометрия -->
@@ -158,6 +259,13 @@
   </Style>
   <Style Selector="Button.welcome-lang-link:pointerover">
     <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
+  </Style>
+  <Style Selector="Button.welcome-lang-link.active">
+    <Setter Property="Foreground" Value="{DynamicResource AppAccent}"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+  </Style>
+  <Style Selector="Button.welcome-lang-link.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="#22FFFFFF"/>
   </Style>
 
   <!-- ContextMenu -->
@@ -416,7 +524,7 @@
     <Setter Property="Background" Value="{DynamicResource AppPanel}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}"/>
     <Setter Property="BorderThickness" Value="1,0,0,0"/>
-    <Setter Property="Width" Value="260"/>
+    <Setter Property="Width" Value="300"/>
   </Style>
 
   <Style Selector="TextBlock.props-title">
@@ -520,6 +628,27 @@
   <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
     <Setter Property="Foreground" Value="White"/>
+  </Style>
+
+  <!-- Палитра ColorPicker/ColorView: это сетка цветовых ячеек.
+       Глобальный стиль ListBoxItem выше задаёт Padding 10,8 — внутри
+       палитры он сжимает цветной квадрат до нулевого размера, поэтому
+       вкладка выглядит пустой. Для ячеек палитры отступы должны быть 0.
+       Второй селектор нужен потому, что палитра ColorPicker находится
+       в отдельном popup (FlyoutPresenter) и не видит предка ColorView. -->
+  <Style Selector="ColorView ListBoxItem">
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Margin" Value="0"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="CornerRadius" Value="0"/>
+  </Style>
+  <Style Selector="FlyoutPresenter.nopadding ListBoxItem">
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Margin" Value="0"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="CornerRadius" Value="0"/>
   </Style>
 
   <!-- Слайдер: аккуратный строгий вид -->

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Notifications;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -20,10 +21,16 @@ namespace CheckLore.App.Views;
 
 public partial class MainWindow : Window
 {
+    // Отправка отчётов об ошибках заморожена: код и сервис сохранены, пункт меню скрыт.
+    // Чтобы вернуть функцию, достаточно поставить true.
+    private static readonly bool BugReportEnabled = false;
+
     private bool _stateRestored;
     private bool _propsBuilding;
     private bool _forceClose;
     public TrayIcon? TrayIconRef { get; set; }
+
+    private WindowNotificationManager? _tipNotifications;
 
     public void RestoreFromTray()
     {
@@ -38,6 +45,29 @@ public partial class MainWindow : Window
             }
             catch { }
         });
+    }
+
+    private void EnsureTipNotifications()
+    {
+        _tipNotifications ??= this.FindControl<WindowNotificationManager>("TipNotifications");
+    }
+
+    private void MaybeShowFirstRunTip(bool afterBoardCreate = false)
+    {
+        if (Vm is not { } vm) return;
+        if (vm.Settings.FirstRunTipShown) return;
+
+        try
+        {
+            // показать после создания первой доски или при первом открытии приложения
+            if (!afterBoardCreate && !vm.IsWelcomeVisible) return;
+
+            EnsureTipNotifications();
+            _tipNotifications?.Show(new Notification(Loc.T("app_name"), Loc.T("first_run_tip"), NotificationType.Information, TimeSpan.FromSeconds(8)));
+            vm.Settings.FirstRunTipShown = true;
+            vm.SettingsService.Save(vm.Settings);
+        }
+        catch { }
     }
 
     public void HideToTrayOnStart()
@@ -95,6 +125,8 @@ public partial class MainWindow : Window
             RestoreWindowState();
             WireCanvasEvents();
             RefreshInboxUi();
+            UpdateWelcomeLangHighlight();
+            Dispatcher.UIThread.Post(() => MaybeShowFirstRunTip());
         };
         Closing += OnWindowClosing;
         KeyDown += OnWindowKeyDown;
@@ -107,6 +139,8 @@ public partial class MainWindow : Window
         };
 
         WireSearchUi();
+
+        Loc.LanguageChanged += () => Dispatcher.UIThread.Post(UpdateWelcomeLangHighlight);
 
         UpdateHistoryButtons();
         UpdatePropsPanel();
@@ -243,7 +277,7 @@ public partial class MainWindow : Window
     {
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(item.Status)) parts.Add(Loc.StatusTitle(item.Status));
-        if (!string.IsNullOrWhiteSpace(item.Deadline)) parts.Add(item.Deadline!);
+        if (DeadlineFmt.TryParse(item.Deadline, out var dlm)) parts.Add(DeadlineFmt.ToDisplay(dlm)); else if (!string.IsNullOrWhiteSpace(item.Deadline)) parts.Add(item.Deadline!);
         var c = (item.Content ?? "").Trim();
         if (c.Length > 0) parts.Add(c.Length > 40 ? c[..40] + "…" : c);
         return string.Join(" · ", parts);
@@ -642,6 +676,8 @@ public partial class MainWindow : Window
         vm.SetTheme(next.Key);
     }
 
+    private void OnWelcomeThemeClick(object? sender, RoutedEventArgs e) => OnThemeCycleClick(sender, e);
+
     private void OnThemeMenuClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || Vm is not { } vm) return;
@@ -1007,7 +1043,7 @@ public partial class MainWindow : Window
         AddMenu(menu, Loc.T("menu_view_calendar"), () => SetViewMode("calendar"));
         AddMenu(menu, "——", null);
 
-        var themeItem = new MenuItem { Header = Loc.T("theme_label") };
+        var themeItem = new MenuItem { Header = Loc.T("menu_theme") };
         foreach (var theme in ThemeService.All)
         {
             var item = new MenuItem
@@ -1037,8 +1073,9 @@ public partial class MainWindow : Window
         if (sender is not Button btn) return;
         var menu = new ContextMenu();
         AddMenu(menu, Loc.T("menu_help_hotkeys"), async () => await ShowHotkeysAsync());
-        AddMenu(menu, Loc.T("menu_help_tutorial"), async () => await ShowTutorialAsync());
         AddMenu(menu, Loc.T("menu_help_analytics"), () => OnAnalyticsClick(btn, new RoutedEventArgs()));
+        if (BugReportEnabled)
+            AddMenu(menu, Loc.T("menu_help_report"), () => _ = ShowBugReportAsync());
         AddMenu(menu, "——", null);
         AddMenu(menu, Loc.T("menu_help_about"), async () => await ShowAboutAsync());
         menu.Open(btn);
@@ -1240,16 +1277,31 @@ public partial class MainWindow : Window
             PropsContent.Children.Add(author);
 
             AddLabel(PropsContent, Loc.T("props_deadline"));
-            var deadline = MakeInput(item.Deadline ?? "");
-            deadline.LostFocus += (_, _) => ApplyText(item, deadline.Text, v => item.Deadline = v, canvas);
+            var deadline = MakeInput(DeadlineFmt.ToDisplay(item.Deadline) ?? "");
+            deadline.LostFocus += (_, _) =>
+            {
+                var txt = deadline.Text?.Trim();
+                if (string.IsNullOrWhiteSpace(txt))
+                    ApplyText(item, null, v => item.Deadline = v, canvas);
+                else if (DeadlineFmt.TryParse(txt, out var d))
+                {
+                    var stored = DeadlineFmt.ToStorage(d);
+                    ApplyText(item, stored, v => item.Deadline = v, canvas);
+                    deadline.Text = DeadlineFmt.ToDisplay(d);
+                }
+                else
+                {
+                    // keep as-is display but do not break; try to store trimmed text
+                    ApplyText(item, txt, v => item.Deadline = v, canvas);
+                }
+            };
             PropsContent.Children.Add(deadline);
         }
 
         AddSection(PropsContent, Loc.T("props_labels"));
-        var labelsPanel = new StackPanel
+        var labelsPanel = new WrapPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 12,
         };
         foreach (var (id, mark) in Labels)
         {
@@ -1259,6 +1311,7 @@ public partial class MainWindow : Window
                 IsChecked = (item.Labels ?? new List<string>()).Contains(id),
                 Foreground = ResBrush("AppText", Colors.Gainsboro),
                 FontSize = GetUiFont("AppUiFontSizeS", 11),
+                Margin = new Thickness(0, 0, 12, 6),
             };
             check.IsCheckedChanged += (_, _) =>
             {
@@ -1510,10 +1563,21 @@ public partial class MainWindow : Window
         if (Vm is not { } vm) return;
 
         var dlg = new SettingsWindow(vm.Settings);
+        var canvas = FindCanvas();
+        void OnLinkColorPreview(object? sender, string color) => canvas?.SetLinkColorPreview(color);
+        dlg.LinkColorChanged += OnLinkColorPreview;
+
         var ok = await dlg.ShowDialog<bool?>(this);
-        if (ok != true) return;
+        dlg.LinkColorChanged -= OnLinkColorPreview;
+
+        if (ok != true)
+        {
+            canvas?.SetLinkColorPreview(null);
+            return;
+        }
 
         vm.ApplySettings(dlg.ResultSettings);
+        canvas?.SetLinkColorPreview(null);
         CheckLore.App.Views.CardControl.GlowEnabled = dlg.ResultSettings.CardGlow;
         CheckLore.App.Views.CardControl.GlowGradientEnabled = dlg.ResultSettings.CardGlowGradient;
         FindCanvas()?.ApplyBoardBackground(dlg.ResultSettings.BoardBackground);
@@ -1528,6 +1592,7 @@ public partial class MainWindow : Window
 
     private void ApplyLocalization()
     {
+        UpdateWelcomeLangHighlight();
         // Локализация видимых подписей (расширяется инкрементально)
         try
         {
@@ -1552,15 +1617,16 @@ public partial class MainWindow : Window
         await dlg.ShowDialog(this);
     }
 
-    private async Task ShowTutorialAsync()
-    {
-        await new InfoDialog(Loc.T("menu_help_tutorial"), Loc.T("tutorial_body")).ShowDialog(this);
-    }
-
     private async Task ShowAboutAsync()
     {
         var dlg = new InfoDialog(Loc.T("about_title"), Loc.T("about_body"));
         await dlg.ShowDialog(this);
+    }
+
+    private async Task ShowBugReportAsync()
+    {
+        var dlg = new BugReportWindow();
+        await dlg.ShowDialog<bool>(this);
     }
 
     // ---------- экспорт / импорт ----------
@@ -1622,6 +1688,7 @@ public partial class MainWindow : Window
         {
             vm.CreateAndOpenBoard(dlg.BoardName, dlg.TemplateKey);
             UpdatePropsPanel();
+            MaybeShowFirstRunTip(afterBoardCreate: true);
         }
     }
 
@@ -1644,6 +1711,7 @@ public partial class MainWindow : Window
         vm.SettingsService.Save(vm.Settings);
         Loc.SetLanguage("ru");
         ApplyLocalization();
+        UpdateWelcomeLangHighlight();
     }
 
     private void OnEnglishClick(object? sender, RoutedEventArgs e)
@@ -1654,6 +1722,15 @@ public partial class MainWindow : Window
         vm.SettingsService.Save(vm.Settings);
         Loc.SetLanguage("en");
         ApplyLocalization();
+        UpdateWelcomeLangHighlight();
+    }
+
+    private void UpdateWelcomeLangHighlight()
+    {
+        var ru = this.FindControl<Button>("WelcomeLangRuBtn");
+        var en = this.FindControl<Button>("WelcomeLangEnBtn");
+        if (ru != null) ru.Classes.Set("active", string.Equals(Loc.CurrentLanguage, "ru", StringComparison.OrdinalIgnoreCase));
+        if (en != null) en.Classes.Set("active", string.Equals(Loc.CurrentLanguage, "en", StringComparison.OrdinalIgnoreCase));
     }
 
     // ---------- чек-лист в панели свойств (доска) ----------
@@ -2019,4 +2096,5 @@ public partial class MainWindow : Window
         }
         return list;
     }
+
 }

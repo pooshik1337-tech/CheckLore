@@ -25,7 +25,6 @@
         <ComboBoxItem Content="{loc:Tr tt_plain}" Tag="plain"/>
         <ComboBoxItem Content="{loc:Tr tt_markdown}" Tag="markdown"/>
         <ComboBoxItem Content="{loc:Tr tt_outline}" Tag="outline"/>
-        <ComboBoxItem Content="{loc:Tr tt_checklist}" Tag="checklist"/>
       </ComboBox>
 
       <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8"

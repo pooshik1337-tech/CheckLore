@@ -60,6 +60,9 @@
 
   <Application.Styles>
     <FluentTheme />
+    <!-- Тема ColorPicker/ColorView лежит в отдельной сборке пакета.
+         Без этого include контрол остаётся без шаблона и выглядит пустым. -->
+    <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml"/>
     <StyleInclude Source="avares://CheckLore.App/Styles/AppStyles.axaml"/>
   </Application.Styles>
 </Application>

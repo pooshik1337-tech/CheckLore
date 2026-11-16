@@ -34,13 +34,90 @@
           <ComboBox Name="SoundSelect" Width="150" Height="28" MinHeight="28" FontSize="13"
                     VerticalAlignment="Center" PlaceholderText="{loc:Tr tome_sound_placeholder}"
                     ToolTip.Tip="{loc:Tr tome_sound_select_tip}"/>
-          <Slider Name="SoundVolume" Width="72" Height="28" Minimum="0" Maximum="100" Value="15"
-                  VerticalAlignment="Center" ToolTip.Tip="{loc:Tr tome_volume_tip}"/>
+          <Slider Name="SoundVolume" Width="72" Height="28" MinHeight="28" Minimum="0" Maximum="100" Value="15"
+                  VerticalAlignment="Center" Margin="8,0,8,0"
+                  ToolTip.Tip="{loc:Tr tome_volume_tip}" IsVisible="False">
+            <!-- Свой компактный шаблон: Fluent-шаблон резервирует 15px сверху/снизу
+                 под тики и при малой высоте уводит трек от центра. Здесь дорожка
+                 жёстко центрируется по вертикали. -->
+            <Slider.Template>
+              <ControlTemplate>
+                <Grid Height="12" VerticalAlignment="Center" Background="Transparent">
+                  <!-- Базовая дорожка: видна всегда, даже если тема кнопок Track
+                       перекроет их собственные шаблоны. -->
+                  <Border Height="3" CornerRadius="2" VerticalAlignment="Center" Margin="5,0"
+                          Background="{DynamicResource AppBorderSoft}"/>
+                  <Track Name="PART_Track"
+                         Minimum="{TemplateBinding Minimum}"
+                         Maximum="{TemplateBinding Maximum}"
+                         Value="{TemplateBinding Value, Mode=TwoWay}"
+                         IsDirectionReversed="{TemplateBinding IsDirectionReversed}"
+                         Orientation="Horizontal">
+                    <Track.DecreaseButton>
+                      <RepeatButton Name="PART_DecreaseButton" Focusable="False" MinWidth="0" MinHeight="0" Padding="0">
+                        <RepeatButton.Theme>
+                          <ControlTheme TargetType="RepeatButton">
+                            <Setter Property="Template">
+                              <ControlTemplate>
+                                <Grid Background="Transparent">
+                                  <Border Height="3" CornerRadius="2" VerticalAlignment="Center"
+                                          Background="{DynamicResource AppAccent}"/>
+                                </Grid>
+                              </ControlTemplate>
+                            </Setter>
+                          </ControlTheme>
+                        </RepeatButton.Theme>
+                      </RepeatButton>
+                    </Track.DecreaseButton>
+                    <Track.IncreaseButton>
+                      <RepeatButton Name="PART_IncreaseButton" Focusable="False" MinWidth="0" MinHeight="0" Padding="0">
+                        <RepeatButton.Theme>
+                          <ControlTheme TargetType="RepeatButton">
+                            <Setter Property="Template">
+                              <ControlTemplate>
+                                <Grid Background="Transparent">
+                                  <Border Height="3" CornerRadius="2" VerticalAlignment="Center"
+                                          Background="{DynamicResource AppBorderSoft}"/>
+                                </Grid>
+                              </ControlTemplate>
+                            </Setter>
+                          </ControlTheme>
+                        </RepeatButton.Theme>
+                      </RepeatButton>
+                    </Track.IncreaseButton>
+                    <Track.Thumb>
+                      <Thumb Width="10" Height="10" MinWidth="0" MinHeight="0"
+                             VerticalAlignment="Center" CornerRadius="5"
+                             Background="{DynamicResource AppText}"
+                             BorderBrush="{DynamicResource AppBorderSoft}"
+                             BorderThickness="1">
+                        <Thumb.Template>
+                          <ControlTemplate>
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"/>
+                          </ControlTemplate>
+                        </Thumb.Template>
+                      </Thumb>
+                    </Track.Thumb>
+                  </Track>
+                </Grid>
+              </ControlTemplate>
+            </Slider.Template>
+          </Slider>
           <Border Classes="editor-sep" Margin="2,0"/>
           <ComboBox Name="EditorFontFamilyBox" Width="150" Height="28" MinHeight="28" FontSize="13"
                     VerticalAlignment="Center" ToolTip.Tip="{loc:Tr tome_font_tip}"/>
           <ComboBox Name="EditorFontSizeBox" Width="72" Height="28" MinHeight="28" FontSize="13"
                     VerticalAlignment="Center" ToolTip.Tip="{loc:Tr tome_font_size_tip}"/>
+          <Border Classes="editor-sep" Margin="2,0"/>
+          <Button Name="PomodoroBtn" Classes="editor-btn" Height="28" MinWidth="32" Padding="0"
+                  VerticalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="{loc:Tr pomodoro}" Click="OnPomodoroClick">
+            <TextBlock Name="PomodoroBtnText" Text="⏱" FontSize="16"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Button>
         </StackPanel>
         <ComboBox Grid.Column="3" Name="ModeBox" Classes="field-input"
                   Width="170" Height="28" MinHeight="28" Margin="8,0"
@@ -255,16 +332,23 @@
     <!-- СТАТУС -->
     <Border Grid.Row="2" Background="{DynamicResource AppPanel}"
             BorderBrush="{DynamicResource AppBorder}" BorderThickness="0,1,0,0" Padding="12,0">
-      <Grid ColumnDefinitions="*,Auto">
+      <Grid ColumnDefinitions="*,Auto,Auto">
         <TextBlock Grid.Column="0" Name="StatsText" Text="" FontSize="13"
                    Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
-        <TextBlock Grid.Column="1" Text="{loc:Tr tome_ctrl_s_hint}" FontSize="13"
-                   Foreground="{DynamicResource AppTextFaint}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="10,0">
+          <TextBlock Name="WordGoalText" Text="" FontSize="13" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center"/>
+          <TextBlock Text="{loc:Tr word_goal_label}" FontSize="12" Foreground="{DynamicResource AppTextFaint}" VerticalAlignment="Center"/>
+          <TextBox Name="WordGoalBox" Width="64" Height="22" MinHeight="22" FontSize="12" Padding="4,0"
+                   VerticalAlignment="Center" Text="1000"/>
+        </StackPanel>
+        <TextBlock Grid.Column="2" Text="{loc:Tr tome_ctrl_s_hint}" FontSize="13"
+                   Foreground="{DynamicResource AppTextFaint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
       </Grid>
     </Border>
 
     <!-- Оверлей для перетаскивания задач по всему окну -->
     <Canvas Name="DragOverlay" Grid.RowSpan="3" IsHitTestVisible="False" ZIndex="999"/>
+    <WindowNotificationManager Name="TomeNotifications" Grid.RowSpan="3" Position="BottomRight" MaxItems="2" ZIndex="1200"/>
 
   </Grid>
 </Window>

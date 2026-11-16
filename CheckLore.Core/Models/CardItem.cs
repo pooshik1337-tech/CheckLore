@@ -38,6 +38,8 @@ public sealed class CardItem
     [JsonPropertyName("locked")] public bool? Locked { get; set; }
     [JsonPropertyName("pendingPlacement")] public bool? PendingPlacement { get; set; }
     [JsonPropertyName("folderId")] public string? FolderId { get; set; }
+    [JsonPropertyName("frameWidthManual")] public bool? FrameWidthManual { get; set; }
+    [JsonPropertyName("folderLayout")] public string? FolderLayout { get; set; }
     [JsonPropertyName("createdAt")] public long? CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")] public long? UpdatedAt { get; set; }
 

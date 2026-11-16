@@ -14,12 +14,13 @@ public partial class FrameControl : UserControl
 {
     private Control? _frameRoot;
     private Border? _frameBody;
-    private Border? _selectionOverlay;
+    private Avalonia.Controls.Shapes.Path? _selectionHighlight;
     private Border? _resizeHandle;
     private Button? _collapseButton;
     private Avalonia.Controls.Shapes.Path? _dropHighlight;
     private Border? _frameHeader;
     private bool _dropTarget;
+    private bool _selected;
     private string? _dropGeomKey;
 
     private bool _resizing;
@@ -35,17 +36,24 @@ public partial class FrameControl : UserControl
 
         _frameRoot = this.FindControl<Control>("FrameRoot");
         _frameBody = this.FindControl<Border>("FrameBody");
-        _selectionOverlay = this.FindControl<Border>("SelectionOverlay");
+        _selectionHighlight = this.FindControl<Avalonia.Controls.Shapes.Path>("SelectionHighlight");
         _resizeHandle = this.FindControl<Border>("FrameResize");
         _collapseButton = this.FindControl<Button>("CollapseButton");
         _frameHeader = this.FindControl<Border>("FrameHeader");
         _dropHighlight = this.FindControl<Avalonia.Controls.Shapes.Path>("DropHighlight");
 
         SizeChanged += (_, _) => UpdateDropHighlightGeometry();
-        if (_frameHeader != null) _frameHeader.SizeChanged += (_, _) => UpdateDropHighlightGeometry();
+        if (_frameHeader != null)
+        {
+            _frameHeader.SizeChanged += (_, _) =>
+            {
+                EnsureAutoWidth();
+                UpdateDropHighlightGeometry();
+            };
+        }
 
         DataContextChanged += (_, _) => ApplyState();
-        DoubleTapped += OnControlDoubleTapped;
+        AddHandler(DoubleTappedEvent, OnControlDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
 
         if (_resizeHandle != null)
         {
@@ -63,6 +71,7 @@ public partial class FrameControl : UserControl
         if (_resizeHandle != null) _resizeHandle.IsVisible = !vm.IsCollapsed;
         var empty = this.FindControl<TextBlock>("EmptyHint");
         if (empty != null) empty.IsVisible = !vm.IsCollapsed && vm.FolderPreviewLines.Count == 0;
+        EnsureAutoWidth();
         UpdateDropHighlightGeometry();
 
         var header = this.FindControl<Border>("FrameHeader");
@@ -81,9 +90,42 @@ public partial class FrameControl : UserControl
         }
     }
 
+    private void EnsureAutoWidth()
+    {
+        if (DataContext is not CardItemVm vm) return;
+        if (_frameHeader == null) return;
+
+        _frameHeader.Measure(new Size(double.PositiveInfinity, 26));
+        var titleRequired = Math.Ceiling(_frameHeader.DesiredSize.Width) + 12; // запас справа от язычка
+        titleRequired = Math.Max(180, titleRequired);
+
+        if (vm.Model.FrameWidthManual == true)
+        {
+            // пользователь задал ширину вручную: сохраняем, но расширяем если название не влезает
+            if (vm.Model.W < titleRequired)
+            {
+                vm.Model.W = titleRequired;
+                vm.Refresh();
+            }
+            return;
+        }
+
+        // авто-режим: ширина по названию
+        if (Math.Abs(vm.Model.W - titleRequired) > 0.5)
+        {
+            vm.Model.W = titleRequired;
+            vm.Refresh();
+        }
+    }
+
     public void SetSelected(bool selected)
     {
-        if (_selectionOverlay != null) _selectionOverlay.IsVisible = selected;
+        _selected = selected;
+        if (_selectionHighlight != null)
+        {
+            UpdateDropHighlightGeometry();
+            _selectionHighlight.IsVisible = selected;
+        }
     }
 
     public void SetDropTarget(bool on)
@@ -106,10 +148,12 @@ public partial class FrameControl : UserControl
             var h = Math.Max(26, vm.FrameHeight);
             var tabW = _frameHeader?.Bounds.Width ?? 0;
             if (tabW <= 1) tabW = Math.Min(200, Math.Max(120, w * 0.5));
-            tabW = Math.Clamp(tabW, 120, Math.Max(120, w - 12));
+            tabW = Math.Max(120, tabW);
             var tabH = 26.0;
             var rBody = 8.0;
             var rTab = 8.0;
+            // небольшой inset чтобы обводка совпадала с визуальной границей
+            var inset = 0.75;
 
             var key = $"{vm.IsCollapsed}:{w:F1}:{h:F1}:{tabW:F1}";
             if (key == _dropGeomKey) return;
@@ -118,22 +162,45 @@ public partial class FrameControl : UserControl
             Geometry geom;
             if (vm.IsCollapsed || h <= tabH + 1)
             {
-                var th = Math.Max(26, h);
-                var tw = Math.Max(rTab * 2 + 1, tabW);
+                var th = Math.Max(26, h) - inset;
+                var tw = Math.Max(rTab * 2 + 1, tabW) - inset;
+                var o = inset;
+                var rr = Math.Max(1, rTab - inset);
                 geom = Geometry.Parse(string.Format(CultureInfo.InvariantCulture,
-                    "M 0,{0} Q 0,0 {0},0 L {1},0 Q {2},0 {2},{0} L {2},{3} Q {2},{4} {1},{4} L {0},{4} Q 0,{4} 0,{3} Z",
-                    rTab, tw - rTab, tw, th - rTab, th));
+                    "M {0},{1} Q {0},{2} {3},{2} L {4},{2} Q {5},{2} {5},{1} L {5},{6} Q {5},{7} {4},{7} L {3},{7} Q {0},{7} {0},{6} Z",
+                    o, rr + o, o, rr + o, tw - rr, tw, th - rr, th));
             }
             else
             {
-                var tw = Math.Max(rTab * 2 + 1, Math.Min(tabW, w - rBody - 1));
+                var tw = Math.Max(rTab * 2 + 1, tabW);
                 var bh = Math.Max(tabH + rBody + 1, h);
                 var bw = Math.Max(tw + rBody + 1, w);
+
+                // контур с учётом inset для выравнивания stroke по границе
+                var o = inset;
+                var bw2 = bw - o; var bh2 = bh - o; var tw2 = tw - o;
+                var tabH2 = tabH - o;
+                var rT = Math.Max(1, rTab - inset);
+                var rB = Math.Max(1, rBody - inset);
+
                 geom = Geometry.Parse(string.Format(CultureInfo.InvariantCulture,
-                    "M 0,{0} L 0,{1} Q 0,0 {1},0 L {2},0 Q {3},0 {3},{1} L {3},{0} L {4},{0} Q {5},{0} {5},{6} L {5},{7} Q {5},{8} {4},{8} L {9},{8} Q 0,{8} 0,{7} Z",
-                    tabH, rTab, tw - rTab, tw, bw - rBody, bw, tabH + rBody, bh - rBody, bh, rBody));
+                    "M {0},{1} L {0},{2} Q {0},{3} {2},{3} L {4},{3} Q {5},{3} {5},{2} L {5},{1} L {6},{1} Q {7},{1} {7},{8} L {7},{9} Q {7},{10} {6},{10} L {11},{10} Q {0},{10} {0},{9} Z",
+                    o,              // 0 x left
+                    tabH2,          // 1 y tab bottom
+                    rT,             // 2 corner radius offset
+                    o,              // 3 y top
+                    tw2 - rT,       // 4 tab top-right before curve
+                    tw2,            // 5 tab right x
+                    bw2 - rB,       // 6 body top-right before curve
+                    bw2,            // 7 body right x
+                    tabH2 + rB,     // 8 body right under tab
+                    bh2 - rB,       // 9 body bottom-right before curve
+                    bh2,            // 10 body bottom y
+                    rB + o          // 11 body bottom-left after curve
+                ));
             }
             _dropHighlight.Data = geom;
+            if (_selectionHighlight != null) _selectionHighlight.Data = geom;
         }
         catch { }
     }
@@ -199,9 +266,14 @@ public partial class FrameControl : UserControl
         var pos = e.GetPosition(canvas);
         var zoom = Math.Max(0.01, canvas.ZoomLevel);
 
-        vm.Model.W = Math.Max(180, _startW + (pos.X - _resizeStart.X) / zoom);
+        _frameHeader?.Measure(new Size(double.PositiveInfinity, 26));
+        var titleMin = Math.Max(180, Math.Ceiling((_frameHeader?.DesiredSize.Width ?? 120)) + 12);
+
+        vm.Model.W = Math.Max(titleMin, _startW + (pos.X - _resizeStart.X) / zoom);
         vm.Model.H = Math.Max(28, _startH + (pos.Y - _resizeStart.Y) / zoom);
+        vm.Model.FrameWidthManual = true;
         vm.Refresh();
+        UpdateDropHighlightGeometry();
         canvas.OnItemGeometryChanged();
         e.Handled = true;
     }
@@ -212,6 +284,17 @@ public partial class FrameControl : UserControl
         _resizing = false;
         e.Pointer.Capture(null);
         e.Handled = true;
+
+        if (DataContext is CardItemVm vm)
+        {
+            _frameHeader?.Measure(new Size(double.PositiveInfinity, 26));
+            var titleRequired = Math.Max(180, Math.Ceiling((_frameHeader?.DesiredSize.Width ?? 120)) + 12);
+            if (Math.Abs(vm.Model.W - titleRequired) <= 2)
+                vm.Model.FrameWidthManual = false; // вернулись к авто-подгонке
+            EnsureAutoWidth();
+            vm.Refresh();
+            FindCanvas()?.OnItemGeometryChanged();
+        }
 
         FindCanvas()?.MarkChanged();
     }

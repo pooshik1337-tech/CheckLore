@@ -27,6 +27,16 @@ public partial class FolderWindow : Window
     private bool _extractMode;
     private DragGhostWindow? _ghostWin;
 
+    private enum FolderLayoutMode { LargeIcons, MediumIcons, SmallIcons, List }
+
+    private FolderLayoutMode CurrentLayoutMode => (_folder.FolderLayout ?? "medium").Trim().ToLowerInvariant() switch
+    {
+        "large" => FolderLayoutMode.LargeIcons,
+        "small" => FolderLayoutMode.SmallIcons,
+        "list" => FolderLayoutMode.List,
+        _ => FolderLayoutMode.MediumIcons
+    };
+
     public FolderWindow() { InitializeComponent(); _folder = new CardItem(); _canvas = null!; }
 
     public FolderWindow(CardItem folder, Board? board, BoardCanvas canvas)
@@ -50,13 +60,42 @@ public partial class FolderWindow : Window
         Render();
     }
 
+    private Panel? ActiveHost => CurrentLayoutMode == FolderLayoutMode.List
+        ? this.FindControl<StackPanel>("ItemsList")
+        : this.FindControl<WrapPanel>("ItemsHost");
+
+    private void ApplyLayoutChrome()
+    {
+        var list = this.FindControl<StackPanel>("ItemsList");
+        var grid = this.FindControl<WrapPanel>("ItemsHost");
+        if (list == null || grid == null) return;
+        var isList = CurrentLayoutMode == FolderLayoutMode.List;
+        list.IsVisible = isList;
+        grid.IsVisible = !isList;
+    }
+
     private void Render()
     {
-        if (ItemsHost == null || _board == null) return;
-        ItemsHost.Children.Clear();
+        var host = ActiveHost;
+        if (host == null || _board == null) return;
+        ApplyLayoutChrome();
+        host = ActiveHost;
+        if (host == null) return;
+        host.Children.Clear();
+
         var items = _board.Items.Where(i => i.FolderId == _folder.Id).ToList();
         CountText.Text = Loc.F("folder_items_count", items.Count);
         EmptyText.IsVisible = items.Count == 0;
+
+        var mode = CurrentLayoutMode;
+        var isList = mode == FolderLayoutMode.List;
+        var (w, h, icon, titleSize, metaSize, pad, margin, showMeta) = mode switch
+        {
+            FolderLayoutMode.LargeIcons => (220.0, 110.0, 36.0, Math.Max(GetUiFont("AppUiFontSizeL", 15), 16), Math.Max(GetUiFont("AppUiFontSizeS", 12), 12), new Thickness(12, 10), new Thickness(6), true),
+            FolderLayoutMode.SmallIcons => (110.0, 72.0, 22.0, Math.Max(GetUiFont("AppUiFontSizeM", 13), 13), Math.Max(GetUiFont("AppUiFontSizeXS", 11), 11), new Thickness(8, 6), new Thickness(4), false),
+            FolderLayoutMode.List => (double.NaN, 56.0, 20.0, Math.Max(GetUiFont("AppUiFontSize", 14), 14), Math.Max(GetUiFont("AppUiFontSizeS", 12), 12), new Thickness(10, 8), new Thickness(2, 3), true),
+            _ => (160.0, 84.0, 28.0, Math.Max(GetUiFont("AppUiFontSize", 14), 14), Math.Max(GetUiFont("AppUiFontSizeS", 12), 12), new Thickness(10, 8), new Thickness(5), true),
+        };
 
         foreach (var item in items)
         {
@@ -72,56 +111,62 @@ public partial class FolderWindow : Window
                 StrokeLineCap = PenLineCap.Round,
                 StrokeJoin = PenLineJoin.Round,
                 Fill = Brushes.Transparent,
-                Width = 22,
-                Height = 22,
+                Width = icon,
+                Height = icon,
                 Stretch = Stretch.Uniform,
             };
             var iconBox = new Viewbox
             {
-                Width = 22,
-                Height = 22,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 3, 0, 0),
+                Width = icon,
+                Height = icon,
+                VerticalAlignment = isList ? VerticalAlignment.Center : VerticalAlignment.Top,
+                Margin = isList ? new Thickness(0) : new Thickness(0, 2, 0, 0),
                 Child = iconPath,
             };
 
-            var textCol = new StackPanel
+            var titleBlock = new TextBlock
             {
-                Spacing = 3,
-                IsHitTestVisible = false,
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = title,
-                        FontWeight = FontWeight.SemiBold,
-                        FontSize = Math.Max(GetUiFont("AppUiFontSizeXL", 16), 18),
-                        Foreground = GetBrush("AppText", "#ffffff"),
-                        TextTrimming = TextTrimming.CharacterEllipsis,
-                        Width = 180,
-                    },
-                    new TextBlock
-                    {
-                        Text = meta,
-                        FontSize = Math.Max(GetUiFont("AppUiFontSize", 14), 14),
-                        Foreground = GetBrush("AppTextDim", "#999999"),
-                        TextTrimming = TextTrimming.CharacterEllipsis,
-                        Width = 180,
-                        IsVisible = !string.IsNullOrWhiteSpace(meta),
-                    },
-                }
+                Text = title,
+                FontWeight = FontWeight.SemiBold,
+                FontSize = titleSize,
+                Foreground = GetBrush("AppText", "#ffffff"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                TextWrapping = TextWrapping.NoWrap,
             };
 
-            var rowContent = new Grid
+            Control content;
+            if (isList)
             {
-                ColumnDefinitions = ColumnDefinitions.Parse("Auto,Auto"),
-                ColumnSpacing = 12,
-                IsHitTestVisible = false,
-            };
-            Grid.SetColumn(iconBox, 0);
-            Grid.SetColumn(textCol, 1);
-            rowContent.Children.Add(iconBox);
-            rowContent.Children.Add(textCol);
+                var metaBlock = new TextBlock
+                {
+                    Text = meta,
+                    FontSize = metaSize,
+                    Foreground = GetBrush("AppTextDim", "#999999"),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    IsVisible = showMeta && !string.IsNullOrWhiteSpace(meta),
+                };
+                var textCol = new StackPanel { Spacing = 2, IsHitTestVisible = false, Children = { titleBlock, metaBlock } };
+                var g = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("Auto,*"), ColumnSpacing = 10, IsHitTestVisible = false };
+                Grid.SetColumn(iconBox, 0); Grid.SetColumn(textCol, 1);
+                g.Children.Add(iconBox); g.Children.Add(textCol);
+                content = g;
+            }
+            else
+            {
+                var metaBlock = new TextBlock
+                {
+                    Text = meta,
+                    FontSize = metaSize,
+                    Foreground = GetBrush("AppTextDim", "#999999"),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    IsVisible = showMeta && !string.IsNullOrWhiteSpace(meta),
+                };
+                var textCol = new StackPanel { Spacing = 2, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Stretch, Children = { titleBlock, metaBlock } };
+                var g = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("Auto,*"), ColumnSpacing = 8, IsHitTestVisible = false };
+                Grid.SetColumn(iconBox, 0); Grid.SetColumn(textCol, 1);
+                g.Children.Add(iconBox); g.Children.Add(textCol);
+                content = g;
+            }
 
             var row = new Border
             {
@@ -130,11 +175,15 @@ public partial class FolderWindow : Window
                 BorderBrush = GetBrush("AppBorderSoft", "#3a3a3a"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(12, 10),
+                Padding = pad,
+                Margin = margin,
                 Cursor = new Cursor(StandardCursorType.SizeAll),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Child = rowContent,
+                HorizontalAlignment = isList ? HorizontalAlignment.Stretch : HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = content,
             };
+            if (!double.IsNaN(w)) row.Width = w;
+            row.Height = h;
 
             row.PointerPressed += (_, e) => OnItemPressed(row, it.Id, title, e);
             row.PointerMoved += (_, e) => OnItemMoved(row, e);
@@ -146,7 +195,7 @@ public partial class FolderWindow : Window
                 _ = OpenItemAsync(it.Id);
             };
 
-            ItemsHost.Children.Add(row);
+            host.Children.Add(row);
         }
     }
 
@@ -156,7 +205,7 @@ public partial class FolderWindow : Window
         if (!string.IsNullOrWhiteSpace(item.Type))
             parts.Add(GetTypeLabel(item));
         if (!string.IsNullOrWhiteSpace(item.Status)) parts.Add(Loc.StatusTitle(item.Status!));
-        if (!string.IsNullOrWhiteSpace(item.Deadline)) parts.Add(item.Deadline!);
+        if (DeadlineFmt.TryParse(item.Deadline, out var dld)) parts.Add(DeadlineFmt.ToDisplay(dld)); else if (!string.IsNullOrWhiteSpace(item.Deadline)) parts.Add(item.Deadline!);
         var c = (item.Content ?? "").Trim();
         if (c.Length > 0) parts.Add(c.Length > 50 ? c[..50] + "…" : c);
         return string.Join(" · ", parts);
@@ -223,10 +272,11 @@ public partial class FolderWindow : Window
 
     private bool IsInsideList(Point posInWindow)
     {
-        if (ItemsHost == null) return false;
-        var p = this.TranslatePoint(posInWindow, ItemsHost);
+        var host = ActiveHost;
+        if (host == null) return false;
+        var p = this.TranslatePoint(posInWindow, host);
         if (!p.HasValue) return false;
-        var b = ItemsHost.Bounds;
+        var b = host.Bounds;
         return p.Value.X >= -4 && p.Value.Y >= -4 && p.Value.X <= b.Width + 4 && p.Value.Y <= b.Height + 8;
     }
 
@@ -264,11 +314,12 @@ public partial class FolderWindow : Window
 
     private int GetReorderIndex(Point posInWindow)
     {
-        if (ItemsHost == null || _dragRow == null) return -1;
-        var rows = ItemsHost.Children.OfType<Border>().Where(b => b.Tag is string).ToList();
+        var host = ActiveHost;
+        if (host == null || _dragRow == null) return -1;
+        var rows = host.Children.OfType<Border>().Where(b => b.Tag is string).ToList();
         var from = rows.IndexOf(_dragRow);
         if (from < 0) return -1;
-        var p = this.TranslatePoint(posInWindow, ItemsHost);
+        var p = this.TranslatePoint(posInWindow, host);
         if (!p.HasValue) return from;
         var y = p.Value.Y;
         var to = 0;
@@ -347,21 +398,43 @@ public partial class FolderWindow : Window
 
     private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
     {
-        // ПКМ в окне папки — меню создания карточки внутри папки
+        // ПКМ в окне папки — меню создания/вида
         if (_canvas == null) return;
-        // если клик по элементу списка - тоже показываем меню создания (и/или действий)? требование: "по нажатию пкм в превью папки и в самом окне открывалось окно для создания нужной карточки"
         e.Handled = true;
-        ShowCreateMenu(this);
+        ShowWindowContextMenu(this);
     }
 
-    private void ShowCreateMenu(Control placement)
+    private void SetLayoutMode(string mode)
+    {
+        _folder.FolderLayout = mode;
+        Render();
+        _canvas.RefreshFolderPreviews();
+        _canvas.MarkChanged();
+    }
+
+    private void ShowWindowContextMenu(Control placement)
     {
         var menu = new ContextMenu();
+
+        var view = new MenuItem { Header = Loc.T("folder_view_mode") };
+        void AddView(string label, string mode)
+        {
+            var mi = new MenuItem { Header = label };
+            mi.Click += (_, _) => SetLayoutMode(mode);
+            view.Items.Add(mi);
+        }
+        AddView(Loc.T("folder_view_large"), "large");
+        AddView(Loc.T("folder_view_medium"), "medium");
+        AddView(Loc.T("folder_view_small"), "small");
+        AddView(Loc.T("folder_view_list"), "list");
+        menu.Items.Add(view);
+
+        var create = new MenuItem { Header = Loc.T("m_add_card") };
         void Add(string label, string type)
         {
             var mi = new MenuItem { Header = label };
             mi.Click += (_, _) => { _canvas.CreateCardInFolder(_folder.Id, type); Render(); };
-            menu.Items.Add(mi);
+            create.Items.Add(mi);
         }
         Add(Loc.T("ctx_new_note"), "note");
         Add(Loc.T("ctx_new_para"), "paragraph");
@@ -369,6 +442,8 @@ public partial class FolderWindow : Window
         Add(Loc.T("tool_checklist"), "checklist");
         Add(Loc.T("ctx_new_link"), "link");
         Add(Loc.T("ctx_new_image"), "image");
+        menu.Items.Add(create);
+
         menu.Open(placement);
     }
 

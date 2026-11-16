@@ -71,6 +71,8 @@ public partial class BoardCanvas : UserControl
     private readonly HashSet<string> _selected = new();
     private readonly List<CardItem> _clipboard = new();
     private string? _linkAnchorId;
+    private string? _linkColorPreview;
+    private int _topZIndex;
 
     private readonly List<string> _undoHistory = new();
     private readonly List<string> _redoHistory = new();
@@ -141,6 +143,10 @@ public partial class BoardCanvas : UserControl
         KeyDown += OnKeyDown;
 
         _canvasRoot.ContextRequested += OnContextRequested;
+        // Фолбэк: на большом/трансформированном холсте ContextRequested
+        // может приходить не от CanvasRoot (или не приходить вовсе в удалённых
+        // областях). Обработка на уровне BoardCanvas даёт стабильный ПКМ везде.
+        AddHandler(ContextRequestedEvent, OnContextRequested, RoutingStrategies.Bubble, handledEventsToo: false);
 
         ThemeService.ThemeChanged += OnThemeChanged;
         DetachedFromVisualTree += (_, _) => ThemeService.ThemeChanged -= OnThemeChanged;
@@ -381,10 +387,22 @@ public partial class BoardCanvas : UserControl
         if (_board == null) return;
         var item = _board.Items.FirstOrDefault(i => i.Id == id && i.PendingPlacement == true);
         if (item == null) return;
+
         item.PendingPlacement = null;
         item.X = boardPoint.X - item.W / 2;
         item.Y = boardPoint.Y - item.H / 2;
         item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        // Прямой перенос из «неразмещённых» в папку: если отпустили над папкой —
+        // кладём внутрь сразу, без промежуточного появления карточки на доске.
+        var folder = FindFolderAt(boardPoint, item.Id);
+        if (folder != null)
+        {
+            StoreItemInFolder(item, folder.Id);
+            PendingItemsChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         AddCard(item);
         _selected.Clear();
         _selected.Add(item.Id);
@@ -1412,8 +1430,34 @@ public partial class BoardCanvas : UserControl
         };
     }
 
+    /// <summary>
+    /// Поднимает папку наверх по Z-порядку. Раньше здесь элемент удаляли и
+    /// добавляли заново прямо внутри PointerPressed — из-за этого событие
+    /// не доходило до RouteFinished, и Avalonia не успевала распознать
+    /// Tapped/DoubleTapped. Двойной клик по папке переставал работать.
+    /// </summary>
+    private void BringFrameToFront(Control control)
+    {
+        control.ZIndex = ++_topZIndex;
+    }
+
     private void AttachFrameDrag(Control control, CardItemVm frameVm)
     {
+        control.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (!e.GetCurrentPoint(control).Properties.IsLeftButtonPressed) return;
+            var src = e.Source as Control;
+            if (src?.FindAncestorOfType<Button>() != null) return;
+            if (src?.Name == "FrameResize") return;
+
+            BringFrameToFront(control);
+
+            _selected.Clear();
+            _selected.Add(frameVm.Id);
+            UpdateSelectionVisual();
+            NotifySelectionChanged();
+        }, RoutingStrategies.Tunnel);
+
         var header = control.FindControl<Border>("FrameHeader");
         if (header == null) return;
 
@@ -1423,12 +1467,7 @@ public partial class BoardCanvas : UserControl
             var src = e.Source as Control;
             if (src?.FindAncestorOfType<Button>() != null) return;
 
-            // поднять область поверх других, чтобы вложенные/перекрытые области можно было захватить
-            if (control.Parent is Canvas p && p.Children.Contains(control))
-            {
-                p.Children.Remove(control);
-                p.Children.Add(control);
-            }
+            BringFrameToFront(control);
 
             _selected.Clear();
             _selected.Add(frameVm.Id);
@@ -1438,14 +1477,9 @@ public partial class BoardCanvas : UserControl
             var startScreen = e.GetPosition(this);
             var startX = frameVm.Model.X;
             var startY = frameVm.Model.Y;
-
-            // Захватываем карточки, чьим владельцем (наименьшая содержащая область) является эта область.
-            // Так вложенные области/карточки не "теряются" и не "воруются" при перетаскивании.
-            // Папка: переносим только саму папку (содержимое хранится внутри по FolderId)
             var inside = new List<(CardItem Item, double StartX, double StartY)>();
-
             var moved = false;
-            e.Pointer.Capture(header);
+            var captured = false;
 
             EventHandler<PointerEventArgs>? onMove = null;
             EventHandler<PointerReleasedEventArgs>? onUp = null;
@@ -1455,7 +1489,7 @@ public partial class BoardCanvas : UserControl
                 if (onMove != null) header.RemoveHandler(PointerMovedEvent, onMove);
                 if (onUp != null) header.RemoveHandler(PointerReleasedEvent, onUp);
                 if (onLost != null) header.RemoveHandler(PointerCaptureLostEvent, onLost);
-                try { e.Pointer.Capture(null); } catch { }
+                if (captured) { try { e.Pointer.Capture(null); } catch { } }
                 if (moved) UpdateCollapsedFrameVisibility();
                 if (commit && moved) MarkChanged();
             }
@@ -1470,8 +1504,12 @@ public partial class BoardCanvas : UserControl
                 var cur = ev.GetPosition(this);
                 var dx = (cur.X - startScreen.X) / _zoom;
                 var dy = (cur.Y - startScreen.Y) / _zoom;
-                if (Math.Abs(dx) > 3 || Math.Abs(dy) > 3) moved = true;
-                if (!moved) return;
+                if (!moved)
+                {
+                    if (Math.Abs(dx) < 3 && Math.Abs(dy) < 3) return;
+                    moved = true;
+                    try { e.Pointer.Capture(header); captured = true; } catch { }
+                }
 
                 frameVm.Model.X = startX + dx;
                 frameVm.Model.Y = startY + dy;
@@ -1497,14 +1535,14 @@ public partial class BoardCanvas : UserControl
             onUp = (_, ev) =>
             {
                 cleanup(true);
-                ev.Handled = true;
+                if (moved) ev.Handled = true;
             };
             onLost = (_, _) => cleanup(moved);
 
             header.AddHandler(PointerMovedEvent, onMove, RoutingStrategies.Tunnel);
             header.AddHandler(PointerReleasedEvent, onUp, RoutingStrategies.Tunnel);
             header.AddHandler(PointerCaptureLostEvent, onLost, RoutingStrategies.Tunnel);
-            e.Handled = true;
+            // не захватываем сразу и не помечаем handled — чтобы двойной клик по папке сработал
         };
     }
 
@@ -1544,8 +1582,36 @@ public partial class BoardCanvas : UserControl
     private void UpdateLinks()
     {
         if (_board == null) return;
-        var color = GetAccentHex();
+        var color = _linkColorPreview ?? GetConfiguredLinkColorHex();
         _linksLayer.Update(_board.Items.ToList(), _board.Links.ToList(), color);
+    }
+
+    /// <summary>
+    /// Живой предпросмотр цвета связей из окна настроек. null — вернуться
+    /// к сохранённому значению из AppSettings.LinkColor.
+    /// </summary>
+    public void SetLinkColorPreview(string? color)
+    {
+        _linkColorPreview = string.IsNullOrWhiteSpace(color) ? null : color;
+        UpdateLinks();
+    }
+
+    private string GetConfiguredLinkColorHex()
+    {
+        var configured = _appVm?.Settings?.LinkColor;
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            try
+            {
+                _ = Color.Parse(configured);
+                return configured;
+            }
+            catch
+            {
+                // Некорректное значение в настройках — используем акцент темы.
+            }
+        }
+        return GetAccentHex();
     }
 
     private void HandleCtrlLinkClick(CardItemVm cardVm)
@@ -1827,10 +1893,31 @@ public partial class BoardCanvas : UserControl
 
     private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
     {
+        if (e.Handled) return;
         if (_board == null) return;
-        if (_lastContextBoardPoint == null) return;
+
+        // Не показывать меню холста при ПКМ по карточке/папке — у них своё меню.
+        var src = e.Source as Control;
+        if (src?.FindAncestorOfType<CardControl>() != null ||
+            src?.FindAncestorOfType<FrameControl>() != null)
+            return;
+
+        Point boardPoint;
+        if (e.TryGetPosition(this, out var pos))
+        {
+            boardPoint = ScreenToBoard(pos);
+        }
+        else if (_lastContextBoardPoint != null)
+        {
+            boardPoint = _lastContextBoardPoint.Value;
+        }
+        else
+        {
+            return;
+        }
+
         e.Handled = true;
-        ShowCanvasContextMenu(_lastContextBoardPoint.Value);
+        ShowCanvasContextMenu(boardPoint);
     }
 
     private void ShowCanvasContextMenu(Point boardPoint)
@@ -1890,6 +1977,26 @@ public partial class BoardCanvas : UserControl
             AddCreate(Loc.T("ctx_new_link"), "link");
             AddCreate(Loc.T("ctx_new_image"), "image");
             menu.Items.Add(create);
+
+            var view = new MenuItem { Header = Loc.T("folder_view_mode") };
+            void AddView(string label, string mode)
+            {
+                var mi = new MenuItem { Header = label };
+                mi.Click += (_, _) =>
+                {
+                    vm.Model.FolderLayout = mode;
+                    MarkChanged();
+                    if (_openFolderWindows.TryGetValue(vm.Id, out var fw)) fw.RefreshContents();
+                    RefreshFolderPreviews();
+                };
+                view.Items.Add(mi);
+            }
+            AddView(Loc.T("folder_view_large"), "large");
+            AddView(Loc.T("folder_view_medium"), "medium");
+            AddView(Loc.T("folder_view_small"), "small");
+            AddView(Loc.T("folder_view_list"), "list");
+            menu.Items.Add(view);
+
             AddMenu(menu, vm.IsCollapsed ? Loc.T("frame_expand") : Loc.T("frame_collapse"), () =>
             {
                 vm.Model.Collapsed = !vm.IsCollapsed;
@@ -2986,7 +3093,7 @@ public partial class BoardCanvas : UserControl
             else
             {
                 if (string.IsNullOrWhiteSpace(item.Deadline)) return false;
-                if (!DateTime.TryParse(item.Deadline, out var dl)) return false;
+                if (!DeadlineFmt.TryParse(item.Deadline, out var dl)) return false;
                 var today = DateTime.Today;
                 if (_filters.Deadline == "overdue")
                 {

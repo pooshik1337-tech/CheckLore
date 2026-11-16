@@ -236,7 +236,7 @@
     </Border>
 
     <!-- ================= РАБОЧЕЕ ПОЛЕ ================= -->
-    <Grid Grid.Row="2" ColumnDefinitions="44,*,260">
+    <Grid Grid.Row="2" ColumnDefinitions="44,*,300">
 
       <!-- Левая панель инструментов -->
       <Border Grid.Column="0" Classes="tools-panel">
@@ -421,100 +421,148 @@
         </Grid>
       </Border>
 
-      <!-- Экран приветствия — Вариант 1: Aurora / Focus -->
+      <!-- Экран приветствия -->
       <Grid Grid.ColumnSpan="3" IsVisible="{Binding IsWelcomeVisible}" ZIndex="100" ClipToBounds="True">
         <Border Background="{DynamicResource AppBg}"/>
 
-        <!-- Aurora blobs -->
-        <Grid IsHitTestVisible="False">
-          <Ellipse Width="620" Height="620" HorizontalAlignment="Left" VerticalAlignment="Top"
-                   Margin="-180,-220,0,0" Opacity="0.22" Fill="{DynamicResource AppAccent}">
-            <Ellipse.Effect><BlurEffect Radius="90"/></Ellipse.Effect>
+        <!-- Анимированные блики (на весь экран) -->
+        <Canvas IsHitTestVisible="False" ClipToBounds="False"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+          <!-- 1: акцент -->
+          <Ellipse Width="420" Height="420" Fill="{DynamicResource AppAccent}" Opacity="0.28"
+                   Canvas.Left="{Binding WelcomeBlob1X}" Canvas.Top="{Binding WelcomeBlob1Y}">
+            <Ellipse.Effect><BlurEffect Radius="120"/></Ellipse.Effect>
+            <Ellipse.Transitions>
+              <Transitions>
+                <DoubleTransition Property="Canvas.Left" Duration="0:0:0.95" Easing="CubicEaseOut"/>
+                <DoubleTransition Property="Canvas.Top" Duration="0:0:0.95" Easing="CubicEaseOut"/>
+              </Transitions>
+            </Ellipse.Transitions>
+            <Ellipse.Styles>
+              <Style Selector="Ellipse">
+                <Style.Animations>
+                  <Animation Duration="0:0:6" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.18"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.42"/></KeyFrame>
+                  </Animation>
+                </Style.Animations>
+              </Style>
+            </Ellipse.Styles>
           </Ellipse>
-          <Ellipse Width="520" Height="520" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                   Margin="0,0,-160,-180" Opacity="0.14" Fill="{DynamicResource AppAccent}">
-            <Ellipse.Effect><BlurEffect Radius="100"/></Ellipse.Effect>
-          </Ellipse>
-          <Ellipse Width="380" Height="380" HorizontalAlignment="Right" VerticalAlignment="Top"
-                   Margin="0,-120,-80,0" Opacity="0.10">
-            <Ellipse.Fill>
-              <SolidColorBrush Color="#FF8AD0FF"/>
-            </Ellipse.Fill>
-            <Ellipse.Effect><BlurEffect Radius="80"/></Ellipse.Effect>
-          </Ellipse>
-        </Grid>
 
-        <!-- Мягкая виньетка/фокус -->
-        <Border IsHitTestVisible="False">
-          <Border.Background>
-            <RadialGradientBrush Center="50%,48%" GradientOrigin="50%,45%" RadiusX="0.85" RadiusY="0.85">
-              <GradientStop Color="#10FFFFFF" Offset="0"/>
-              <GradientStop Color="#00000000" Offset="0.5"/>
-              <GradientStop Color="#30000000" Offset="1"/>
-            </RadialGradientBrush>
-          </Border.Background>
+          <!-- 2: вторичный акцент темы -->
+          <Ellipse Width="360" Height="360" Fill="{DynamicResource AppAccentDim}" Opacity="0.26"
+                   Canvas.Left="{Binding WelcomeBlob2X}" Canvas.Top="{Binding WelcomeBlob2Y}">
+            <Ellipse.Effect><BlurEffect Radius="120"/></Ellipse.Effect>
+            <Ellipse.Transitions>
+              <Transitions>
+                <DoubleTransition Property="Canvas.Left" Duration="0:0:1.05" Easing="CubicEaseOut"/>
+                <DoubleTransition Property="Canvas.Top" Duration="0:0:1.05" Easing="CubicEaseOut"/>
+              </Transitions>
+            </Ellipse.Transitions>
+            <Ellipse.Styles>
+              <Style Selector="Ellipse">
+                <Style.Animations>
+                  <Animation Duration="0:0:7" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.16"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.38"/></KeyFrame>
+                  </Animation>
+                </Style.Animations>
+              </Style>
+            </Ellipse.Styles>
+          </Ellipse>
+
+          <!-- 3: светлый/нейтральный -->
+          <Ellipse Width="320" Height="320" Fill="{DynamicResource AppText}" Opacity="0.10"
+                   Canvas.Left="{Binding WelcomeBlob3X}" Canvas.Top="{Binding WelcomeBlob3Y}">
+            <Ellipse.Effect><BlurEffect Radius="120"/></Ellipse.Effect>
+            <Ellipse.Transitions>
+              <Transitions>
+                <DoubleTransition Property="Canvas.Left" Duration="0:0:0.9" Easing="CubicEaseOut"/>
+                <DoubleTransition Property="Canvas.Top" Duration="0:0:0.9" Easing="CubicEaseOut"/>
+              </Transitions>
+            </Ellipse.Transitions>
+            <Ellipse.Styles>
+              <Style Selector="Ellipse">
+                <Style.Animations>
+                  <Animation Duration="0:0:5.5" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.06"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.14"/></KeyFrame>
+                  </Animation>
+                </Style.Animations>
+              </Style>
+            </Ellipse.Styles>
+          </Ellipse>
+        </Canvas>
+
+        <!-- Кнопка смены темы -->
+        <Button Width="40" Height="40" CornerRadius="10"
+                HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="0,16,24,0" Click="OnWelcomeThemeClick"
+                ToolTip.Tip="{loc:Tr tb_theme_tip}"
+                Background="#15FFFFFF" BorderBrush="#30FFFFFF" BorderThickness="1"
+                Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+          <Viewbox Width="18" Height="18">
+            <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconTheme}"/>
+          </Viewbox>
+        </Button>
+
+        <!-- Карточка -->
+        <Border Width="320" Padding="32" CornerRadius="18"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="#18FFFFFF" BorderBrush="#30FFFFFF" BorderThickness="1"
+                BoxShadow="0 18 44 0 #48000000">
+          <StackPanel Spacing="14" HorizontalAlignment="Stretch">
+
+            <!-- Лого: иконка сверху, текст снизу -->
+            <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center" Margin="0,0,0,6">
+              <TextBlock Text="◇" FontSize="34" Foreground="{DynamicResource AppAccent}"
+                         HorizontalAlignment="Center" TextAlignment="Center"/>
+              <TextBlock Text="CheckLore" FontSize="24" FontWeight="Bold"
+                         Foreground="{DynamicResource AppText}"
+                         HorizontalAlignment="Center" TextAlignment="Center" Margin="0,8,0,0"/>
+              <TextBlock Text="{loc:Tr welcome_sub}" FontSize="13"
+                         Foreground="{DynamicResource AppTextDim}" Opacity="0.9"
+                         TextWrapping="Wrap" TextAlignment="Center"
+                         HorizontalAlignment="Center" Margin="0,6,0,0"/>
+            </StackPanel>
+
+            <!-- Кнопки -->
+            <StackPanel Spacing="10" HorizontalAlignment="Stretch">
+              <Button Name="WelcomeCreateBoardBtn" Classes="welcome-btn welcome-primary-cta" Content="{loc:Tr btn_create_board}"
+                      Click="OnCreateBoardClick" Height="42"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+              <Button Name="WelcomeBrowseBoardsBtn" Classes="welcome-btn GlassButton" Content="{loc:Tr btn_browse_boards}"
+                      Click="OnBrowseBoardsClick" Height="42"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+              <Button Name="WelcomeResumeLastBtn" Classes="welcome-btn TintButton" Content="{loc:Tr btn_resume_last}"
+                      Click="OnResumeLastClick" Height="42"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            </StackPanel>
+
+          </StackPanel>
         </Border>
 
-        <!-- Hero -->
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
-          <StackPanel.Styles>
-            <Style Selector="StackPanel">
-              <Style.Animations>
-                <Animation Duration="0:0:0.5" IterationCount="1" FillMode="Forward" Easing="CubicEaseOut">
-                  <KeyFrame Cue="0%">
-                    <Setter Property="Opacity" Value="0"/>
-                    <Setter Property="TranslateTransform.Y" Value="16"/>
-                  </KeyFrame>
-                  <KeyFrame Cue="100%">
-                    <Setter Property="Opacity" Value="1"/>
-                    <Setter Property="TranslateTransform.Y" Value="0"/>
-                  </KeyFrame>
-                </Animation>
-              </Style.Animations>
-            </Style>
-          </StackPanel.Styles>
-          <StackPanel.RenderTransform><TranslateTransform Y="0"/></StackPanel.RenderTransform>
-
-          <Grid HorizontalAlignment="Center" Margin="0,0,0,8">
-            <TextBlock Text="◇" FontSize="72" Foreground="{DynamicResource AppAccent}"
-                       Opacity="0.30" HorizontalAlignment="Center">
-              <TextBlock.Effect><BlurEffect Radius="22"/></TextBlock.Effect>
-            </TextBlock>
-            <TextBlock Text="◇" FontSize="64" Foreground="{DynamicResource AppAccent}"
-                       HorizontalAlignment="Center"/>
-          </Grid>
-
-          <TextBlock Text="CheckLore" FontSize="40" FontWeight="Bold"
-                     Foreground="{DynamicResource AppText}" HorizontalAlignment="Center"/>
-          <TextBlock Text="{loc:Tr welcome_sub}" FontSize="15"
-                     Foreground="{DynamicResource AppTextDim}" Opacity="0.9"
-                     HorizontalAlignment="Center" Margin="0,6,0,26"/>
-
-          <!-- Стеклянная карточка действий -->
-          <Border Classes="welcome-aurora-card" Width="360" HorizontalAlignment="Center">
-            <StackPanel Spacing="10">
-              <Button Classes="welcome-btn primary welcome-aurora-primary" Content="{loc:Tr btn_create_board}"
-                      Click="OnCreateBoardClick"/>
-              <Button Classes="welcome-btn ghost welcome-aurora-ghost" Content="{loc:Tr btn_browse_boards}"
-                      Click="OnBrowseBoardsClick"/>
-              <Button Classes="welcome-btn ghost welcome-aurora-ghost" Content="{loc:Tr btn_resume_last}"
-                      Click="OnResumeLastClick"/>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-
-        <!-- Язык — компактная капсула в правом нижнем углу -->
-        <Border Classes="welcome-lang-pill" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,20">
-          <StackPanel Orientation="Horizontal" Spacing="2">
-            <Button Classes="welcome-lang-link" Content="RU" Click="OnRussianClick"/>
-            <TextBlock Text="·" Foreground="{DynamicResource AppTextDim}" VerticalAlignment="Center" Opacity="0.5" Margin="2,0"/>
-            <Button Classes="welcome-lang-link" Content="EN" Click="OnEnglishClick"/>
+        <!-- Язык -->
+        <Border Classes="welcome-lang-pill" Height="40" CornerRadius="10"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="24"
+                Background="#15FFFFFF" BorderBrush="#30FFFFFF" BorderThickness="1"
+                Padding="10,0">
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Button Name="WelcomeLangRuBtn" Classes="welcome-lang-link" Content="RU" Click="OnRussianClick"
+                    MinHeight="0" VerticalAlignment="Center"/>
+            <TextBlock Text="·" Foreground="{DynamicResource AppTextDim}"
+                       VerticalAlignment="Center" Opacity="0.5"/>
+            <Button Name="WelcomeLangEnBtn" Classes="welcome-lang-link" Content="EN" Click="OnEnglishClick"
+                    MinHeight="0" VerticalAlignment="Center"/>
           </StackPanel>
         </Border>
       </Grid>
 
       <!-- Оверлей для перетаскивания задач чек-листа по всему окну -->
       <Canvas Name="DragOverlay" Grid.ColumnSpan="3" IsHitTestVisible="False" ZIndex="999"/>
+
+
 
       <!-- Неразмещённые карточки (созданы из календаря/канбана) -->
       <Grid Name="InboxButtonHost" Grid.ColumnSpan="3" IsVisible="False" ZIndex="910"
@@ -550,6 +598,8 @@
         </Grid>
       </Border>
 
+      <WindowNotificationManager Name="TipNotifications" Grid.ColumnSpan="3" Grid.RowSpan="3"
+                                Position="BottomRight" MaxItems="2" ZIndex="3000"/>
     </Grid>
   </Grid>
 </Window>

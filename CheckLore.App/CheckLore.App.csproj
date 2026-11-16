@@ -5,6 +5,14 @@
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>CheckLore</Product>
+    <AssemblyTitle>CheckLore</AssemblyTitle>
+    <Company>CheckLore</Company>
+    <Description>CheckLore — доски, заметки, тома, календарь и канбан</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +30,9 @@
     <PackageReference Include="Markdig" Version="0.37.0" />
     <PackageReference Include="MessageBox.Avalonia" Version="12.1.0" />
     <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.17" />
     <PackageReference Include="Xaml.Behaviors.Avalonia" Version="12.1.5" />
   </ItemGroup>
@@ -34,7 +45,7 @@
     <AvaloniaResource Include="Assets/**/*.axaml" />
     <AvaloniaResource Include="Assets/icon.ico" />
     <AvaloniaResource Include="Assets/Patterns/*.svg" />
-    <None Include="Assets\Sounds\**\*.*" CopyToOutputDirectory="PreserveNewest" LinkBase="Assets\Sounds" />
+    <None Include="Assets\Sounds\**\*.*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" LinkBase="Assets\Sounds" />
   </ItemGroup>
 </Project>
 

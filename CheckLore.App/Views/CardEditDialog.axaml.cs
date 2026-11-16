@@ -75,7 +75,7 @@ public partial class CardEditDialog : Window
         imagePathBox.Text = item.Src ?? "";
 
         // Дедлайн: флажок + календарь
-        if (!string.IsNullOrWhiteSpace(item.Deadline) && DateTime.TryParse(item.Deadline, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dl))
+        if (DeadlineFmt.TryParse(item.Deadline, out var dl))
         {
             deadlineCheck.IsChecked = true;
             deadlinePicker.IsEnabled = true;
@@ -181,7 +181,7 @@ public partial class CardEditDialog : Window
         if (deadlineCheck.IsVisible || authorBox.IsVisible) // meta panel
         {
             if (deadlineCheck.IsChecked == true && deadlinePicker.SelectedDate is { } d)
-                _item.Deadline = d.ToString("yyyy-MM-dd");
+                _item.Deadline = DeadlineFmt.ToStorage(d.Date);
             else
                 _item.Deadline = null;
         }
