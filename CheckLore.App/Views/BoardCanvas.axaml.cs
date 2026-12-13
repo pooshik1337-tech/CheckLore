@@ -154,6 +154,16 @@ public partial class BoardCanvas : UserControl
         PointerWheelChanged += OnPointerWheel;
         KeyDown += OnKeyDown;
 
+        DragDrop.SetAllowDrop(this, true);
+        if (_canvasRoot != null)
+        {
+            DragDrop.SetAllowDrop(_canvasRoot, true);
+            _canvasRoot.AddHandler(DragDrop.DragOverEvent, OnDragOverFiles, RoutingStrategies.Bubble, handledEventsToo: true);
+            _canvasRoot.AddHandler(DragDrop.DropEvent, OnDropFiles, RoutingStrategies.Bubble, handledEventsToo: true);
+        }
+        AddHandler(DragDrop.DragOverEvent, OnDragOverFiles, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(DragDrop.DropEvent, OnDropFiles, RoutingStrategies.Bubble, handledEventsToo: true);
+
         _canvasRoot.ContextRequested += OnContextRequested;
         // Фолбэк: на большом/трансформированном холсте ContextRequested
         // может приходить не от CanvasRoot (или не приходить вовсе в удалённых
