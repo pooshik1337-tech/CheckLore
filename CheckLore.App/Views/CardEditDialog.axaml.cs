@@ -209,7 +209,7 @@ public partial class CardEditDialog : Window
 
     private void SaveAndClose()
     {
-        var titleBox = this.FindControl<TextBox>("TitleBox")!;
+        var titleBox = this.FindControl<AutoCompleteBox>("TitleBox")!;
         var contentBox = this.FindControl<TextBox>("ContentBox")!;
         var urlBox = this.FindControl<TextBox>("UrlBox")!;
         var authorBox = this.FindControl<TextBox>("AuthorBox")!;
