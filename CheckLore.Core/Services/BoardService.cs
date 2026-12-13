@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.IO.Compression;
 using System.Text.Json;
 using CheckLore.Core.Models;
 
@@ -151,7 +152,47 @@ public sealed class BoardService
         if (board is null) return false;
         try
         {
-            AtomicFile.WriteAllText(destinationPath, JsonSerializer.Serialize(board, JsonOpts));
+            var ext = Path.GetExtension(destinationPath).ToLowerInvariant();
+            if (ext is ".json")
+            {
+                AtomicFile.WriteAllText(destinationPath, JsonSerializer.Serialize(board, JsonOpts));
+                return true;
+            }
+
+            // Bundle export: board.json + referenced images
+            if (File.Exists(destinationPath)) File.Delete(destinationPath);
+            using var zip = ZipFile.Open(destinationPath, ZipArchiveMode.Create);
+            var exportBoard = JsonSerializer.Deserialize<Board>(JsonSerializer.Serialize(board, JsonOpts), JsonOpts) ?? board;
+            exportBoard.Normalize();
+
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in exportBoard.Items)
+            {
+                var src = item.Src;
+                if (string.IsNullOrWhiteSpace(src)) continue;
+                var resolved = ResolveImagePath(src);
+                if (resolved == null || !File.Exists(resolved)) continue;
+
+                var name = Path.GetFileName(resolved);
+                if (string.IsNullOrWhiteSpace(name)) name = "image.png";
+                var baseName = Path.GetFileNameWithoutExtension(name);
+                var extn = Path.GetExtension(name);
+                var finalName = name;
+                var n = 1;
+                while (!usedNames.Add(finalName))
+                    finalName = $"{baseName}_{n++}{extn}";
+
+                zip.CreateEntryFromFile(resolved, "images/" + finalName, CompressionLevel.Optimal);
+                item.Src = "images/" + finalName;
+            }
+
+            var entry = zip.CreateEntry("board.json", CompressionLevel.Optimal);
+            using (var stream = entry.Open())
+            using (var writer = new StreamWriter(stream))
+            {
+                writer.Write(JsonSerializer.Serialize(exportBoard, JsonOpts));
+            }
+
             return true;
         }
         catch (Exception ex)
@@ -165,9 +206,69 @@ public sealed class BoardService
     {
         try
         {
-            var board = JsonSerializer.Deserialize<Board>(File.ReadAllText(sourcePath), JsonOpts);
-            if (board is null || board.Items is null) return null;
-            board.Normalize();
+            Board? board = null;
+            var ext = Path.GetExtension(sourcePath).ToLowerInvariant();
+
+            if (ext is ".zip" or ".checklore")
+            {
+                using var zip = ZipFile.OpenRead(sourcePath);
+                var boardEntry = zip.GetEntry("board.json") ?? zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
+                if (boardEntry == null) return null;
+                using (var s = boardEntry.Open())
+                using (var r = new StreamReader(s))
+                {
+                    board = JsonSerializer.Deserialize<Board>(r.ReadToEnd(), JsonOpts);
+                }
+                if (board is null || board.Items is null) return null;
+                board.Normalize();
+
+                Directory.CreateDirectory(_ws.ImagesDir);
+                foreach (var item in board.Items)
+                {
+                    var src = item.Src;
+                    if (string.IsNullOrWhiteSpace(src)) continue;
+                    var normalized = src.Replace('\\', '/').TrimStart('/');
+                    var imgEntry = zip.GetEntry(normalized)
+                                   ?? zip.Entries.FirstOrDefault(e => string.Equals(e.FullName.Replace('\\', '/'), normalized, StringComparison.OrdinalIgnoreCase))
+                                   ?? zip.Entries.FirstOrDefault(e => string.Equals(Path.GetFileName(e.FullName), Path.GetFileName(normalized), StringComparison.OrdinalIgnoreCase));
+                    if (imgEntry == null) continue;
+
+                    var name = $"img-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds():x}-{Guid.NewGuid().ToString("N")[..6]}{Path.GetExtension(imgEntry.Name)}";
+                    var dest = Path.Combine(_ws.ImagesDir, name);
+                    using (var es = imgEntry.Open())
+                    using (var fs = File.Create(dest))
+                    {
+                        es.CopyTo(fs);
+                    }
+                    item.Src = dest;
+                }
+            }
+            else
+            {
+                board = JsonSerializer.Deserialize<Board>(File.ReadAllText(sourcePath), JsonOpts);
+                if (board is null || board.Items is null) return null;
+                board.Normalize();
+
+                // If JSON was exported with sibling images/ folder, import them.
+                var baseDir = Path.GetDirectoryName(sourcePath);
+                if (!string.IsNullOrWhiteSpace(baseDir))
+                {
+                    Directory.CreateDirectory(_ws.ImagesDir);
+                    foreach (var item in board.Items)
+                    {
+                        var src = item.Src;
+                        if (string.IsNullOrWhiteSpace(src)) continue;
+                        var resolved = ResolveImagePath(src);
+                        if (resolved != null && File.Exists(resolved)) continue;
+                        var candidate = Path.Combine(baseDir, src.Replace('/', Path.DirectorySeparatorChar));
+                        if (!File.Exists(candidate)) continue;
+                        var name = $"img-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds():x}-{Guid.NewGuid().ToString("N")[..6]}{Path.GetExtension(candidate)}";
+                        var dest = Path.Combine(_ws.ImagesDir, name);
+                        File.Copy(candidate, dest, false);
+                        item.Src = dest;
+                    }
+                }
+            }
 
             if (!string.IsNullOrWhiteSpace(nameOverride))
                 board.Name = nameOverride.Trim();
@@ -181,5 +282,16 @@ public sealed class BoardService
             Debug.WriteLine($"[BoardService.Import] {sourcePath}: {ex}");
             return null;
         }
+    }
+
+    private string? ResolveImagePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        if (File.Exists(path)) return path;
+        var candidate = Path.Combine(_ws.WorkspacePath, path);
+        if (File.Exists(candidate)) return candidate;
+        var imagesCandidate = Path.Combine(_ws.ImagesDir, Path.GetFileName(path));
+        if (File.Exists(imagesCandidate)) return imagesCandidate;
+        return null;
     }
 }

@@ -1702,10 +1702,11 @@ public partial class MainWindow : Window
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = Loc.T("export_board_title"),
-            SuggestedFileName = (vm.CurrentBoard?.Name ?? "board") + ".json",
-            DefaultExtension = "json",
+            SuggestedFileName = (vm.CurrentBoard?.Name ?? "board") + ".checklore.zip",
+            DefaultExtension = "zip",
             FileTypeChoices = new[]
             {
+                new FilePickerFileType("CheckLore board (.zip)") { Patterns = new[] { "*.checklore.zip", "*.zip" } },
                 new FilePickerFileType(Loc.T("filetype_board")) { Patterns = new[] { "*.json" } },
             },
         });
@@ -1727,7 +1728,7 @@ public partial class MainWindow : Window
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType(Loc.T("filetype_board")) { Patterns = new[] { "*.json" } },
+                new FilePickerFileType("CheckLore board") { Patterns = new[] { "*.checklore.zip", "*.zip", "*.json" } },
             },
         });
 
