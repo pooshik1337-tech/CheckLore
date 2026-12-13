@@ -67,11 +67,18 @@
           <Border Classes="tb-divider"/>
 
           <Button Name="SearchButton" Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_search_tip}"
-                  Click="OnSearchClick">
+                  Click="OnSearchClick"
+                  ContextRequested="OnSearchButtonContextRequested">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">
               <Path Classes="tb-icon" Width="24" Height="24" Data="{StaticResource IconSearch}"/>
             </Viewbox>
           </Button>
+          <CheckBox Name="SearchByTagCheck"
+                    Content="{loc:Tr search_by_tag}"
+                    VerticalAlignment="Center"
+                    Margin="4,0,2,0"
+                    FontSize="11"
+                    Foreground="{DynamicResource AppTextDim}"/>
           <Button Classes="tb-btn" ToolTip.Tip="{loc:Tr tb_search_global_tip}"
                   Click="OnGlobalSearchClick">
             <Viewbox Width="16" Height="16" VerticalAlignment="Center">

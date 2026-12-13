@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace CheckLore.App.Services;
@@ -293,7 +293,7 @@ public static class Loc
         ["frame_rename"] = "Переименовать",
         ["frame_delete"] = "Удалить папку",
         ["frame_delete_confirm_title"] = "Удалить папку?",
-        ["frame_delete_confirm_msg"] = "Карточки из папки будут вынуты на доску, а папка удалена.",
+        ["frame_delete_confirm_msg"] = "Карточки будут вынуты и сохранены, а папка удалена. Удалить папку?",
         ["frame_collapse_tip"] = "Свернуть / развернуть",
         ["frame_delete_tip"] = "Удалить папку",
         ["frame_default"] = "Папка",
@@ -313,16 +313,26 @@ public static class Loc
 
         // ---------- карточки ----------
         ["card_edit_title"] = "Редактировать карточку",
+        ["card_edit_title"] = "Редактирование карточки",
         ["card_name"] = "Название",
+        ["card_name_placeholder"] = "Введите название...",
         ["card_tag"] = "Тег",
-        ["card_tag_placeholder"] = "введите тег заметки",
-        ["card_content"] = "Содержание",
+        ["card_tag_placeholder"] = "Введите тег...",
+        ["card_tag_add"] = "Добавить тег",
+        ["card_content"] = "Содержимое",
+        ["card_content_placeholder"] = "Введите текст...",
         ["card_url"] = "Ссылка",
         ["card_status"] = "Статус",
         ["card_author"] = "Автор",
+        ["card_author_placeholder"] = "Имя автора...",
         ["card_deadline"] = "Дедлайн",
         ["card_image_path"] = "Путь изображения",
         ["card_browse"] = "Обзор...",
+        ["card_color"] = "Цвет",
+        ["card_color_none"] = "Без цвета",
+        ["card_tags_empty"] = "Тегов пока нет",
+        ["ctx_card_color"] = "Цвет карточки",
+        ["search_by_tag"] = "Поиск по тегу",
         ["card_tome_hint"] = "Содержание тома редактируется в редакторе тома. Дважды щёлкните по карточке, чтобы открыть его.",
         ["note_title"] = "Заметка",
         ["card_double_click"] = "Двойной клик — открыть редактор",
@@ -573,6 +583,11 @@ public static class Loc
         ["board_bg_topography"] = "Топография",
         ["set_cards_section"] = "КАРТОЧКИ",
         ["set_card_opacity"] = "Прозрачность по умолчанию",
+        ["set_card_color_opacity"] = "Прозрачность цвета карточки",
+        ["set_card_color_opacity_desc"] = "Прозрачность фонового цвета карточки (по умолчанию 50%).",
+        ["set_default_card_status"] = "Статус новых карточек по умолчанию",
+        ["set_default_card_status_desc"] = "Статус, который автоматически ставится новым заметкам.",
+        ["status_none"] = "Без статуса",
         ["set_card_opacity_desc"] = "Прозрачность новых карточек",
         ["set_link_color"] = "Цвет связей",
         ["set_link_color_desc"] = "Цвет линий между карточками (aRGB)",
@@ -977,7 +992,7 @@ public static class Loc
         ["frame_rename"] = "Rename",
         ["frame_delete"] = "Delete folder",
         ["frame_delete_confirm_title"] = "Delete folder?",
-        ["frame_delete_confirm_msg"] = "Cards inside the folder will be moved back to the board, and the folder will be deleted.",
+        ["frame_delete_confirm_msg"] = "Cards will be taken out and saved, and the folder will be deleted. Delete folder?",
         ["frame_collapse_tip"] = "Collapse / expand",
         ["frame_delete_tip"] = "Delete folder",
         ["frame_default"] = "Folder",
@@ -997,15 +1012,24 @@ public static class Loc
 
         ["card_edit_title"] = "Edit card",
         ["card_name"] = "Title",
+        ["card_name_placeholder"] = "Enter a title...",
         ["card_tag"] = "Tag",
-        ["card_tag_placeholder"] = "enter a note tag",
+        ["card_tag_placeholder"] = "Enter a tag...",
+        ["card_tag_add"] = "Add tag",
         ["card_content"] = "Content",
+        ["card_content_placeholder"] = "Enter text...",
         ["card_url"] = "Link",
         ["card_status"] = "Status",
         ["card_author"] = "Author",
+        ["card_author_placeholder"] = "Author name...",
         ["card_deadline"] = "Deadline",
         ["card_image_path"] = "Image path",
         ["card_browse"] = "Browse...",
+        ["card_color"] = "Color",
+        ["card_color_none"] = "No color",
+        ["card_tags_empty"] = "No tags yet",
+        ["ctx_card_color"] = "Card color",
+        ["search_by_tag"] = "Search by tag",
         ["card_tome_hint"] = "Tome content is edited in the tome editor. Double-click the card to open it.",
         ["note_title"] = "Note",
         ["card_double_click"] = "Double-click to open editor",
@@ -1248,6 +1272,11 @@ public static class Loc
         ["board_bg_topography"] = "Topography",
         ["set_cards_section"] = "CARDS",
         ["set_card_opacity"] = "Default opacity",
+        ["set_card_color_opacity"] = "Card color opacity",
+        ["set_card_color_opacity_desc"] = "Opacity of card background color (default 50%).",
+        ["set_default_card_status"] = "Default status for new cards",
+        ["set_default_card_status_desc"] = "Status automatically assigned to new note cards.",
+        ["status_none"] = "No status",
         ["set_card_opacity_desc"] = "Opacity of new cards",
         ["set_link_color"] = "Link color",
         ["set_link_color_desc"] = "Color of lines between cards (aRGB)",
@@ -1384,9 +1413,11 @@ public static class Loc
 
     public static string StatusTitle(string? id) => (id ?? "").Trim().ToLowerInvariant() switch
     {
-        "todo" => T("status_todo"),
-        "in_progress" => T("status_in_progress"),
-        "done" => T("status_done"),
+        CheckLore.Core.Constants.StatusConstants.Todo => T("status_todo"),
+        CheckLore.Core.Constants.StatusConstants.InProgress => T("status_in_progress"),
+        "inprogress" => T("status_in_progress"),
+        CheckLore.Core.Constants.StatusConstants.Review => T("status_review"),
+        CheckLore.Core.Constants.StatusConstants.Done => T("status_done"),
         "cancelled" => T("status_cancelled"),
         "" => T("status_none"),
         _ => id ?? "",
@@ -1419,3 +1450,5 @@ public static class Loc
         try { LanguageChanged?.Invoke(); } catch { }
     }
 }
+
+

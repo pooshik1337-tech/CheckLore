@@ -22,7 +22,7 @@ public sealed class LinksLayer : Control
         _animTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
         _animTimer.Tick += (_, _) =>
         {
-            _dashOffset = (_dashOffset + 1) % 12;
+            _dashOffset = (_dashOffset - 1 + 12) % 12;
             InvalidateVisual();
         };
         DetachedFromVisualTree += (_, _) => _animTimer.Stop();

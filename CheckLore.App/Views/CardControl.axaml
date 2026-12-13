@@ -282,13 +282,25 @@
           <Border Grid.Row="0" Classes="card-head-wrap" IsVisible="{Binding HasTitle}">
             <TextBlock Classes="card-head" Text="{Binding Title}"/>
           </Border>
-          <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}">
-            <TextBlock Text="{Binding Tag}"/>
+          <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}" HorizontalAlignment="Center">
+            <TextBlock Text="{Binding Tag}" TextAlignment="Center"/>
           </Border>
           <TextBlock Grid.Row="2" Classes="card-body" Text="{Binding Content}"
                      MaxLines="7" IsVisible="{Binding HasContent}"/>
-          <TextBlock Grid.Row="3" Classes="card-meta" Text="{Binding MetaText}"
-                     IsVisible="{Binding HasMeta}"/>
+          <StackPanel Grid.Row="3" Spacing="4" Margin="0,6,0,0" IsVisible="{Binding HasCardFooter}">
+            <Border Height="1" Background="{DynamicResource AppBorderSoft}" Opacity="0.8"
+                    IsVisible="{Binding ShowStatusBadge}"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0" Classes="card-meta" Text="{Binding MetaText}"
+                         IsVisible="{Binding HasMeta}" Margin="0" VerticalAlignment="Bottom"/>
+              <Border Grid.Column="1" IsVisible="{Binding ShowStatusBadge}"
+                      Background="{Binding StatusBrush}" CornerRadius="2" Padding="6,2" Margin="8,0,0,0"
+                      VerticalAlignment="Bottom" HorizontalAlignment="Right" IsHitTestVisible="False">
+                <TextBlock Text="{Binding StatusLabel}" FontSize="{DynamicResource AppUiFontSizeS}" FontWeight="Bold"
+                           LetterSpacing="0.5" Foreground="White"/>
+              </Border>
+            </Grid>
+          </StackPanel>
         </Grid>
 
         <!-- АБЗАЦ -->
@@ -296,8 +308,8 @@
           <Border Grid.Row="0" Classes="card-head-wrap" IsVisible="{Binding HasTitle}">
             <TextBlock Classes="card-head card-head-para" Text="{Binding Title}"/>
           </Border>
-          <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}">
-            <TextBlock Text="{Binding Tag}"/>
+          <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}" HorizontalAlignment="Center">
+            <TextBlock Text="{Binding Tag}" TextAlignment="Center"/>
           </Border>
           <TextBlock Grid.Row="2" Classes="card-body" Text="{Binding Content}"
                      MaxLines="5" IsVisible="{Binding HasContent}"/>
@@ -314,8 +326,8 @@
               <TextBlock Text="{Binding TomeTypeLabel}" FontSize="{DynamicResource AppUiFontSizeS}" FontWeight="SemiBold"
                          Foreground="{DynamicResource AppAccent}"/>
             </Border>
-            <Border Classes="card-tag" IsVisible="{Binding HasTag}" Margin="0" VerticalAlignment="Center">
-              <TextBlock Text="{Binding Tag}"/>
+            <Border Classes="card-tag" IsVisible="{Binding HasTag}" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center">
+              <TextBlock Text="{Binding Tag}" TextAlignment="Center"/>
             </Border>
           </StackPanel>
           <Grid Grid.Row="3">
@@ -345,8 +357,8 @@
           <Border Grid.Row="0" Classes="card-head-wrap" IsVisible="{Binding HasTitle}">
             <TextBlock Classes="card-head" Text="{Binding Title}"/>
           </Border>
-          <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}">
-            <TextBlock Text="{Binding Tag}"/>
+          <Border Grid.Row="1" Classes="card-tag" IsVisible="{Binding HasTag}" HorizontalAlignment="Center">
+            <TextBlock Text="{Binding Tag}" TextAlignment="Center"/>
           </Border>
           <TextBlock Grid.Row="2" Classes="card-body" Text="{Binding Url}"
                      Foreground="{DynamicResource AppAccent}"
@@ -369,9 +381,9 @@
           </StackPanel>
 
           <Border Classes="card-tag" IsVisible="{Binding HasTag}"
-                  HorizontalAlignment="Left" VerticalAlignment="Top"
-                  Margin="0">
-            <TextBlock Text="{Binding Tag}"/>
+                  HorizontalAlignment="Center" VerticalAlignment="Top"
+                  Margin="0,4,0,0">
+            <TextBlock Text="{Binding Tag}" TextAlignment="Center"/>
           </Border>
 
           <TextBlock Text="{Binding Title}" IsVisible="{Binding HasTitle}"
@@ -383,12 +395,7 @@
 
       </Grid>
 
-      <!-- ============ СТАТУС ============ -->
-      <Border Classes="item-status" IsVisible="{Binding ShowStatusBadge}"
-              Background="{Binding StatusBrush}">
-        <TextBlock Text="{Binding StatusLabel}" FontSize="{DynamicResource AppUiFontSizeS}" FontWeight="Bold"
-                   LetterSpacing="0.5" Foreground="White"/>
-      </Border>
+      <!-- ============ СТАТУС (перенесён в заголовок заметки, overlay больше не нужен) ============ -->
 
       <!-- ============ МЕТКИ ============ -->
       <StackPanel Orientation="Horizontal" Spacing="3"
@@ -449,3 +456,5 @@
     </Border>
   </Grid>
 </UserControl>
+
+

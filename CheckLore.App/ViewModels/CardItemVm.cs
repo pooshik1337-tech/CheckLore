@@ -187,6 +187,8 @@ public partial class CardItemVm : ObservableObject
     public bool IsHiddenByCollapsedFrame { get => _hiddenByFrame; set { if (_hiddenByFrame != value) { _hiddenByFrame = value; OnPropertyChanged(nameof(IsVisibleOnBoard)); } } }
     public bool IsVisibleOnBoard => Model.Hidden != true && !_hiddenByFrame && string.IsNullOrWhiteSpace(Model.FolderId);
     public bool ShowStatusBadge => IsNote && HasStatus;
+    public bool HasTitleOrStatus => HasTitle || ShowStatusBadge;
+    public bool HasCardFooter => HasMeta || ShowStatusBadge;
 
     public IReadOnlyList<FolderPreviewEntry> FolderPreviewLines { get; private set; } = Array.Empty<FolderPreviewEntry>();
     public int FolderItemCount { get; private set; }
@@ -294,10 +296,30 @@ public partial class CardItemVm : ObservableObject
     // ---------- С†РІРµС‚ / РїСЂРѕР·СЂР°С‡РЅРѕСЃС‚СЊ ----------
 
     public string? SimpleColorHex => Model.SimpleColorHex;
-    public bool HasCustomBackground => !string.IsNullOrWhiteSpace(SimpleColorHex);
-    public IBrush? CustomBackground => HasCustomBackground
-        ? new SolidColorBrush(CssColor.Parse(SimpleColorHex, Colors.Transparent))
-        : null;
+
+    public string? EffectiveBackgroundHex { get; private set; }
+    public double EffectiveBackgroundOpacity { get; private set; } = 0.5;
+
+    public void ApplyEffectiveColor(string? hex, double opacity01)
+    {
+        EffectiveBackgroundHex = hex;
+        EffectiveBackgroundOpacity = Math.Clamp(opacity01, 0.0, 1.0);
+        OnPropertyChanged(nameof(HasCustomBackground));
+        OnPropertyChanged(nameof(CustomBackground));
+    }
+
+    public bool HasCustomBackground => !string.IsNullOrWhiteSpace(EffectiveBackgroundHex ?? SimpleColorHex);
+    public IBrush? CustomBackground
+    {
+        get
+        {
+            var hex = EffectiveBackgroundHex ?? SimpleColorHex;
+            if (string.IsNullOrWhiteSpace(hex)) return null;
+            var c = CssColor.Parse(hex, Colors.Transparent);
+            var a = (byte)Math.Clamp((int)Math.Round(255 * EffectiveBackgroundOpacity), 0, 255);
+            return new SolidColorBrush(Color.FromArgb(a, c.R, c.G, c.B));
+        }
+    }
 
     public double CardOpacity
     {
@@ -385,6 +407,7 @@ public partial class CardItemVm : ObservableObject
         OnPropertyChanged(nameof(HasPreview));
         OnPropertyChanged(nameof(MetaText));
         OnPropertyChanged(nameof(HasMeta));
+        OnPropertyChanged(nameof(HasCardFooter));
         OnPropertyChanged(nameof(HasStatus));
         OnPropertyChanged(nameof(StatusLabel));
         OnPropertyChanged(nameof(StatusBrush));
@@ -396,6 +419,8 @@ public partial class CardItemVm : ObservableObject
         OnPropertyChanged(nameof(IsLocked));
         OnPropertyChanged(nameof(IsVisibleOnBoard));
         OnPropertyChanged(nameof(ShowStatusBadge));
+        OnPropertyChanged(nameof(HasTitleOrStatus));
+        OnPropertyChanged(nameof(HasCardFooter));
         OnPropertyChanged(nameof(AttachmentCount));
         OnPropertyChanged(nameof(HasAttachments));
         OnPropertyChanged(nameof(AttachmentText));
@@ -504,4 +529,9 @@ public partial class CardItemVm : ObservableObject
     public static IBrush ParseBrush(string? value, string fallback)
         => CssColor.Brush(value, fallback);
 }
+
+
+
+
+
 

@@ -1,9 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:CheckLore.App.Services"
         x:Class="CheckLore.App.Views.NoteWindow"
         Title="{loc:Tr note_title}"
-        Width="560" Height="620"
+        Width="560" Height="760"
         MinWidth="420" MinHeight="360"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
@@ -13,23 +13,37 @@
           BorderBrush="{DynamicResource AppBorderSoft}"
           BorderThickness="1">
     <Grid RowDefinitions="Auto,*,Auto" Margin="20">
-      <TextBlock Grid.Row="0" Text="{loc:Tr note_title}" FontSize="{DynamicResource AppUiFontSizeTitle}" FontWeight="SemiBold"
+      <TextBlock Grid.Row="0" x:Name="HeaderText" Text="{loc:Tr note_title}" FontSize="{DynamicResource AppUiFontSizeTitle}" FontWeight="SemiBold"
                  Foreground="{DynamicResource AppText}"/>
       <ScrollViewer Grid.Row="1" Margin="0,14,0,0">
         <StackPanel Spacing="12">
           <StackPanel Spacing="5">
             <TextBlock Text="{loc:Tr card_name}" Classes="field-label"/>
-            <TextBox x:Name="TitleBox" Classes="field-input"/>
+            <AutoCompleteBox x:Name="TitleBox"
+                             MinimumPrefixLength="0"
+                             FilterMode="Contains"
+                             PlaceholderText="{loc:Tr card_name_placeholder}"
+                             HorizontalAlignment="Stretch"/>
           </StackPanel>
           <StackPanel Spacing="5">
             <TextBlock Text="{loc:Tr card_tag}" Classes="field-label"/>
-            <TextBox x:Name="TagBox" Classes="field-input" PlaceholderText="{loc:Tr card_tag_placeholder}"/>
+            <WrapPanel x:Name="TagChipsPanel" Orientation="Horizontal" />
+            <Grid ColumnDefinitions="*,8,Auto">
+              <AutoCompleteBox Grid.Column="0" x:Name="TagInputBox"
+                               MinimumPrefixLength="0"
+                               FilterMode="ContainsOrdinal"
+                               PlaceholderText="{loc:Tr card_tag_placeholder}"
+                               HorizontalAlignment="Stretch"/>
+              <Button Grid.Column="2" x:Name="AddTagButton" Content="+" Classes="welcome-btn"
+                      Width="36" Height="32" Click="OnAddTagClick"/>
+            </Grid>
           </StackPanel>
           <StackPanel Spacing="5">
             <TextBlock Text="{loc:Tr card_content}" Classes="field-label"/>
             <TextBox x:Name="ContentBox" Classes="field-input"
                      AcceptsReturn="True" TextWrapping="Wrap"
-                     MinHeight="180" VerticalContentAlignment="Top"/>
+                     MinHeight="180" VerticalContentAlignment="Top"
+                     PlaceholderText="{loc:Tr card_content_placeholder}"/>
           </StackPanel>
           <StackPanel Spacing="5">
             <TextBlock Text="{loc:Tr card_status}" Classes="field-label"/>
@@ -42,7 +56,7 @@
           <Grid ColumnDefinitions="*,12,*">
             <StackPanel Grid.Column="0" Spacing="5">
               <TextBlock Text="{loc:Tr card_author}" Classes="field-label"/>
-              <TextBox x:Name="AuthorBox" Classes="field-input"/>
+              <TextBox x:Name="AuthorBox" Classes="field-input" PlaceholderText="{loc:Tr card_author_placeholder}"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="5">
               <CheckBox x:Name="DeadlineCheck" Content="{loc:Tr card_deadline}" Classes="field-label"
@@ -51,6 +65,10 @@
                                   HorizontalAlignment="Stretch"/>
             </StackPanel>
           </Grid>
+          <StackPanel Spacing="5">
+            <TextBlock Text="{loc:Tr card_color}" Classes="field-label"/>
+            <WrapPanel x:Name="ColorSwatchesPanel" Orientation="Horizontal" />
+          </StackPanel>
         </StackPanel>
       </ScrollViewer>
       <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8"
@@ -61,3 +79,8 @@
     </Grid>
   </Border>
 </Window>
+
+
+
+
+

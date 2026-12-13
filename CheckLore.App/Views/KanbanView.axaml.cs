@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CheckLore.App.Services;
+using CheckLore.Core.Constants;
 using CheckLore.App.ViewModels;
 using CheckLore.Core.Models;
 
@@ -158,7 +159,7 @@ public partial class KanbanView : UserControl
         foreach (var st in statuses)
         {
             var items = board.Items
-                .Where(i => i.Type == "note" && i.Hidden != true && (i.Status ?? "todo") == st.Id)
+                .Where(i => i.Type == "note" && i.Hidden != true && (i.Status ?? StatusConstants.Todo) == st.Id)
                 .OrderByDescending(i => i.UpdatedAt ?? i.CreatedAt ?? 0)
                 .ToList();
             host.Children.Add(BuildColumn(board, st, items));
@@ -187,7 +188,7 @@ public partial class KanbanView : UserControl
                     Id = s.Id,
                     Label = s.Label ?? s.Title ?? s.Id,
                     Title = s.Title ?? s.Label ?? s.Id,
-                    Color = s.Color ?? "#6b7280",
+                    Color = s.Color ?? StatusConstants.TodoColor,
                 });
             }
         }
@@ -386,7 +387,7 @@ public partial class KanbanView : UserControl
             ShowCardMenu(card, board, item);
         };
 
-        var statusId = item.Status ?? "todo";
+        var statusId = item.Status ?? StatusConstants.Todo;
         card.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
         {
             if (e is not PointerPressedEventArgs pe) return;
@@ -423,7 +424,7 @@ public partial class KanbanView : UserControl
         {
             var mi = new MenuItem
             {
-                Header = (st.Id == (item.Status ?? "todo") ? "✓ " : "   ") + (st.Title ?? st.Label ?? st.Id),
+                Header = (st.Id == (item.Status ?? StatusConstants.Todo) ? "✓ " : "   ") + (st.Title ?? st.Label ?? st.Id),
             };
             var statusId = st.Id;
             mi.Click += (_, _) =>
@@ -459,7 +460,7 @@ public partial class KanbanView : UserControl
         if (overlay == null) return;
 
         _dragCardId = item.Id;
-        _dragFromStatus = item.Status ?? "todo";
+        _dragFromStatus = item.Status ?? StatusConstants.Todo;
         _dragSourceCard = card;
         _dragging = false;
         try { e.Pointer.Capture(card); } catch { }
@@ -592,7 +593,7 @@ public partial class KanbanView : UserControl
             var item = board?.Items.FirstOrDefault(i => i.Id == cardId);
             if (item != null && !string.IsNullOrEmpty(targetStatus))
             {
-                var cur = item.Status ?? "todo";
+                var cur = item.Status ?? StatusConstants.Todo;
                 if (cur != targetStatus)
                 {
                     item.Status = targetStatus;
@@ -695,3 +696,5 @@ public partial class KanbanView : UserControl
         return Brushes.Transparent;
     }
 }
+
+

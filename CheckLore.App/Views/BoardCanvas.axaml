@@ -25,6 +25,12 @@
     </Border>
 
     <Canvas Name="OverlayCanvas" Background="Transparent" IsHitTestVisible="False">
+      <Path Name="StackGuideLine"
+            Stroke="#884c8dff"
+            Fill="#AA4c8dff"
+            StrokeThickness="0"
+            IsVisible="False"
+            IsHitTestVisible="False"/>
       <Border Name="MarqueeRect"
               Background="#204c8dff"
               BorderBrush="{DynamicResource AppAccent}"

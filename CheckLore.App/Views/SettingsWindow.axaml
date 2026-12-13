@@ -1,28 +1,26 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:CheckLore.App.Services"
         xmlns:cp="clr-namespace:Avalonia.Controls;assembly=Avalonia.Controls.ColorPicker"
         x:Class="CheckLore.App.Views.SettingsWindow"
         Title="{loc:Tr set_title}"
-        Width="760" Height="580"
+        Width="860" Height="700"
         MinWidth="680" MinHeight="480"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
         WindowDecorations="BorderOnly"
         Background="{DynamicResource AppBg}">
 
-  <Border Background="{DynamicResource AppPanel}"
-          BorderBrush="{DynamicResource AppBorderSoft}"
-          BorderThickness="1">
+  <Border Background="{DynamicResource AppPanel}" BorderThickness="0">
     <Grid RowDefinitions="Auto,*,Auto" Margin="0">
-      <Border Grid.Row="0" Padding="22,16" BorderBrush="{DynamicResource AppBorderSoft}" BorderThickness="0,0,0,1">
+      <Border Grid.Row="0" Padding="22,16" BorderThickness="0">
         <TextBlock x:Name="TitleText" Text="{loc:Tr set_title}" FontSize="{DynamicResource AppUiFontSizeXXL}" FontWeight="SemiBold"
                    Foreground="{DynamicResource AppText}"/>
       </Border>
 
       <Grid Grid.Row="1" ColumnDefinitions="190,*">
         <Border Grid.Column="0" Background="{DynamicResource AppPanel2}"
-                BorderBrush="{DynamicResource AppBorderSoft}" BorderThickness="0,0,1,0" Padding="8,10">
+                BorderThickness="0" Padding="8,10">
           <ListBox x:Name="NavList" Background="Transparent" BorderThickness="0"
                    SelectionChanged="OnNavChanged">
             <ListBoxItem Content="{loc:Tr set_nav_appearance}" Tag="appearance" IsSelected="True"/>
@@ -149,6 +147,33 @@
 
                   <Grid ColumnDefinitions="*,220">
                     <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="{loc:Tr set_card_color_opacity}" Classes="field-label"/>
+                      <TextBlock Text="{loc:Tr set_card_color_opacity_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <Grid Grid.Column="1" ColumnDefinitions="46,*" VerticalAlignment="Center">
+                      <TextBlock x:Name="CardColorOpacityLabel" Grid.Column="0" Text="50%" 
+                                 Foreground="{DynamicResource AppText}" FontSize="{DynamicResource AppUiFontSizeM}"
+                                 VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                      <Slider x:Name="CardColorOpacitySlider" Grid.Column="1" Minimum="0" Maximum="100"
+                              TickFrequency="5" IsSnapToTickEnabled="False"
+                              VerticalAlignment="Center"/>
+                    </Grid>
+                  </Grid>
+
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Text="{loc:Tr set_default_card_status}" Classes="field-label"/>
+                      <TextBlock Text="{loc:Tr set_default_card_status_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
+                    </StackPanel>
+                    <ComboBox x:Name="DefaultCardStatusBox" Grid.Column="1" Classes="field-input" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="{loc:Tr status_todo}" Tag="todo"/>
+                      <ComboBoxItem Content="{loc:Tr status_none}" Tag=""/>
+                      <ComboBoxItem Content="{loc:Tr status_in_progress}" Tag="inprogress"/>
+                    </ComboBox>
+                  </Grid>
+
+                  <Grid ColumnDefinitions="*,220">
+                    <StackPanel Grid.Column="0" Spacing="3">
                       <TextBlock Text="{loc:Tr set_link_color}" Classes="field-label"/>
                       <TextBlock Text="{loc:Tr set_link_color_desc}" FontSize="{DynamicResource AppUiFontSizeSM}" Foreground="{DynamicResource AppTextFaint}"/>
                     </StackPanel>
@@ -252,7 +277,7 @@
         </ScrollViewer>
       </Grid>
 
-      <Border Grid.Row="2" BorderBrush="{DynamicResource AppBorderSoft}" BorderThickness="0,1,0,0" Padding="20,14">
+      <Border Grid.Row="2" BorderThickness="0" Padding="20,14">
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
           <Button Content="{loc:Tr btn_cancel}" Classes="welcome-btn" Width="120" Height="36" Click="OnCancel"/>
           <Button Content="{loc:Tr btn_save}" Classes="welcome-btn primary" Width="140" Height="36" Click="OnSave"/>
@@ -261,3 +286,5 @@
     </Grid>
   </Border>
 </Window>
+
+

@@ -16,9 +16,12 @@ using Avalonia.VisualTree;
 using CheckLore.App.ViewModels;
 using CheckLore.App.Services;
 using CheckLore.Core.Models;
+using Serilog;
 using SkiaSharp;
 
 namespace CheckLore.App.Views;
+
+using CheckLore.Core.Constants;
 
 public enum BoardTool
 {
@@ -67,7 +70,13 @@ public partial class BoardCanvas : UserControl
     private readonly Dictionary<string, Control> _controlsById = new();
     private readonly Dictionary<string, NoteWindow> _openNoteWindows = new();
     private readonly Dictionary<string, FolderWindow> _openFolderWindows = new();
+    // Base Y for canvas items without auto-push from expanded folders; used to deterministically recompute layout.
+    private readonly Dictionary<string, double> _expansionBaseYById = new();
+    private readonly Dictionary<string, double> _expansionOffsetById = new();
     private string? _dropTargetFolderId;
+
+    private sealed record StackSnapTarget(string TargetId, double TargetLeft, double SnapY, double GuideWidth, double GuideYTop, double GuideYBottom);
+    private StackSnapTarget? _activeStackSnapTarget;
     private readonly HashSet<string> _selected = new();
     private readonly List<CardItem> _clipboard = new();
     private string? _linkAnchorId;
@@ -86,6 +95,7 @@ public partial class BoardCanvas : UserControl
     private string _searchQuery = "";
     private readonly List<string> _searchMatches = new();
     private int _searchIndex = -1;
+    private bool _searchTagsOnly;
     private BoardFilterState _filters = new();
 
     private bool _isPanning;
@@ -104,6 +114,7 @@ public partial class BoardCanvas : UserControl
     private Border _marqueeRect = null!;
     private Border _boardSurface = null!;
     private Border? _patternLayer;
+    private Avalonia.Controls.Shapes.Path? _stackGuideLine;
 
     private const double InfiniteSize = 100000;
 
@@ -132,6 +143,7 @@ public partial class BoardCanvas : UserControl
         _marqueeRect = this.FindControl<Border>("MarqueeRect")!;
         _boardSurface = this.FindControl<Border>("BoardSurface")!;
         _patternLayer = this.FindControl<Border>("PatternLayer");
+        _stackGuideLine = this.FindControl<Avalonia.Controls.Shapes.Path>("StackGuideLine");
 
         Focusable = true;
 
@@ -180,6 +192,8 @@ public partial class BoardCanvas : UserControl
         _controlsById.Clear();
         _undoHistory.Clear();
         _redoHistory.Clear();
+        _expansionBaseYById.Clear();
+        _expansionOffsetById.Clear();
 
         _boardSurface.Width = InfiniteSize;
         _boardSurface.Height = InfiniteSize;
@@ -192,6 +206,7 @@ public partial class BoardCanvas : UserControl
         _filters = new BoardFilterState();
 
         RebuildCards();
+        RecomputeExpansionLayout(markChanged: false);
         UpdateLinks();
 
         _zoom = 1.0;
@@ -263,6 +278,10 @@ public partial class BoardCanvas : UserControl
             if (ReferenceEquals(other, moving)) continue;
             if (other.Type == "frame") continue;
 
+            var linked = _board.Links.Any(l =>
+                (string.Equals(l.From, moving.Id, StringComparison.Ordinal) && string.Equals(l.To, other.Id, StringComparison.Ordinal)) ||
+                (string.Equals(l.To, moving.Id, StringComparison.Ordinal) && string.Equals(l.From, other.Id, StringComparison.Ordinal)));
+
             var ox = other.X;
             var oy = other.Y;
             var ox2 = other.X + other.W;
@@ -270,26 +289,36 @@ public partial class BoardCanvas : UserControl
             var ocx = other.X + other.W / 2;
             var ocy = other.Y + other.H / 2;
 
-            foreach (var (mine, theirs) in new (double, double)[]
-                     {
-                         (x, ox), (x + w, ox2), (x + w / 2, ocx),
-                         (x, ox2), (x + w, ox),
-                     })
+            var xNear = x < ox2 + 120 && x + w > ox - 120;
+            var yNear = y < oy2 + 120 && y + h > oy - 120;
+
+            if (yNear)
             {
-                var d = theirs - mine;
-                if (Math.Abs(d) <= threshold && (bestDx is null || Math.Abs(d) < Math.Abs(bestDx.Value)))
-                    bestDx = d;
+                foreach (var (mine, theirs) in new (double, double)[]
+                         {
+                             (x, ox), (x + w, ox2), (x + w / 2, ocx),
+                             (x, ox2), (x + w, ox),
+                         })
+                {
+                    var d = theirs - mine;
+                    if (Math.Abs(d) <= threshold && (bestDx is null || Math.Abs(d) < Math.Abs(bestDx.Value)))
+                        bestDx = d;
+                }
             }
 
-            foreach (var (mine, theirs) in new (double, double)[]
-                     {
-                         (y, oy), (y + h, oy2), (y + h / 2, ocy),
-                         (y, oy2), (y + h, oy),
-                     })
+            // Не магнитить по вертикали связанные карточки (над/под друг другом по связи).
+            if (xNear && !linked)
             {
-                var d = theirs - mine;
-                if (Math.Abs(d) <= threshold && (bestDy is null || Math.Abs(d) < Math.Abs(bestDy.Value)))
-                    bestDy = d;
+                foreach (var (mine, theirs) in new (double, double)[]
+                         {
+                             (y, oy), (y + h, oy2), (y + h / 2, ocy),
+                             (y, oy2), (y + h, oy),
+                         })
+                {
+                    var d = theirs - mine;
+                    if (Math.Abs(d) <= threshold && (bestDy is null || Math.Abs(d) < Math.Abs(bestDy.Value)))
+                        bestDy = d;
+                }
             }
         }
 
@@ -519,6 +548,279 @@ public partial class BoardCanvas : UserControl
             vm.IsHiddenByCollapsedFrame = false;
     }
 
+    public void RefreshLinks() => UpdateLinks();
+
+    public void MakeRoomForFolderExpansion(CardItem folder) => RecomputeExpansionLayout(markChanged: true, folder.Id, "expand");
+    public void RestoreAfterFolderCollapse(CardItem folder) => RecomputeExpansionLayout(markChanged: true, folder.Id, "collapse");
+
+    private static (double W, double H) GetCanvasItemSize(CardItem item)
+    {
+        var h = item.Type == "folder" || item.Type == "frame"
+            ? (item.Collapsed == true ? 30 : (item.H > 30 ? item.H : 180))
+            : (item.H > 0 ? item.H : 120);
+        var w = item.W > 0 ? item.W : 220;
+        return (w, h);
+    }
+
+    private void LogFolderLayoutDiagnostics(
+        IReadOnlyList<CardItem> canvasItems,
+        IReadOnlyDictionary<string, double> baseY,
+        IReadOnlyDictionary<string, double> finalY,
+        IReadOnlyDictionary<string, double> offsets,
+        string? triggerFolderId,
+        string? triggerAction)
+    {
+        try
+        {
+            const double gap = 12;
+            var folders = canvasItems
+                .Where(i => i.Type == "folder" || i.Type == "frame")
+                .OrderBy(i => baseY.TryGetValue(i.Id, out var by) ? by : i.Y)
+                .ThenBy(i => i.X)
+                .ThenBy(i => i.Id, StringComparer.Ordinal)
+                .ToList();
+            if (folders.Count == 0) return;
+
+            static string Fmt(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+            foreach (var f in folders)
+            {
+                var by = baseY.TryGetValue(f.Id, out var b) ? b : f.Y;
+                var fy = finalY.TryGetValue(f.Id, out var fv) ? fv : f.Y;
+                var delta = fy - by;
+                var off = offsets.TryGetValue(f.Id, out var ov) ? ov : 0;
+                var isOpen = f.Collapsed != true;
+                var openH = f.H > 30 ? f.H : 180;
+                var closedH = 30.0;
+                var curH = isOpen ? openH : closedH;
+                var w = f.W > 0 ? f.W : 220;
+                var rect = new Rect(f.X, fy, Math.Max(1, w), Math.Max(1, curH));
+                var baseRect = new Rect(f.X, by, Math.Max(1, w), Math.Max(1, curH));
+
+                var intersectIds = new List<string>();
+                var nearby = new List<string>();
+                foreach (var o in folders)
+                {
+                    if (o.Id == f.Id) continue;
+                    var oy = finalY.TryGetValue(o.Id, out var ovy) ? ovy : o.Y;
+                    var oOpen = o.Collapsed != true;
+                    var oh = oOpen ? (o.H > 30 ? o.H : 180) : 30.0;
+                    var ow = o.W > 0 ? o.W : 220;
+                    var orect = new Rect(o.X, oy, Math.Max(1, ow), Math.Max(1, oh));
+                    if (rect.Intersects(orect)) intersectIds.Add(o.Id);
+                    var dx = Math.Abs((f.X + w / 2) - (o.X + ow / 2));
+                    var dy = Math.Abs((fy + curH / 2) - (oy + oh / 2));
+                    if (dx <= (w + ow) * 0.75 && dy <= (curH + oh) * 1.5)
+                        nearby.Add($"{o.Id}(dy={Fmt(oy - fy)},dx={Fmt(o.X - f.X)},open={oOpen})");
+                }
+
+                // If this folder itself moved, did it move by (some open folder height + gap)?
+                bool deltaMatchesOpenedPlusGap = false;
+                var matches = new List<string>();
+                foreach (var o in folders)
+                {
+                    if (o.Id == f.Id) continue;
+                    var oh = o.Collapsed != true ? (o.H > 30 ? o.H : 180) : 30.0;
+                    var expected = oh + gap;
+                    if (Math.Abs(Math.Abs(delta) - expected) < 1.0)
+                    {
+                        deltaMatchesOpenedPlusGap = true;
+                        matches.Add($"{o.Id}:{Fmt(expected)}");
+                    }
+                    var openExpected = (o.H > 30 ? o.H : 180) + gap;
+                    if (Math.Abs(Math.Abs(delta) - openExpected) < 1.0)
+                    {
+                        deltaMatchesOpenedPlusGap = true;
+                        if (!matches.Contains($"{o.Id}:open+gap={Fmt(openExpected)}")) matches.Add($"{o.Id}:open+gap={Fmt(openExpected)}");
+                    }
+                }
+
+                Log.Information(
+                    "FolderDiag trigger={TriggerAction}:{TriggerId} id={Id} name={Name} pos=({X},{Y}) baseY={BaseY} finalY={FinalY} deltaY={DeltaY} offset={Offset} w={W} hClosed={HClosed} hOpen={HOpen} state={State} intersects=[{Intersects}] nearby=[{Nearby}] deltaMatchesOpenPlusGap={DeltaMatch} matches=[{Matches}]",
+                    triggerAction ?? "-",
+                    triggerFolderId ?? "-",
+                    f.Id,
+                    f.Title ?? "",
+                    Fmt(f.X), Fmt(fy),
+                    Fmt(by), Fmt(fy), Fmt(delta), Fmt(off),
+                    Fmt(w), Fmt(closedH), Fmt(openH),
+                    isOpen ? "open" : "closed",
+                    string.Join(",", intersectIds),
+                    string.Join(";", nearby),
+                    deltaMatchesOpenedPlusGap,
+                    string.Join(",", matches));
+            }
+
+            if (!string.IsNullOrWhiteSpace(triggerFolderId))
+            {
+                var tf = folders.FirstOrDefault(x => x.Id == triggerFolderId);
+                if (tf != null)
+                {
+                    var tOpen = tf.Collapsed != true;
+                    Log.Information("FolderDiagSummary trigger={TriggerAction} folder={Id} name={Name} state={State} hOpen={HOpen} hClosed=30 gap={Gap}",
+                        triggerAction ?? "-", tf.Id, tf.Title ?? "", tOpen ? "open" : "closed", Fmt(tf.H > 30 ? tf.H : 180), Fmt(gap));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            try { Log.Warning(ex, "FolderDiag logging failed"); } catch { }
+        }
+    }
+
+    public void RecomputeExpansionLayout(bool markChanged = false) => RecomputeExpansionLayout(markChanged, null, null);
+
+    public void RecomputeExpansionLayout(bool markChanged, string? triggerFolderId, string? triggerAction)
+    {
+        if (_board == null) return;
+        const double gap = 12;
+
+        var canvasItems = _board.Items
+            .Where(i => i.PendingPlacement != true && string.IsNullOrWhiteSpace(i.FolderId))
+            .ToList();
+
+        if (canvasItems.Count == 0)
+        {
+            _expansionBaseYById.Clear();
+            _expansionOffsetById.Clear();
+            return;
+        }
+
+        var canvasIds = new HashSet<string>(canvasItems.Select(i => i.Id));
+        foreach (var id in _expansionBaseYById.Keys.Where(id => !canvasIds.Contains(id)).ToList())
+            _expansionBaseYById.Remove(id);
+        foreach (var id in _expansionOffsetById.Keys.Where(id => !canvasIds.Contains(id)).ToList())
+            _expansionOffsetById.Remove(id);
+
+        foreach (var item in canvasItems)
+        {
+            var offset = _expansionOffsetById.TryGetValue(item.Id, out var off) ? off : 0;
+            if (!_expansionBaseYById.ContainsKey(item.Id))
+                _expansionBaseYById[item.Id] = item.Y - offset;
+        }
+
+        // Deterministic gravity/stacking pass from stable base positions.
+        // Items are treated as solid blocks (expanded folders use expanded height), so making
+        // room for expanded folders cascades naturally without per-folder snapshot conflicts.
+        // Placement compacts upward onto the stack above (no artificial gaps), while expanded
+        // folders still force required room below them.
+        var ordered = canvasItems
+            .OrderBy(i => _expansionBaseYById[i.Id])
+            .ThenBy(i => i.X)
+            .ThenBy(i => i.Id, StringComparer.Ordinal)
+            .ToList();
+
+        var placedRects = new List<Rect>(ordered.Count);
+        var finalY = new Dictionary<string, double>(ordered.Count);
+        bool movedAny = false;
+
+        foreach (var item in ordered)
+        {
+            var baseY = _expansionBaseYById[item.Id];
+            var (w, h) = GetCanvasItemSize(item);
+            var isFolderItem = item.Type == "folder" || item.Type == "frame";
+
+            // Tight stack position: rest directly below any horizontally-overlapping items already placed.
+            // This compacts stale gaps (e.g. after collapse) while expanded folders above still reserve space
+            // because their placed rects include expanded height.
+            var floorY = double.NegativeInfinity;
+            var hasXOverlapAbove = false;
+            foreach (var occ in placedRects)
+            {
+                // Require meaningful horizontal overlap to treat as same stack/column (avoid "invisible" edge push).
+                var xOverlap = item.X < occ.Right - 8 && item.X + w > occ.Left + 8;
+                if (!xOverlap) continue;
+                hasXOverlapAbove = true;
+                if (occ.Bottom + gap > floorY) floorY = occ.Bottom + gap;
+            }
+
+            // Для обычных карточек не принудительно "магнитить" в стек по вертикали —
+            // это ломает свободное размещение (особенно связных карточек над/под).
+            // Стековая компоновка остаётся для папок.
+            var y = (hasXOverlapAbove && isFolderItem) ? floorY : baseY;
+
+            // Safety: resolve any remaining intersections (e.g. non-overlapping-X edge cases).
+            bool changed;
+            var guard = 0;
+            do
+            {
+                changed = false;
+                var rect = new Rect(item.X, y, w, h);
+                foreach (var occ in placedRects)
+                {
+                    if (!rect.Intersects(occ)) continue;
+                    var requiredY = occ.Bottom + gap;
+                    if (requiredY > y + 0.01)
+                    {
+                        y = requiredY;
+                        rect = new Rect(item.X, y, w, h);
+                        changed = true;
+                    }
+                }
+                guard++;
+            } while (changed && guard < 120);
+
+            if (hasXOverlapAbove)
+            {
+                // Keep base in sync with compacted stack to avoid "stuck far apart" bases after toggle cycles.
+                _expansionBaseYById[item.Id] = y;
+            }
+            else
+            {
+                // No stack above: preserve explicit/base placement.
+                if (Math.Abs(y - baseY) > 0.01) _expansionBaseYById[item.Id] = y;
+            }
+
+            finalY[item.Id] = y;
+            placedRects.Add(new Rect(item.X, y, w, h));
+        }
+
+        _expansionOffsetById.Clear();
+        foreach (var item in canvasItems)
+        {
+            var targetY = finalY[item.Id];
+            var baseY = _expansionBaseYById[item.Id];
+            var delta = targetY - baseY;
+            if (delta > 0.01) _expansionOffsetById[item.Id] = delta; else _expansionBaseYById[item.Id] = targetY;
+
+            if (Math.Abs(item.Y - targetY) > 0.01)
+            {
+                item.Y = targetY;
+                item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                if (_controlsById.TryGetValue(item.Id, out var ctl))
+                    Canvas.SetTop(ctl, item.Y);
+                movedAny = true;
+            }
+        }
+
+        LogFolderLayoutDiagnostics(canvasItems, _expansionBaseYById, finalY, _expansionOffsetById, triggerFolderId, triggerAction);
+
+        if (movedAny || markChanged)
+        {
+            UpdateLinks();
+            RefreshFolderPreviews();
+            if (markChanged) MarkChanged();
+        }
+    }
+
+    public void CommitManualItemMove(CardItem item, bool recompute = true)
+    {
+        var offset = _expansionOffsetById.TryGetValue(item.Id, out var off) ? off : 0;
+        _expansionBaseYById[item.Id] = item.Y - offset;
+        // layout may need re-evaluation if moved item affects/was affected by expanded folders
+        if (recompute) RecomputeExpansionLayout(markChanged: false);
+    }
+
+    public void CommitManualItemMoves(IEnumerable<CardItem> items)
+    {
+        foreach (var item in items)
+        {
+            var offset = _expansionOffsetById.TryGetValue(item.Id, out var off) ? off : 0;
+            _expansionBaseYById[item.Id] = item.Y - offset;
+        }
+        RecomputeExpansionLayout(markChanged: false);
+    }
+
     public void OnItemGeometryChanged() { UpdateLinks(); }
 
     public bool TryStoreInFolderAt(Point boardPoint, CardItem item)
@@ -549,6 +851,61 @@ public partial class BoardCanvas : UserControl
         MarkChanged();
     }
 
+
+    private bool TryStoreItemsInOpenFolderWindowAtScreen(PixelPoint screenPoint, IReadOnlyList<CardItem> items)
+    {
+        if (items.Count == 0) return false;
+        // Reuse single-item hit test/target resolution by probing with first item; store all into same window.
+        foreach (var (fid, win) in _openFolderWindows.ToList())
+        {
+            try
+            {
+                var pos = win.Position;
+                var rect = new PixelRect(pos.X, pos.Y, (int)Math.Max(1, win.Width), (int)Math.Max(1, win.Height));
+                if (!rect.Contains(screenPoint)) continue;
+
+                foreach (var item in items.ToList())
+                {
+                    if (_board == null) continue;
+                    var live = _board.Items.FirstOrDefault(i => i.Id == item.Id);
+                    if (live == null) continue;
+                    live.FolderId = fid;
+                    live.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    _selected.Remove(live.Id);
+                    if (_controlsById.TryGetValue(live.Id, out var ctl))
+                    {
+                        _controlsById.Remove(live.Id);
+                        if (_cardsLayer.Children.Contains(ctl)) _cardsLayer.Children.Remove(ctl);
+                        if (_framesLayer.Children.Contains(ctl)) _framesLayer.Children.Remove(ctl);
+                    }
+                    _vms.RemoveAll(v => v.Id == live.Id);
+                }
+                RefreshFolderPreviews();
+                RefreshOpenFolderWindows();
+                UpdateLinks();
+                NotifySelectionChanged();
+                MarkChanged();
+                return true;
+            }
+            catch { }
+        }
+        return false;
+    }
+
+    private void StoreMovingItemsInFolder(
+        List<(CardItemVm Vm, double StartX, double StartY)> moving,
+        CardItem folder,
+        CardItemVm primary,
+        Point dropPoint)
+    {
+        // Animate primary for feedback, store others immediately.
+        foreach (var (vm, _, _) in moving)
+        {
+            if (vm.Id == primary.Id) continue;
+            StoreItemInFolder(vm.Model, folder.Id);
+        }
+        _ = AnimateDropIntoFolderAsync(primary, folder, dropPoint);
+    }
     private async Task AnimateDropIntoFolderAsync(CardItemVm vm, CardItem folder, Point dropPoint)
     {
         try
@@ -735,7 +1092,7 @@ public partial class BoardCanvas : UserControl
                     _ => Loc.T("type_card"),
                 },
                 Content = type == "note" ? Loc.T("note_default_content") : null,
-                Status = type == "note" ? "todo" : null,
+                Status = type == "note" ? StatusConstants.Todo : null,
                 Url = type == "link" ? "https://example.com" : null,
                 FolderId = folderId,
                 CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
@@ -760,7 +1117,7 @@ public partial class BoardCanvas : UserControl
         {
             if (item.Type == "note")
             {
-                var win = new NoteWindow(item, _board.Statuses);
+                var win = new NoteWindow(item, _board.Statuses, GetAllTags(), GetAllTitles());
                 win.Saved += (_, __) => { item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); RefreshFolderPreviews(); MarkChanged(); };
                 win.Closed += (_, __) => { item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); RefreshFolderPreviews(); MarkChanged(); foreach (var fw in _openFolderWindows.Values) fw.RefreshContents(); };
                 win.Show(owner);
@@ -789,7 +1146,7 @@ public partial class BoardCanvas : UserControl
             }
             if (item.Type is "paragraph" or "link")
             {
-                var dlg = new CardEditDialog(item, _board.Statuses, PickImageForDialogAsync);
+                var dlg = new CardEditDialog(item, _board.Statuses, PickImageForDialogAsync, GetAllTags(), GetAllTitles());
                 var ok = await dlg.ShowDialog<bool?>(owner);
                 if (ok == true)
                 {
@@ -813,6 +1170,9 @@ public partial class BoardCanvas : UserControl
 
     private Point ScreenToBoard(Point screen)
         => new((screen.X - _offset.X) / _zoom, (screen.Y - _offset.Y) / _zoom);
+
+    private Point BoardToScreen(Point board)
+        => new(board.X * _zoom + _offset.X, board.Y * _zoom + _offset.Y);
 
     internal Point ScreenToBoardPoint(Point screen) => ScreenToBoard(screen);
 
@@ -1024,6 +1384,8 @@ public partial class BoardCanvas : UserControl
         _cardsLayer.Children.Clear();
         _vms.Clear();
         _controlsById.Clear();
+        _expansionBaseYById.Clear();
+        _expansionOffsetById.Clear();
 
         if (_board == null) return;
 
@@ -1217,6 +1579,106 @@ public partial class BoardCanvas : UserControl
             newFc.SetDropTarget(true);
     }
 
+    private void HideStackGuide()
+    {
+        _activeStackSnapTarget = null;
+        if (_stackGuideLine != null) _stackGuideLine.IsVisible = false;
+    }
+
+    private void UpdateStackGuide(StackSnapTarget? target)
+    {
+        _activeStackSnapTarget = target;
+        if (_stackGuideLine == null)
+            return;
+        if (target == null)
+        {
+            _stackGuideLine.IsVisible = false;
+            return;
+        }
+
+        // Vertical alignment guide on the left edge of the stack column.
+        // Thin, sharp-ended "brush stroke" showing where folders will align.
+        var xBoard = target.TargetLeft - 3; // slightly to the left of cards/folders
+        var top = BoardToScreen(new Point(xBoard, target.GuideYTop));
+        var bottom = BoardToScreen(new Point(xBoard, target.GuideYBottom));
+        var cx = top.X;
+        var y1 = top.Y;
+        var y2 = bottom.Y;
+        var len = Math.Max(36, Math.Abs(y2 - y1));
+        if (y2 < y1) (y1, y2) = (y2, y1);
+        // Very sharp, long tapers like a brush stroke
+        var taper = Math.Min(len * 0.46, 40.0);
+        var half = 0.55; // very thin center
+
+        var g = new StreamGeometry();
+        using (var ctx = g.Open())
+        {
+            ctx.BeginFigure(new Point(cx, y1), true); // sharp top tip
+            ctx.LineTo(new Point(cx + half, y1 + taper));
+            ctx.LineTo(new Point(cx + half * 0.6, y2 - taper));
+            ctx.LineTo(new Point(cx, y2)); // sharp bottom tip
+            ctx.LineTo(new Point(cx - half * 0.6, y2 - taper));
+            ctx.LineTo(new Point(cx - half, y1 + taper));
+            ctx.EndFigure(true);
+        }
+        _stackGuideLine.Data = g;
+        _stackGuideLine.IsVisible = true;
+    }
+
+    private StackSnapTarget? FindStackSnapTarget(CardItem primary, IReadOnlyCollection<string> movingIds)
+    {
+        if (_board == null) return null;
+        if (primary.Type != "folder" && primary.Type != "frame") return null;
+
+        const double xAlignThreshold = 48;
+        const double yBand = 70;
+        const double gap = 12;
+        var primaryH = primary.Collapsed == true ? 30 : (primary.H > 30 ? primary.H : 180);
+
+        StackSnapTarget? best = null;
+        double bestScore = double.MaxValue;
+
+        foreach (var cand in _board.Items.Where(i => (i.Type == "folder" || i.Type == "frame")
+                     && i.PendingPlacement != true && string.IsNullOrWhiteSpace(i.FolderId)
+                     && !movingIds.Contains(i.Id)))
+        {
+            var candH = cand.Collapsed == true ? 30 : (cand.H > 30 ? cand.H : 180);
+            var candBottom = cand.Y + candH;
+            var candTop = cand.Y;
+            var dx = Math.Abs(primary.X - cand.X);
+            if (dx > xAlignThreshold) continue;
+
+            var stackWidth = Math.Max(cand.W > 0 ? cand.W : 220, primary.W > 0 ? primary.W : 220);
+
+            // Place below candidate
+            var dyBelow = primary.Y - (candBottom + gap);
+            if (dyBelow >= -20 && dyBelow <= yBand)
+            {
+                var score = dx * 2 + Math.Abs(dyBelow);
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = new StackSnapTarget(cand.Id, cand.X, candBottom + gap, stackWidth, candTop - 40, candBottom + primaryH + 40);
+                }
+            }
+
+            // Place above candidate
+            var primaryBottom = primary.Y + primaryH;
+            var dyAbove = (candTop - gap) - primaryBottom;
+            if (dyAbove >= -20 && dyAbove <= yBand)
+            {
+                var score = dx * 2 + Math.Abs(dyAbove);
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = new StackSnapTarget(cand.Id, cand.X, candTop - gap - primaryH, stackWidth, candTop - primaryH - 40, candBottom + 40);
+                }
+            }
+        }
+
+        return best;
+    }
+
     private CardItemVm CreateVm(CardItem item) =>
         new(item, _board?.Statuses, _appVm?.ImageService);
 
@@ -1300,7 +1762,7 @@ public partial class BoardCanvas : UserControl
             var startScreen = e.GetPosition(this);
             var moving = _selected
                 .Select(id => _vms.FirstOrDefault(v => v.Id == id))
-                .Where(v => v != null && v.Model.Type != "frame" && v.Model.Type != "folder" && v.Model.Locked != true)
+                .Where(v => v != null && v.Model.Locked != true && v.Model.PendingPlacement != true && string.IsNullOrWhiteSpace(v.Model.FolderId))
                 .Select(v => (Vm: v!, StartX: v!.Model.X, StartY: v!.Model.Y))
                 .ToList();
             if (moving.Count == 0) { try { e.Pointer.Capture(null); } catch { } return; }
@@ -1330,7 +1792,7 @@ public partial class BoardCanvas : UserControl
                     var movedVm = _vms.FirstOrDefault(v => v.Id == cardVm.Id);
                     if (movedVm != null)
                     {
-                        if (screenPt.HasValue && TryStoreInOpenFolderWindowAtScreen(screenPt.Value, movedVm.Model))
+                        if (screenPt.HasValue && TryStoreItemsInOpenFolderWindowAtScreen(screenPt.Value, moving.Select(m => m.Vm.Model).ToList()))
                             return;
                         var dropPt = new Point(movedVm.Model.X + movedVm.Model.W / 2, movedVm.Model.Y + movedVm.Model.H / 2);
                         Point? cursorBoard = null;
@@ -1340,12 +1802,13 @@ public partial class BoardCanvas : UserControl
                         }
                         var folder = (cursorBoard.HasValue ? FindFolderAt(cursorBoard.Value, movedVm.Model.Id) : null)
                                      ?? FindFolderAt(dropPt, movedVm.Model.Id);
-                        if (folder != null)
+                        if (folder != null && moving.All(m => m.Vm.Model.Type != "frame" && m.Vm.Model.Type != "folder"))
                         {
-                            _ = AnimateDropIntoFolderAsync(movedVm, folder, cursorBoard ?? dropPt);
+                            StoreMovingItemsInFolder(moving, folder, movedVm, cursorBoard ?? dropPt);
                             return;
                         }
                     }
+                    CommitManualItemMoves(moving.Select(m => m.Vm.Model));
                     MarkChanged();
                 }
             }
@@ -1443,62 +1906,94 @@ public partial class BoardCanvas : UserControl
 
     private void AttachFrameDrag(Control control, CardItemVm frameVm)
     {
-        control.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        control.PointerPressed += (_, e) =>
         {
             if (!e.GetCurrentPoint(control).Properties.IsLeftButtonPressed) return;
+
             var src = e.Source as Control;
+            if (IsResizeHandle(src) || src?.Name == "FrameResize") return;
             if (src?.FindAncestorOfType<Button>() != null) return;
-            if (src?.Name == "FrameResize") return;
+            if (src?.FindAncestorOfType<TextBox>() != null) return;
+            // Allow header/title interactions that shouldn't start board-drag unexpectedly? keep simple.
 
             BringFrameToFront(control);
 
-            _selected.Clear();
-            _selected.Add(frameVm.Id);
-            UpdateSelectionVisual();
-            NotifySelectionChanged();
-        }, RoutingStrategies.Tunnel);
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            {
+                if (!_selected.Add(frameVm.Id)) _selected.Remove(frameVm.Id);
+            }
+            else
+            {
+                if (!_selected.Contains(frameVm.Id))
+                {
+                    _selected.Clear();
+                    _selected.Add(frameVm.Id);
+                }
+            }
 
-        var header = control.FindControl<Border>("FrameHeader");
-        if (header == null) return;
-
-        header.PointerPressed += (_, e) =>
-        {
-            if (!e.GetCurrentPoint(header).Properties.IsLeftButtonPressed) return;
-            var src = e.Source as Control;
-            if (src?.FindAncestorOfType<Button>() != null) return;
-
-            BringFrameToFront(control);
-
-            _selected.Clear();
-            _selected.Add(frameVm.Id);
             UpdateSelectionVisual();
             NotifySelectionChanged();
 
             var startScreen = e.GetPosition(this);
-            var startX = frameVm.Model.X;
-            var startY = frameVm.Model.Y;
-            var inside = new List<(CardItem Item, double StartX, double StartY)>();
+            var moving = _selected
+                .Select(id => _vms.FirstOrDefault(v => v.Id == id))
+                .Where(v => v != null && v.Model.Locked != true && v.Model.PendingPlacement != true && string.IsNullOrWhiteSpace(v.Model.FolderId))
+                .Select(v => (Vm: v!, StartX: v!.Model.X, StartY: v!.Model.Y))
+                .ToList();
+            if (moving.Count == 0) return;
+
             var moved = false;
             var captured = false;
+            var pressSw = System.Diagnostics.Stopwatch.StartNew();
+            var movingIds = new HashSet<string>(moving.Select(m => m.Vm.Id));
 
             EventHandler<PointerEventArgs>? onMove = null;
             EventHandler<PointerReleasedEventArgs>? onUp = null;
             EventHandler<PointerCaptureLostEventArgs>? onLost = null;
-            void cleanup(bool commit)
+            void cleanup(bool commit, bool allowStackSnap = false)
             {
-                if (onMove != null) header.RemoveHandler(PointerMovedEvent, onMove);
-                if (onUp != null) header.RemoveHandler(PointerReleasedEvent, onUp);
-                if (onLost != null) header.RemoveHandler(PointerCaptureLostEvent, onLost);
+                if (onMove != null) control.RemoveHandler(PointerMovedEvent, onMove);
+                if (onUp != null) control.RemoveHandler(PointerReleasedEvent, onUp);
+                if (onLost != null) control.RemoveHandler(PointerCaptureLostEvent, onLost);
                 if (captured) { try { e.Pointer.Capture(null); } catch { } }
+
+                if (commit && moved && allowStackSnap && pressSw.Elapsed >= TimeSpan.FromMilliseconds(500) && _activeStackSnapTarget != null)
+                {
+                    var target = _activeStackSnapTarget;
+                    var primary = moving.FirstOrDefault(m => m.Vm.Id == frameVm.Id).Vm?.Model ?? moving[0].Vm.Model;
+                    if (primary.Type == "folder" || primary.Type == "frame")
+                    {
+                        var dxSnap = target.TargetLeft - primary.X;
+                        var dySnap = target.SnapY - primary.Y;
+                        foreach (var (vm, _, _) in moving)
+                        {
+                            if (vm.Model.Type != "folder" && vm.Model.Type != "frame") continue;
+                            vm.Model.X += dxSnap;
+                            vm.Model.Y += dySnap;
+                            if (_controlsById.TryGetValue(vm.Id, out var ctl2))
+                            {
+                                Canvas.SetLeft(ctl2, vm.Model.X);
+                                Canvas.SetTop(ctl2, vm.Model.Y);
+                            }
+                        }
+                    }
+                }
+                HideStackGuide();
+
                 if (moved) UpdateCollapsedFrameVisibility();
-                if (commit && moved) MarkChanged();
+                if (commit && moved)
+                {
+                    CommitManualItemMoves(moving.Select(m => m.Vm.Model));
+                    MarkChanged();
+                    UpdateLinks();
+                }
             }
 
             onMove = (_, ev) =>
             {
-                if (!ev.GetCurrentPoint(header).Properties.IsLeftButtonPressed && !ev.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                if (!ev.GetCurrentPoint(control).Properties.IsLeftButtonPressed && !ev.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
                 {
-                    cleanup(moved);
+                    cleanup(moved, allowStackSnap: false);
                     return;
                 }
                 var cur = ev.GetPosition(this);
@@ -1508,41 +2003,40 @@ public partial class BoardCanvas : UserControl
                 {
                     if (Math.Abs(dx) < 3 && Math.Abs(dy) < 3) return;
                     moved = true;
-                    try { e.Pointer.Capture(header); captured = true; } catch { }
+                    try { e.Pointer.Capture(control); captured = true; } catch { }
                 }
 
-                frameVm.Model.X = startX + dx;
-                frameVm.Model.Y = startY + dy;
-                if (_controlsById.TryGetValue(frameVm.Id, out var frameCtl))
+                foreach (var (vm, startX, startY) in moving)
                 {
-                    Canvas.SetLeft(frameCtl, frameVm.Model.X);
-                    Canvas.SetTop(frameCtl, frameVm.Model.Y);
-                }
-
-                foreach (var (item, ix, iy) in inside)
-                {
-                    item.X = ix + dx;
-                    item.Y = iy + dy;
-                    if (_controlsById.TryGetValue(item.Id, out var ctl))
+                    vm.Model.X = startX + dx;
+                    vm.Model.Y = startY + dy;
+                    if (_controlsById.TryGetValue(vm.Id, out var ctl))
                     {
-                        Canvas.SetLeft(ctl, item.X);
-                        Canvas.SetTop(ctl, item.Y);
+                        Canvas.SetLeft(ctl, vm.Model.X);
+                        Canvas.SetTop(ctl, vm.Model.Y);
                     }
                 }
+
+                // Folder stack snap guide/target
+                var primary = moving.FirstOrDefault(m => m.Vm.Id == frameVm.Id).Vm?.Model ?? moving[0].Vm.Model;
+                var snap = FindStackSnapTarget(primary, movingIds);
+                UpdateStackGuide(snap);
+
                 UpdateLinks();
                 ev.Handled = true;
             };
+
             onUp = (_, ev) =>
             {
-                cleanup(true);
+                cleanup(true, allowStackSnap: true);
                 if (moved) ev.Handled = true;
             };
-            onLost = (_, _) => cleanup(moved);
+            onLost = (_, _) => { HideStackGuide(); cleanup(moved, allowStackSnap: false); };
 
-            header.AddHandler(PointerMovedEvent, onMove, RoutingStrategies.Tunnel);
-            header.AddHandler(PointerReleasedEvent, onUp, RoutingStrategies.Tunnel);
-            header.AddHandler(PointerCaptureLostEvent, onLost, RoutingStrategies.Tunnel);
-            // не захватываем сразу и не помечаем handled — чтобы двойной клик по папке сработал
+            control.AddHandler(PointerMovedEvent, onMove, RoutingStrategies.Tunnel);
+            control.AddHandler(PointerReleasedEvent, onUp, RoutingStrategies.Tunnel);
+            control.AddHandler(PointerCaptureLostEvent, onLost, RoutingStrategies.Tunnel);
+            // Don't capture/handle immediately so click/double-tap/open interactions still work.
         };
     }
 
@@ -1584,6 +2078,7 @@ public partial class BoardCanvas : UserControl
         if (_board == null) return;
         var color = _linkColorPreview ?? GetConfiguredLinkColorHex();
         _linksLayer.Update(_board.Items.ToList(), _board.Links.ToList(), color);
+        RecomputeEffectiveCardColors();
     }
 
     /// <summary>
@@ -1951,17 +2446,103 @@ public partial class BoardCanvas : UserControl
         };
     }
 
+    private bool TryGetSelectedFolderStack(out List<CardItem> ordered, out CardItem? top)
+    {
+        ordered = new List<CardItem>();
+        top = null;
+        if (_board == null || _selected.Count < 2) return false;
+
+        var items = _selected
+            .Select(id => _board.Items.FirstOrDefault(i => i.Id == id))
+            .Where(i => i != null && (i!.Type == "folder" || i.Type == "frame") && i.PendingPlacement != true && string.IsNullOrWhiteSpace(i.FolderId))
+            .Cast<CardItem>()
+            .ToList();
+        if (items.Count < 2 || items.Count != _selected.Count) return false;
+
+        ordered = items.OrderBy(i => i.Y).ThenBy(i => i.X).ToList();
+        top = ordered[0];
+        var topX = top.X;
+        var topW = top.W > 0 ? top.W : 220;
+
+        // All must belong to roughly the same vertical column/stack (allow chaotic offsets)
+        if (ordered.Any(i =>
+        {
+            var w = i.W > 0 ? i.W : 220;
+            var overlap = Math.Min(topX + topW, i.X + w) - Math.Max(topX, i.X);
+            return overlap < Math.Min(topW, w) * 0.3; // at least ~30% horizontal overlap with top column
+        })) return false;
+
+        // Must form a vertical stack: sorted by Y, each relates to previous as below/in-sequence with overlap
+        for (int idx = 1; idx < ordered.Count; idx++)
+        {
+            var prev = ordered[idx - 1];
+            var cur = ordered[idx];
+            var prevH = prev.Collapsed == true ? 30 : (prev.H > 30 ? prev.H : 180);
+            var prevW = prev.W > 0 ? prev.W : 220;
+            var curW = cur.W > 0 ? cur.W : 220;
+            var xOverlap = cur.X < prev.X + prevW - 4 && cur.X + curW > prev.X + 4;
+            if (!xOverlap) return false;
+            // contiguous-ish in stack order (allow chaos/gaps, but must be below previous and not wildly far)
+            if (cur.Y < prev.Y + 8) return false;
+            if (cur.Y > prev.Y + prevH + 260) return false;
+        }
+
+        return true;
+    }
+
+    private void AlignSelectedFolderStackToTop()
+    {
+        if (!TryGetSelectedFolderStack(out var ordered, out var top) || top == null || _board == null) return;
+
+        const double gap = 12;
+        var x = top.X;
+        var y = top.Y;
+        foreach (var item in ordered)
+        {
+            item.X = x;
+            item.Y = y;
+            if (_controlsById.TryGetValue(item.Id, out var ctl))
+            {
+                Canvas.SetLeft(ctl, item.X);
+                Canvas.SetTop(ctl, item.Y);
+            }
+            var offset = _expansionOffsetById.TryGetValue(item.Id, out var off) ? off : 0;
+            _expansionBaseYById[item.Id] = item.Y - offset;
+            var h = item.Collapsed == true ? 30 : (item.H > 30 ? item.H : 180);
+            y += h + gap;
+        }
+
+        MarkChanged();
+        RecomputeExpansionLayout(markChanged: false, null, "align-stack-top");
+        UpdateLinks();
+        UpdateSelectionVisual();
+    }
+
     private void AttachFrameContextMenu(Control control, CardItemVm vm)
     {
         control.ContextRequested += (_, e) =>
         {
             e.Handled = true;
-            _selected.Clear();
-            _selected.Add(vm.Id);
-            UpdateSelectionVisual();
-            NotifySelectionChanged();
+
+            var clickedIsSelected = _selected.Contains(vm.Id);
+            var canAlignStack = clickedIsSelected && TryGetSelectedFolderStack(out List<CardItem> _, out CardItem? _);
+            if (!canAlignStack)
+            {
+                _selected.Clear();
+                _selected.Add(vm.Id);
+                UpdateSelectionVisual();
+                NotifySelectionChanged();
+            }
 
             var menu = new ContextMenu();
+            if (canAlignStack)
+            {
+                var alignLabel = string.Equals(Loc.CurrentLanguage, "en", StringComparison.OrdinalIgnoreCase)
+                    ? "Align to top folder"
+                    : "Выровнять по верхней папке";
+                AddMenu(menu, alignLabel, AlignSelectedFolderStackToTop);
+                AddMenu(menu, "——", null);
+            }
             AddMenu(menu, Loc.T("folder_window_title"), () => OpenFolderWindow(vm.Model));
             var create = new MenuItem { Header = Loc.T("m_add_card") };
             void AddCreate(string label, string type)
@@ -1999,11 +2580,11 @@ public partial class BoardCanvas : UserControl
 
             AddMenu(menu, vm.IsCollapsed ? Loc.T("frame_expand") : Loc.T("frame_collapse"), () =>
             {
+                var wasCollapsed = vm.IsCollapsed;
                 vm.Model.Collapsed = !vm.IsCollapsed;
                 vm.Refresh();
                 if (control is FrameControl fc) fc.ApplyState();
-                RefreshFolderPreviews();
-                MarkChanged();
+                RecomputeExpansionLayout(markChanged: true, vm.Id, wasCollapsed ? "expand" : "collapse");
             });
             AddMenu(menu, Loc.T("frame_rename"), () => _ = RenameFrameAsync(vm.Model));
             AddMenu(menu, "——", null);
@@ -2030,11 +2611,59 @@ public partial class BoardCanvas : UserControl
             foreach (var st in GetAllStatuses())
             {
                 var sid = st.Id;
-                var mi = new MenuItem { Header = (sid == (item.Status ?? "todo") ? "✓ " : "   ") + (st.Title ?? st.Label ?? sid) };
+                var mi = new MenuItem { Header = (sid == (item.Status ?? StatusConstants.Todo) ? "✓ " : "   ") + (st.Title ?? st.Label ?? sid) };
                 mi.Click += (_, _) => { item.Status = sid; item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); MarkChanged(); };
                 statusRoot.Items.Add(mi);
             }
             menu.Items.Add(statusRoot);
+
+            var colorRoot = new MenuItem { Header = Loc.T("ctx_card_color") };
+            static string ColorName(string hex) => hex.ToLowerInvariant() switch
+            {
+                "#ef4444" => (Loc.CurrentLanguage != "en") ? "Красный" : "Red",
+                "#f97316" => (Loc.CurrentLanguage != "en") ? "Оранжевый" : "Orange",
+                "#f59e0b" => (Loc.CurrentLanguage != "en") ? "Янтарный" : "Amber",
+                "#eab308" => (Loc.CurrentLanguage != "en") ? "Жёлтый" : "Yellow",
+                "#84cc16" => (Loc.CurrentLanguage != "en") ? "Лаймовый" : "Lime",
+                "#22c55e" => (Loc.CurrentLanguage != "en") ? "Зелёный" : "Green",
+                "#14b8a6" => (Loc.CurrentLanguage != "en") ? "Бирюзовый" : "Teal",
+                "#06b6d4" => (Loc.CurrentLanguage != "en") ? "Голубой" : "Cyan",
+                "#3b82f6" => (Loc.CurrentLanguage != "en") ? "Синий" : "Blue",
+                "#6366f1" => (Loc.CurrentLanguage != "en") ? "Индиго" : "Indigo",
+                "#8b5cf6" => (Loc.CurrentLanguage != "en") ? "Фиолетовый" : "Violet",
+                "#a855f7" => (Loc.CurrentLanguage != "en") ? "Пурпурный" : "Purple",
+                "#ec4899" => (Loc.CurrentLanguage != "en") ? "Розовый" : "Pink",
+                "#64748b" => (Loc.CurrentLanguage != "en") ? "Серый" : "Gray",
+                _ => hex
+            };
+            void AddColor(string? hex, string name)
+            {
+                var selected = string.Equals(item.SimpleColorHex, hex, StringComparison.OrdinalIgnoreCase);
+                var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
+                row.Children.Add(new TextBlock { Text = selected ? "✓" : " ", Width = 14, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+                row.Children.Add(new Border
+                {
+                    Width = 14, Height = 14, CornerRadius = new CornerRadius(7),
+                    Background = hex == null ? Brushes.Transparent : (IBrush)new SolidColorBrush(Color.Parse(hex)),
+                    BorderBrush = (IBrush)(Application.Current?.Resources.TryGetResource("AppBorderSoft", Avalonia.Styling.ThemeVariant.Default, out var b) == true && b is IBrush bb ? bb : Brushes.Gray),
+                    BorderThickness = new Thickness(1),
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                });
+                row.Children.Add(new TextBlock { Text = name, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+                var mi = new MenuItem { Header = row, Tag = hex };
+                mi.Click += (_, _) =>
+                {
+                    item.SetSimpleColor(hex);
+                    vm.Refresh();
+                    if (_controlsById.TryGetValue(vm.Id, out var ctl) && ctl is CardControl card) card.ApplyState();
+                    MarkChanged();
+                };
+                colorRoot.Items.Add(mi);
+            }
+            AddColor(null, Loc.T("card_color_none"));
+            foreach (var hex in new[] { "#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16", "#22c55e", "#14b8a6", "#06b6d4", "#3b82f6", "#6366f1", "#8b5cf6", "#a855f7", "#ec4899", "#64748b" })
+                AddColor(hex, ColorName(hex));
+            menu.Items.Add(colorRoot);
         }
 
         AddMenu(menu, "——", null);
@@ -2054,13 +2683,68 @@ public partial class BoardCanvas : UserControl
         menu.Open(anchor);
     }
 
+    public void RecomputeEffectiveCardColors()
+    {
+        var basePct = _appVm?.Settings?.CardColorOpacity ?? 50;
+        basePct = Math.Clamp(basePct, 0, 100);
+        var baseOpacity = basePct / 100.0;
+        var byId = _board?.Items.ToDictionary(i => i.Id) ?? new Dictionary<string, CardItem>();
+        var links = _board?.Links ?? new List<CardLink>();
+
+        (string? hex, double opacity, bool inherited) Resolve(CardItem item, HashSet<string> seen)
+        {
+            if (!string.IsNullOrWhiteSpace(item.SimpleColorHex))
+                return (item.SimpleColorHex, baseOpacity, false);
+            if (!seen.Add(item.Id)) return (null, baseOpacity, false);
+            var link = links.FirstOrDefault(l => string.Equals(l.To, item.Id, StringComparison.Ordinal));
+            if (link == null) return (null, baseOpacity, false);
+            if (!byId.TryGetValue(link.From, out var src)) return (null, baseOpacity, false);
+            var srcRes = Resolve(src, seen);
+            if (string.IsNullOrWhiteSpace(srcRes.hex)) return (null, baseOpacity, false);
+            // наследник явного цвета: 50% от базовой прозрачности; наследник наследника: без уменьшения
+            var opacity = srcRes.inherited ? srcRes.opacity : Math.Clamp(baseOpacity * 0.5, 0.0, 1.0);
+            return (srcRes.hex, opacity, true);
+        }
+
+        foreach (var vm in _vms)
+        {
+            if (vm.IsFolder) continue;
+            var res = Resolve(vm.Model, new HashSet<string>(StringComparer.Ordinal));
+            vm.ApplyEffectiveColor(res.hex, res.hex == null ? baseOpacity : res.opacity);
+            if (_controlsById.TryGetValue(vm.Id, out var ctl) && ctl is CardControl card) card.ApplyState();
+        }
+    }
+
+    private List<string> GetAllTags()
+    {
+        if (_board == null) return new List<string>();
+        return _board.Items
+            .SelectMany(i => (i.Tag ?? "").Split(new[] { ',', ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries))
+            .Select(t => t.Trim())
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private List<string> GetAllTitles()
+    {
+        if (_board == null) return new List<string>();
+        return _board.Items
+            .Select(i => (i.Title ?? "").Trim())
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     private List<StatusDefinition> GetAllStatuses()
     {
         var list = new List<StatusDefinition>
         {
-            new() { Id = "todo",        Label = Loc.StatusTitle("todo"),        Title = Loc.StatusTitle("todo"),        Color = "#6b7280" },
-            new() { Id = "in_progress", Label = Loc.StatusTitle("in_progress"), Title = Loc.StatusTitle("in_progress"), Color = "#3b82f6" },
-            new() { Id = "done",        Label = Loc.StatusTitle("done"),        Title = Loc.StatusTitle("done"),        Color = "#22c55e" },
+            new() { Id = StatusConstants.Todo, Label = Loc.StatusTitle(StatusConstants.Todo), Title = Loc.StatusTitle(StatusConstants.Todo), Color = StatusConstants.TodoColor },
+            new() { Id = StatusConstants.InProgress, Label = Loc.StatusTitle(StatusConstants.InProgress), Title = Loc.StatusTitle(StatusConstants.InProgress), Color = StatusConstants.InProgressColor },
+            new() { Id = StatusConstants.Done, Label = Loc.StatusTitle(StatusConstants.Done), Title = Loc.StatusTitle(StatusConstants.Done), Color = StatusConstants.DoneColor },
             new() { Id = "cancelled",   Label = Loc.StatusTitle("cancelled"),   Title = Loc.StatusTitle("cancelled"),   Color = "#ef4444" },
         };
         if (_board?.Statuses != null)
@@ -2069,7 +2753,7 @@ public partial class BoardCanvas : UserControl
             {
                 if (s == null || string.IsNullOrWhiteSpace(s.Id)) continue;
                 if (list.Any(b => b.Id == s.Id)) continue;
-                list.Add(new StatusDefinition { Id = s.Id, Label = s.Label ?? s.Title ?? s.Id, Title = s.Title ?? s.Label ?? s.Id, Color = s.Color ?? "#6b7280" });
+                list.Add(new StatusDefinition { Id = s.Id, Label = s.Label ?? s.Title ?? s.Id, Title = s.Title ?? s.Label ?? s.Id, Color = s.Color ?? StatusConstants.TodoColor });
             }
         }
         return list;
@@ -2119,7 +2803,7 @@ public partial class BoardCanvas : UserControl
 
         if (item.Type == "note")
         {
-            var win = new NoteWindow(item, _board.Statuses);
+            var win = new NoteWindow(item, _board.Statuses, GetAllTags(), GetAllTitles());
             void OnSaved(object? _, EventArgs __)
             {
                 item.UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -2157,7 +2841,7 @@ public partial class BoardCanvas : UserControl
             return;
         }
 
-        var dlg = new CardEditDialog(item, _board.Statuses, PickImageForDialogAsync);
+        var dlg = new CardEditDialog(item, _board.Statuses, PickImageForDialogAsync, GetAllTags(), GetAllTitles());
         var ok = await dlg.ShowDialog<bool?>(owner);
         if (ok == true)
         {
@@ -2219,7 +2903,7 @@ public partial class BoardCanvas : UserControl
             return;
         }
 
-        var dlg = new CardEditDialog(vm.Model, _board.Statuses, PickImageForDialogAsync);
+        var dlg = new CardEditDialog(vm.Model, _board.Statuses, PickImageForDialogAsync, GetAllTags(), GetAllTitles());
         var ok = await dlg.ShowDialog<bool?>(owner);
         if (ok != true) return;
 
@@ -2238,7 +2922,7 @@ public partial class BoardCanvas : UserControl
             try { existing.Activate(); return; } catch { _openNoteWindows.Remove(vm.Id); }
         }
 
-        var win = new NoteWindow(vm.Model, _board!.Statuses);
+        var win = new NoteWindow(vm.Model, _board!.Statuses, GetAllTags(), GetAllTitles());
         void OnSaved(object? _, NoteSavedEventArgs __)
         {
             vm.Refresh();
@@ -2331,27 +3015,14 @@ public partial class BoardCanvas : UserControl
             Y = at.Y - h / 2,
             W = w,
             H = h,
-            Title = title ?? actualType switch
-            {
-                "note" => Loc.T("new_note_title"),
-                "paragraph" => Loc.T("new_paragraph_title"),
-                "tome" => Loc.T("new_tome_title"),
-                "link" => Loc.T("new_link_title"),
-                "image" => blankImage ? "" : Loc.T("type_image"),
-                "folder" => Loc.T("frame_default"),
-                _ => Loc.T("type_card"),
-            },
-            Content = actualType == "note" ? Loc.T("note_default_content") : null,
-            Status = status ?? (actualType == "note" ? "todo" : null),
+            Title = title ?? (actualType == "folder" ? Loc.T("frame_default") : null),
+            Content = null,
+            Status = status ?? (actualType == "note"
+                ? (string.IsNullOrWhiteSpace(_appVm?.Settings?.DefaultNewCardStatus) && _appVm?.Settings != null && _appVm.Settings.DefaultNewCardStatus == "" ? null : (_appVm?.Settings?.DefaultNewCardStatus ?? StatusConstants.Todo))
+                : null),
             Deadline = deadline,
-            Url = actualType == "link" ? "https://example.com" : null,
-            Tag = actualType switch
-            {
-                "note" => Loc.T("tag_note"),
-                "paragraph" => Loc.T("tag_paragraph"),
-                "link" => Loc.T("tag_link"),
-                _ => null,
-            },
+            Url = null,
+            Tag = null,
             CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             AutoSize = false,
             Labels = new(),
@@ -2393,7 +3064,7 @@ public partial class BoardCanvas : UserControl
         return item;
     }
 
-    private async Task AddImageAsync(Point at)
+    private async Task AddImageAsync(Point? at)
     {
         var source = await PickImageFileAsync();
         if (source is null) return;
@@ -2406,8 +3077,8 @@ public partial class BoardCanvas : UserControl
         {
             Id = "i" + Guid.NewGuid().ToString("N")[..8],
             Type = "image",
-            X = at.X - 110,
-            Y = at.Y - 90,
+            X = 0,
+            Y = 0,
             W = 220,
             H = 180,
             Src = imported,
@@ -2418,6 +3089,10 @@ public partial class BoardCanvas : UserControl
             Labels = new(),
         };
 
+        var pos = at ?? FindFreePositionForNewItem(item.W, item.H);
+        item.X = pos.X;
+        item.Y = pos.Y;
+
         _board.Items.Add(item);
         AddCard(item);
         _selected.Clear();
@@ -2426,6 +3101,45 @@ public partial class BoardCanvas : UserControl
         NotifySelectionChanged();
         MarkChanged();
     }
+
+    private Point FindFreePositionForNewItem(double w, double h)
+    {
+        const double margin = 20;
+        const double gap = 50;
+        var x = margin;
+        var y = margin;
+
+        bool Overlaps(double cx, double cy)
+        {
+            var rect = new Rect(cx, cy, w, h);
+            if (_board == null) return false;
+            foreach (var other in _board.Items)
+            {
+                if (other.PendingPlacement == true) continue;
+                if (!string.IsNullOrWhiteSpace(other.FolderId)) continue;
+                var ow = other.W > 0 ? other.W : 220;
+                var oh = other.H > 0 ? other.H : 120;
+                var orect = new Rect(other.X - gap, other.Y - gap, ow + gap * 2, oh + gap * 2);
+                if (rect.Intersects(orect)) return true;
+            }
+            return false;
+        }
+
+        for (var i = 0; i < 400; i++)
+        {
+            if (!Overlaps(x, y)) return new Point(x, y);
+            x += 80;
+            if (x > 1400)
+            {
+                x = margin;
+                y += 80;
+            }
+        }
+        return new Point(margin, margin);
+    }
+
+    public Task AddImageFromDiskAsync()
+        => AddImageAsync(null);
 
     private async Task CreateTomeAsync(Point at)
     {
@@ -2641,29 +3355,32 @@ public partial class BoardCanvas : UserControl
         if (_board == null) return;
         CloseFolderWindowIfOpen(folder.Id);
         var contents = _board.Items.Where(i => i.FolderId == folder.Id).ToList();
-        var baseX = folder.X + folder.W + 20;
-        var baseY = folder.Y + 30;
-        var idx = 0;
+
         foreach (var it in contents)
         {
             it.FolderId = null;
-            it.X = baseX;
-            it.Y = baseY + idx * 30;
-            idx++;
+            it.PendingPlacement = true;
+
+            if (_controlsById.TryGetValue(it.Id, out var ctl))
+            {
+                _controlsById.Remove(it.Id);
+                (_cardsLayer.Children.Contains(ctl) ? _cardsLayer.Children : _framesLayer.Children).Remove(ctl);
+            }
+
+            var vm = _vms.FirstOrDefault(v => v.Id == it.Id);
+            if (vm != null) _vms.Remove(vm);
         }
+
         DeleteItemSilent(folder);
-        // re-add restored items to canvas
-        foreach (var it in contents)
-        {
-            if (_controlsById.ContainsKey(it.Id)) continue;
-            AddCard(it);
-        }
+
         _selected.Clear();
+        _selected.RemoveWhere(id => contents.Any(c => c.Id == id));
         UpdateSelectionVisual();
         NotifySelectionChanged();
         UpdateLinks();
         RefreshFolderPreviews();
         RefreshOpenFolderWindows();
+        PendingItemsChanged?.Invoke(this, EventArgs.Empty);
         MarkChanged();
     }
 
@@ -2842,9 +3559,12 @@ public partial class BoardCanvas : UserControl
     public int SearchCount => _searchMatches.Count;
     public int SearchIndex => _searchIndex;
 
-    public void Search(string? query)
+    public void Search(string? query) => Search(query, _searchTagsOnly);
+
+    public void Search(string? query, bool tagsOnly)
     {
         _searchQuery = (query ?? "").Trim().ToLowerInvariant();
+        _searchTagsOnly = tagsOnly;
         _searchMatches.Clear();
 
         if (_searchQuery.Length > 0)
@@ -2852,10 +3572,10 @@ public partial class BoardCanvas : UserControl
             foreach (var vm in _vms)
             {
                 if (vm.IsFolder) continue;
-                var text = string.Join(" ",
-                        new[] { vm.Model.Title, vm.Model.Content, vm.Model.Url, vm.Model.Tag, vm.Model.Author }
-                            .Where(s => !string.IsNullOrWhiteSpace(s)))
-                    .ToLowerInvariant();
+                var fields = tagsOnly
+                    ? new[] { vm.Model.Tag }
+                    : new[] { vm.Model.Title, vm.Model.Content, vm.Model.Url, vm.Model.Tag, vm.Model.Author };
+                var text = string.Join(" ", fields.Where(s => !string.IsNullOrWhiteSpace(s))).ToLowerInvariant();
                 if (text.Contains(_searchQuery, StringComparison.Ordinal))
                     _searchMatches.Add(vm.Id);
             }
@@ -2865,6 +3585,12 @@ public partial class BoardCanvas : UserControl
         ApplySearchClasses();
         SearchChanged?.Invoke(this, EventArgs.Empty);
         if (_searchIndex >= 0) CenterOnItem(_searchMatches[_searchIndex]);
+    }
+
+    public void SetSearchTagsOnly(bool tagsOnly)
+    {
+        _searchTagsOnly = tagsOnly;
+        Search(_searchQuery, _searchTagsOnly);
     }
 
     public void SearchNext(int dir = 1)
@@ -3237,3 +3963,12 @@ public partial class BoardCanvas : UserControl
         }
     }
 }
+
+
+
+
+
+
+
+
+

@@ -178,7 +178,7 @@ public static class BoardTemplates
         {
             St("idea", "Идея", "#8b5cf6"),
             St("draft", "Черновик", "#3b82f6"),
-            St("inprogress", "В работе", "#f59e0b"),
+            St("inprogress", "В работе", StatusConstants.InProgressColor),
             St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
 
@@ -217,7 +217,7 @@ public static class BoardTemplates
         {
             St("idea", "Идея", "#ec4899"),
             St("plan", "В плане", "#3b82f6"),
-            St("inprogress", "В работе", "#f59e0b"),
+            St("inprogress", "В работе", StatusConstants.InProgressColor),
             St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
         };
 
@@ -516,7 +516,7 @@ public static class BoardTemplates
         b.Statuses = new()
         {
             St("backlog", "Бэклог", "#6b7280"),
-            St("todo", "В работу", "#3b82f6"),
+            St(StatusConstants.Todo, "В работу", "#3b82f6"),
             St("dev", "В разработке", "#f59e0b"),
             St("test", "Тестирование", "#8b5cf6"),
             St(StatusConstants.Done, "Готово", StatusConstants.DoneColor),
@@ -664,4 +664,5 @@ public static class BoardTemplates
         });
     }
 }
+
 

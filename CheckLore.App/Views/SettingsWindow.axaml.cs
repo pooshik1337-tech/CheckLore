@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -32,6 +32,7 @@ public partial class SettingsWindow : Window
         var autosaveBox = this.FindControl<NumericUpDown>("AutosaveBox")!;
         var backupBox = this.FindControl<NumericUpDown>("BackupBox")!;
         var opacitySlider = this.FindControl<Slider>("OpacitySlider")!;
+        var cardColorOpacitySlider = this.FindControl<Slider>("CardColorOpacitySlider")!;
         var closeActionBox = this.FindControl<ComboBox>("CloseActionBox")!;
         var autostartBox = this.FindControl<ComboBox>("AutostartBox")!;
 
@@ -46,6 +47,9 @@ public partial class SettingsWindow : Window
         opacitySlider.Value = Math.Clamp(ResultSettings.DefaultCardOpacity <= 0 ? 85 : ResultSettings.DefaultCardOpacity, 10, 100);
         UpdateOpacityLabel();
         opacitySlider.PropertyChanged += (_, e) => { if (e.Property.Name == "Value") UpdateOpacityLabel(); };
+        cardColorOpacitySlider.Value = Math.Clamp(ResultSettings.CardColorOpacity < 0 ? 50 : ResultSettings.CardColorOpacity, 0, 100);
+        UpdateCardColorOpacityLabel();
+        cardColorOpacitySlider.PropertyChanged += (_, e) => { if (e.Property.Name == "Value") UpdateCardColorOpacityLabel(); };
 
         var glassSlider = this.FindControl<Slider>("GlassOpacitySlider");
         if (glassSlider != null)
@@ -118,6 +122,14 @@ public partial class SettingsWindow : Window
             label.Text = $"{(int)Math.Round(slider.Value)}%";
     }
 
+    private void UpdateCardColorOpacityLabel()
+    {
+        var slider = this.FindControl<Slider>("CardColorOpacitySlider");
+        var label = this.FindControl<TextBlock>("CardColorOpacityLabel");
+        if (slider == null || label == null) return;
+        label.Text = $"{(int)Math.Round(slider.Value)}%";
+    }
+
     private void UpdateGlassOpacityLabel()
     {
         var slider = this.FindControl<Slider>("GlassOpacitySlider");
@@ -161,6 +173,7 @@ public partial class SettingsWindow : Window
         var autosaveBox = this.FindControl<NumericUpDown>("AutosaveBox")!;
         var backupBox = this.FindControl<NumericUpDown>("BackupBox")!;
         var opacitySlider = this.FindControl<Slider>("OpacitySlider")!;
+        var cardColorOpacitySlider = this.FindControl<Slider>("CardColorOpacitySlider")!;
         var closeActionBox = this.FindControl<ComboBox>("CloseActionBox")!;
         var autostartBox = this.FindControl<ComboBox>("AutostartBox")!;
 
@@ -179,6 +192,10 @@ public partial class SettingsWindow : Window
         ResultSettings.AutosaveTomeMinutes = (int)(autosaveBox.Value ?? 3);
         ResultSettings.BackupTomeMinutes = (int)(backupBox.Value ?? 10);
         ResultSettings.DefaultCardOpacity = (int)Math.Round(opacitySlider.Value);
+        var cardColorOpacitySlider2 = this.FindControl<Slider>("CardColorOpacitySlider");
+        if (cardColorOpacitySlider2 != null) ResultSettings.CardColorOpacity = (int)Math.Round(cardColorOpacitySlider2.Value);
+        var defaultCardStatusBox2 = this.FindControl<ComboBox>("DefaultCardStatusBox");
+        if (defaultCardStatusBox2?.SelectedItem is ComboBoxItem dcs && dcs.Tag is string dcsTag) ResultSettings.DefaultNewCardStatus = dcsTag;
         var glassSlider = this.FindControl<Slider>("GlassOpacitySlider");
         if (glassSlider != null) ResultSettings.GlassOpacity = (int)Math.Round(glassSlider.Value);
         ResultSettings.LinkColor = _linkColor;
@@ -199,3 +216,9 @@ public partial class SettingsWindow : Window
         Close(true);
     }
 }
+
+
+
+
+
+

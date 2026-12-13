@@ -12,6 +12,8 @@ public sealed class AppSettings
     [JsonPropertyName("welcomeScreen")] public string WelcomeScreen { get; set; } = "menu";
     [JsonPropertyName("linkColor")] public string LinkColor { get; set; } = "#4c8dff";
     [JsonPropertyName("defaultCardOpacity")] public int DefaultCardOpacity { get; set; } = 85;
+    [JsonPropertyName("cardColorOpacity")] public int CardColorOpacity { get; set; } = 50;
+    [JsonPropertyName("defaultNewCardStatus")] public string DefaultNewCardStatus { get; set; } = "todo";
     [JsonPropertyName("cardGlow")] public bool CardGlow { get; set; } = true;
     [JsonPropertyName("cardGlowGradient")] public bool CardGlowGradient { get; set; } = false;
     [JsonPropertyName("customStatuses")] public List<StatusDefinition> CustomStatuses { get; set; } = new();
@@ -42,3 +44,4 @@ public sealed class AiSettings
     [JsonPropertyName("model")] public string Model { get; set; } = "qwen2.5-3b-instruct-q4_k_m.gguf";
     [JsonPropertyName("endpoint")] public string Endpoint { get; set; } = "local";
 }
+

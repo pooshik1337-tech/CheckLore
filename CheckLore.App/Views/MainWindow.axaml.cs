@@ -19,6 +19,8 @@ using CheckLore.Core.Models;
 
 namespace CheckLore.App.Views;
 
+using CheckLore.Core.Constants;
+
 public partial class MainWindow : Window
 {
     // Отправка отчётов об ошибках заморожена: код и сервис сохранены, пункт меню скрыт.
@@ -93,9 +95,9 @@ public partial class MainWindow : Window
 
     private static List<StatusDefinition> BaseStatusList() => new()
     {
-        new() { Id = "todo",        Label = Loc.StatusTitle("todo"),        Title = Loc.StatusTitle("todo"),        Color = "#6b7280" },
-        new() { Id = "in_progress", Label = Loc.StatusTitle("in_progress"), Title = Loc.StatusTitle("in_progress"), Color = "#3b82f6" },
-        new() { Id = "done",        Label = Loc.StatusTitle("done"),        Title = Loc.StatusTitle("done"),        Color = "#16a34a" },
+        new() { Id = StatusConstants.Todo, Label = Loc.StatusTitle(StatusConstants.Todo), Title = Loc.StatusTitle(StatusConstants.Todo), Color = StatusConstants.TodoColor },
+        new() { Id = StatusConstants.InProgress, Label = Loc.StatusTitle(StatusConstants.InProgress), Title = Loc.StatusTitle(StatusConstants.InProgress), Color = StatusConstants.InProgressColor },
+        new() { Id = StatusConstants.Done, Label = Loc.StatusTitle(StatusConstants.Done), Title = Loc.StatusTitle(StatusConstants.Done), Color = StatusConstants.DoneColor },
         new() { Id = "cancelled",   Label = Loc.StatusTitle("cancelled"),   Title = Loc.StatusTitle("cancelled"),   Color = "#b91c1c" },
     };
 
@@ -354,7 +356,7 @@ public partial class MainWindow : Window
         {
             input.TextChanged += (_, _) =>
             {
-                if (FindCanvas() is { } c) c.Search(input.Text);
+                if (FindCanvas() is { } c) c.Search(input.Text, SearchByTagCheckCtl?.IsChecked == true);
             };
             input.KeyDown += (_, e) =>
             {
@@ -368,6 +370,15 @@ public partial class MainWindow : Window
                     e.Handled = true;
                     CloseSearchBar();
                 }
+            };
+        }
+
+        if (SearchByTagCheckCtl is { } tagCheck)
+        {
+            tagCheck.IsCheckedChanged += (_, _) =>
+            {
+                if (FindCanvas() is { } c)
+                    c.Search(SearchInputCtl?.Text, tagCheck.IsChecked == true);
             };
         }
 
@@ -630,7 +641,14 @@ public partial class MainWindow : Window
     private void OnToolClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button btn) return;
-        var tool = (btn.Tag as string) switch
+        var tag = btn.Tag as string;
+        if (string.Equals(tag, "image", StringComparison.Ordinal))
+        {
+            _ = FindCanvas()?.AddImageFromDiskAsync();
+            return;
+        }
+
+        var tool = tag switch
         {
             "pan" => BoardTool.Pan,
             "zoom" => BoardTool.Zoom,
@@ -717,6 +735,7 @@ public partial class MainWindow : Window
     private TextBlock? SearchCounterCtl => this.FindControl<TextBlock>("SearchCounter");
     private TextBlock? FilterCounterCtl => this.FindControl<TextBlock>("FilterCounter");
     private Button? SearchButtonCtl => this.FindControl<Button>("SearchButton");
+    private CheckBox? SearchByTagCheckCtl => this.FindControl<CheckBox>("SearchByTagCheck");
     private Button? FilterButtonCtl => this.FindControl<Button>("FilterButton");
     private ComboBox? FilterTypeCtl => this.FindControl<ComboBox>("FilterTypeBox");
     private ComboBox? FilterTagCtl => this.FindControl<ComboBox>("FilterTagBox");
@@ -759,6 +778,21 @@ public partial class MainWindow : Window
     {
         if (SearchBarCtl?.IsVisible == true) CloseSearchBar();
         else OpenSearchBar();
+    }
+
+    private void OnSearchButtonContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        e.Handled = true;
+        var menu = new ContextMenu();
+        var byTag = SearchByTagCheckCtl?.IsChecked == true;
+        var mi = new MenuItem { Header = (byTag ? "✓ " : "   ") + Loc.T("search_by_tag") };
+        mi.Click += (_, _) =>
+        {
+            if (SearchByTagCheckCtl != null) SearchByTagCheckCtl.IsChecked = !byTag;
+            OpenSearchBar();
+        };
+        menu.Items.Add(mi);
+        if (sender is Control c) menu.Open(c);
     }
 
     private void OnSearchPrevClick(object? sender, RoutedEventArgs e) => FindCanvas()?.SearchNext(-1);
@@ -2098,3 +2132,5 @@ public partial class MainWindow : Window
     }
 
 }
+
+

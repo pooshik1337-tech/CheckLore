@@ -211,11 +211,15 @@ public partial class FrameControl : UserControl
     {
         if (DataContext is not CardItemVm vm) return;
         _lastCollapseClick = DateTime.UtcNow;
-        vm.Model.Collapsed = !(vm.Model.Collapsed ?? false);
+        var wasCollapsed = vm.Model.Collapsed == true;
+        vm.Model.Collapsed = !wasCollapsed;
         vm.Refresh();
         ApplyState();
-        FindCanvas()?.RefreshFolderPreviews();
-        FindCanvas()?.MarkChanged();
+        var canvas = FindCanvas();
+        if (canvas != null)
+        {
+            canvas.RecomputeExpansionLayout(markChanged: true, vm.Id, wasCollapsed ? "expand" : "collapse");
+        }
         e.Handled = true;
     }
 
