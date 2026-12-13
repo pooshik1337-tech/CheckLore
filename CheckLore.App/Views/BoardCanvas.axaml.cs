@@ -2742,6 +2742,7 @@ public partial class BoardCanvas : UserControl
     {
         if (_board == null) return new List<string>();
         return _board.Items
+            .Where(i => i.Type is not "image")
             .Select(i => (i.Title ?? "").Trim())
             .Where(t => !string.IsNullOrWhiteSpace(t))
             .Distinct(StringComparer.OrdinalIgnoreCase)
