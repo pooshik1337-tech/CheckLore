@@ -2715,6 +2715,7 @@ public partial class BoardCanvas : UserControl
         }
     }
 
+    public List<string> GetAllTagsForSearch() => GetAllTags();
     private List<string> GetAllTags()
     {
         if (_board == null) return new List<string>();
@@ -3136,6 +3137,61 @@ public partial class BoardCanvas : UserControl
             }
         }
         return new Point(margin, margin);
+    }
+
+    private void OnDragOverFiles(object? sender, DragEventArgs e)
+    {
+        if (e.DataTransfer?.Contains(DataFormat.File) == true)
+        {
+            e.DragEffects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    private void OnDropFiles(object? sender, DragEventArgs e)
+    {
+        if (_board == null || _appVm == null) return;
+        var files = e.DataTransfer?.TryGetFiles();
+        if (files == null) return;
+
+        var boardPoint = ScreenToBoard(e.GetPosition(this));
+        var added = 0;
+        foreach (var file in files)
+        {
+            var path = file.TryGetLocalPath();
+            if (string.IsNullOrWhiteSpace(path)) continue;
+            var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            if (ext is not (".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" or ".webp")) continue;
+
+            var imported = _appVm.ImageService.Import(path);
+            if (imported == null) continue;
+
+            var card = new CardItem
+            {
+                Id = "i" + Guid.NewGuid().ToString("N")[..8],
+                Type = "image",
+                X = boardPoint.X - 110 + added * 20,
+                Y = boardPoint.Y - 90 + added * 20,
+                W = 220,
+                H = 180,
+                Src = imported,
+                Title = System.IO.Path.GetFileName(path),
+                CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                AutoSize = false,
+                Labels = new(),
+            };
+
+            _board.Items.Add(card);
+            AddCard(card);
+            added++;
+        }
+
+        if (added > 0)
+        {
+            UpdateLinks();
+            MarkChanged();
+        }
+        e.Handled = true;
     }
 
     public Task AddImageFromDiskAsync()
@@ -3963,6 +4019,8 @@ public partial class BoardCanvas : UserControl
         }
     }
 }
+
+
 
 
 

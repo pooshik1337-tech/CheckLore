@@ -354,9 +354,12 @@ public partial class MainWindow : Window
     {
         if (SearchInputCtl is { } input)
         {
-            input.TextChanged += (_, _) =>
+            input.PropertyChanged += (_, e) =>
             {
-                if (FindCanvas() is { } c) c.Search(input.Text, SearchByTagCheckCtl?.IsChecked == true);
+                if (e.Property.Name == nameof(AutoCompleteBox.Text))
+                {
+                    if (FindCanvas() is { } c) c.Search(input.Text, SearchByTagCheckCtl?.IsChecked == true);
+                }
             };
             input.KeyDown += (_, e) =>
             {
@@ -371,19 +374,44 @@ public partial class MainWindow : Window
                     CloseSearchBar();
                 }
             };
+            input.GotFocus += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (SearchByTagCheckCtl?.IsChecked == true)
+                    input.IsDropDownOpen = true;
+            });
+            input.SelectionChanged += (_, _) =>
+            {
+                if (input.SelectedItem is string s)
+                {
+                    input.Text = s;
+                    if (FindCanvas() is { } c) c.Search(s, SearchByTagCheckCtl?.IsChecked == true);
+                }
+            };
         }
 
         if (SearchByTagCheckCtl is { } tagCheck)
         {
             tagCheck.IsCheckedChanged += (_, _) =>
             {
+                RefreshSearchSuggestions();
                 if (FindCanvas() is { } c)
                     c.Search(SearchInputCtl?.Text, tagCheck.IsChecked == true);
+                if (tagCheck.IsChecked == true && SearchInputCtl != null)
+                    SearchInputCtl.IsDropDownOpen = true;
             };
         }
 
         if (FilterTypeCtl != null) FilterTypeCtl.SelectedIndex = 0;
         if (FilterDeadlineCtl != null) FilterDeadlineCtl.SelectedIndex = 0;
+    }
+
+    private void RefreshSearchSuggestions()
+    {
+        if (SearchInputCtl == null) return;
+        var tagsOnly = SearchByTagCheckCtl?.IsChecked == true;
+        if (!tagsOnly) { SearchInputCtl.ItemsSource = null; return; }
+        var tags = FindCanvas()?.GetAllTagsForSearch() ?? new List<string>();
+        SearchInputCtl.ItemsSource = tags;
     }
 
     private MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
@@ -731,7 +759,7 @@ public partial class MainWindow : Window
 
     private Border? SearchBarCtl => this.FindControl<Border>("SearchBar");
     private Border? FilterBarCtl => this.FindControl<Border>("FilterBar");
-    private TextBox? SearchInputCtl => this.FindControl<TextBox>("SearchInput");
+    private AutoCompleteBox? SearchInputCtl => this.FindControl<AutoCompleteBox>("SearchInput");
     private TextBlock? SearchCounterCtl => this.FindControl<TextBlock>("SearchCounter");
     private TextBlock? FilterCounterCtl => this.FindControl<TextBlock>("FilterCounter");
     private Button? SearchButtonCtl => this.FindControl<Button>("SearchButton");
@@ -748,8 +776,10 @@ public partial class MainWindow : Window
         CloseFilterBar();
         bar.IsVisible = true;
         SearchButtonCtl?.Classes.Set("active", true);
+        RefreshSearchSuggestions();
         SearchInputCtl?.Focus();
-        SearchInputCtl?.SelectAll();
+        if (SearchByTagCheckCtl?.IsChecked == true && SearchInputCtl != null)
+            SearchInputCtl.IsDropDownOpen = true;
     }
 
     private void CloseSearchBar()
@@ -2132,5 +2162,6 @@ public partial class MainWindow : Window
     }
 
 }
+
 
 

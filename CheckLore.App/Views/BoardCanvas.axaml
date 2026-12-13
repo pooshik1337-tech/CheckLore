@@ -5,7 +5,8 @@
 
   <Grid Name="Root"
         Background="{DynamicResource AppBoardBg}"
-        ClipToBounds="True">
+        ClipToBounds="True"
+        DragDrop.AllowDrop="True">
 
     <Border Name="PatternLayer" Background="Transparent" IsHitTestVisible="False"/>
 
@@ -40,3 +41,4 @@
 
   </Grid>
 </UserControl>
+
