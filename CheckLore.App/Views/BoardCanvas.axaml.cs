@@ -3141,7 +3141,7 @@ public partial class BoardCanvas : UserControl
 
     private void OnDragOverFiles(object? sender, DragEventArgs e)
     {
-        if (e.DataTransfer?.Contains(DataFormat.File) == true)
+        if (e.DataTransfer != null)
         {
             e.DragEffects = DragDropEffects.Copy;
             e.Handled = true;
@@ -3151,14 +3151,19 @@ public partial class BoardCanvas : UserControl
     private void OnDropFiles(object? sender, DragEventArgs e)
     {
         if (_board == null || _appVm == null) return;
-        var files = e.DataTransfer?.TryGetFiles();
-        if (files == null) return;
+        var files = e.DataTransfer?.TryGetFiles()?.ToList();
+        Serilog.Log.Information("DropFiles: files={Count}", files?.Count ?? -1);
+        if (files == null || files.Count == 0) return;
 
         var boardPoint = ScreenToBoard(e.GetPosition(this));
         var added = 0;
         foreach (var file in files)
         {
             var path = file.TryGetLocalPath();
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                try { path = file.Path?.LocalPath; } catch { path = null; }
+            }
             if (string.IsNullOrWhiteSpace(path)) continue;
             var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
             if (ext is not (".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" or ".webp")) continue;
@@ -4019,6 +4024,7 @@ public partial class BoardCanvas : UserControl
         }
     }
 }
+
 
 
 
