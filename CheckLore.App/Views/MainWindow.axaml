@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CheckLore.App.ViewModels"
         xmlns:views="using:CheckLore.App.Views"
@@ -545,6 +545,10 @@
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
               <Button Name="WelcomeResumeLastBtn" Classes="welcome-btn TintButton" Content="{loc:Tr btn_resume_last}"
                       Click="OnResumeLastClick" Height="42"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+
+              <Button Name="WelcomeImportBoardBtn" Classes="welcome-btn GlassButton" Content="{loc:Tr menu_import_json}"
+                      Click="OnImportBoardClick" Height="42"
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
             </StackPanel>
 

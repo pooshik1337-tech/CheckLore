@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -1719,6 +1719,8 @@ public partial class MainWindow : Window
         vm.BoardService.Export(vm.CurrentBoardId, path);
     }
 
+    private void OnImportBoardClick(object? sender, RoutedEventArgs e) => _ = ImportBoardAsync();
+
     private async Task ImportBoardAsync()
     {
         if (Vm is not { } vm) return;
@@ -1743,16 +1745,19 @@ public partial class MainWindow : Window
             if (imported is null)
             {
                 vm.StatusText = "Import failed";
+                await new InfoDialog(Loc.T("error"), "Import failed: " + System.IO.Path.GetFileName(path)).ShowDialog(this);
                 return;
             }
 
             vm.TryOpenBoard(imported.Value.Id);
             UpdatePropsPanel();
+            vm.StatusText = Loc.T("status_saved");
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "Import board failed");
             if (Vm != null) Vm.StatusText = "Import error";
+            try { await new InfoDialog(Loc.T("error"), "Import error: " + ex.Message).ShowDialog(this); } catch { }
         }
     }
 
