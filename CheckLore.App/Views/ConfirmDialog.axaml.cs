@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Interactivity;
 using CheckLore.App.Services;
 
@@ -11,6 +11,7 @@ public partial class ConfirmDialog : Window
     public ConfirmDialog(string title, string message, string confirmText = "OK")
     {
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         var titleText = this.FindControl<TextBlock>("TitleText");
         var messageText = this.FindControl<TextBlock>("MessageText");

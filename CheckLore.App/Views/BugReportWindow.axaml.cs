@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -21,6 +21,7 @@ public partial class BugReportWindow : Window
     public BugReportWindow()
     {
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         Opened += (_, _) =>
         {

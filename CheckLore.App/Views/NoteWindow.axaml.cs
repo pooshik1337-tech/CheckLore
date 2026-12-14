@@ -49,6 +49,7 @@ public partial class NoteWindow : Window
     {
         _item = item;
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         var bases = BaseStatusList();
         _statuses = new List<StatusDefinition> { new() { Id = "", Label = Loc.T("without_status") } };

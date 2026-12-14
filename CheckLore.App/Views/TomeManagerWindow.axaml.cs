@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -28,6 +28,7 @@ public partial class TomeManagerWindow : Window
     public TomeManagerWindow()
     {
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
         _vm = null!;
     }
 

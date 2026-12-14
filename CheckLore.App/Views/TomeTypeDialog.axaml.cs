@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Interactivity;
 
 namespace CheckLore.App.Views;
@@ -12,6 +12,7 @@ public partial class TomeTypeDialog : Window
     public TomeTypeDialog(string initialType)
     {
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
         var box = this.FindControl<ComboBox>("TypeBox")!;
         var normalized = string.Equals(initialType, "checklist", System.StringComparison.OrdinalIgnoreCase) ? "markdown" : initialType;
         var idx = 1;

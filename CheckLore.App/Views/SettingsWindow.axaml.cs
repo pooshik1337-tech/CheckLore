@@ -24,6 +24,7 @@ public partial class SettingsWindow : Window
     {
         ResultSettings = settings.Clone();
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         var themeBox = this.FindControl<ComboBox>("ThemeBox")!;
         var languageBox = this.FindControl<ComboBox>("LanguageBox")!;

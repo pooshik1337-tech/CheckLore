@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -37,7 +37,8 @@ public partial class FolderWindow : Window
         _ => FolderLayoutMode.MediumIcons
     };
 
-    public FolderWindow() { InitializeComponent(); _folder = new CardItem(); _canvas = null!; }
+    public FolderWindow() { InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this); _folder = new CardItem(); _canvas = null!; }
 
     public FolderWindow(CardItem folder, Board? board, BoardCanvas canvas)
     {

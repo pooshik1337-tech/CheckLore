@@ -50,6 +50,7 @@ public partial class CardEditDialog : Window
         _pickImage = pickImage;
 
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         var bases = BaseStatusList();
         _statuses = new List<StatusDefinition> { new() { Id = "", Label = Loc.T("without_status") } };

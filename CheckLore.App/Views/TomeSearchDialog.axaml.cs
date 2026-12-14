@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
@@ -19,6 +19,7 @@ public partial class TomeSearchDialog : Window
     public TomeSearchDialog()
     {
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
         _vm = null!;
     }
 

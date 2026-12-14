@@ -14,6 +14,7 @@ public partial class CreateBoardDialog : Window
     public CreateBoardDialog()
     {
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         var box = this.FindControl<ComboBox>("TemplateBox");
         if (box != null) box.SelectedIndex = 0;

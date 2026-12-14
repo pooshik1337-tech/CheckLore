@@ -12,6 +12,7 @@ public partial class RenamePromptDialog : Window
     public RenamePromptDialog(string initial)
     {
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         var box = this.FindControl<TextBox>("NameBox");
         if (box != null)

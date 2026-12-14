@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Interactivity;
 
 namespace CheckLore.App.Views;
@@ -10,6 +10,7 @@ public partial class InfoDialog : Window
     public InfoDialog(string title, string body)
     {
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         var titleText = this.FindControl<TextBlock>("TitleText");
         var bodyText = this.FindControl<TextBlock>("BodyText");

@@ -111,6 +111,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         PropertyChanged += (_, e) =>
         {

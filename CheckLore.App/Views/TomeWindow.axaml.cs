@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -60,6 +60,7 @@ public partial class TomeWindow : Window
         _settings = appVm?.SettingsService.Load() ?? new AppSettings();
 
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         _loading = true;
         var data = appVm?.TomeService.Read(filePath);

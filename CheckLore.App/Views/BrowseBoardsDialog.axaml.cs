@@ -26,6 +26,7 @@ public partial class BrowseBoardsDialog : Window
     {
         _boards = boards;
         InitializeComponent();
+        CheckLore.App.Services.SpellCheckTextBoxHelper.AttachToWindow(this);
 
         var list = this.FindControl<ListBox>("BoardsList");
         if (list != null)
