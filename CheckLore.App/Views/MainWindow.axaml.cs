@@ -1723,27 +1723,39 @@ public partial class MainWindow : Window
     {
         if (Vm is not { } vm) return;
 
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        try
         {
-            Title = Loc.T("import_board_title"),
-            AllowMultiple = false,
-            FileTypeFilter = new[]
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                new FilePickerFileType("CheckLore board") { Patterns = new[] { "*.checklore.zip", "*.zip", "*.json" } },
-            },
-        });
+                Title = Loc.T("import_board_title"),
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("CheckLore board") { Patterns = new[] { "*.zip", "*.json" } },
+                    new FilePickerFileType("All files") { Patterns = new[] { "*.*" } },
+                },
+            });
 
-        var path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
-        if (path is null) return;
+            var path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+            if (path is null) return;
 
-        var imported = vm.BoardService.Import(path);
-        if (imported is null) return;
+            var imported = vm.BoardService.Import(path);
+            if (imported is null)
+            {
+                vm.StatusText = "Import failed";
+                return;
+            }
 
-        vm.TryOpenBoard(imported.Value.Id);
-        UpdatePropsPanel();
+            vm.TryOpenBoard(imported.Value.Id);
+            UpdatePropsPanel();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "Import board failed");
+            if (Vm != null) Vm.StatusText = "Import error";
+        }
     }
 
-    // ---------- приветствие ----------
 
     private async void OnCreateBoardClick(object? sender, RoutedEventArgs e)
     {
